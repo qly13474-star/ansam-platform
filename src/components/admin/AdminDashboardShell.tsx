@@ -528,13 +528,15 @@ export const AdminDashboardShell: React.FC = () => {
                     <span>حالة سيرفر البث (LiveKit)</span>
                     <Server className="h-4 w-4 text-[#d4a373]" />
                   </div>
-                  <p className="text-2xl font-extrabold text-white font-mono tabular-nums">
-                    {liveSession.isLive ? `${liveSession.connectedCount} / 200` : '0 / 200'}
-                  </p>
-                  <p className="text-xs text-[#d4a373]">
+                  <p className="text-2xl font-extrabold text-white font-mono tabular-nums text-right" dir="ltr">
                     {liveSession.isLive
-                      ? 'بث مباشر نشط الآن · سعة القاعة 200 طالب'
-                      : 'السيرفر جاهز للبث · سعة 200 طالب'}
+                      ? `${liveSession.connectedCount} / ${liveSession.maxCapacity || 200}`
+                      : `0 / ${liveSession.maxCapacity || 200}`}
+                  </p>
+                  <p className={`text-xs ${liveSession.isLive ? 'text-emerald-300' : 'text-slate-400'}`}>
+                    {liveSession.isLive
+                      ? `بث مباشر نشط الآن · ${liveSession.connectedCount} مشارك متصل من سعة ${liveSession.maxCapacity || 200} طالب`
+                      : 'لا يوجد بث مباشر حالياً'}
                   </p>
                 </div>
               </div>

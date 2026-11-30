@@ -280,88 +280,25 @@ export const LIVE_LECTURE_SLIDES: LiveSlideDeckItem[] = [
   },
 ];
 
-const LIVE_STORAGE_KEY = 'ansam_academy_live_v1';
+const LIVE_STORAGE_KEY = 'ansam_academy_live_v2';
 
 export function buildInitialLiveSession(): LiveSession {
-  const participants: LiveParticipant[] = [
-    {
-      id: 'p-1',
-      name: 'مريم صادق العزاوي',
-      phone: '07718845120',
-      handRaised: true,
-      micAllowed: false,
-      joinedAt: '14:02',
-    },
-    {
-      id: 'p-2',
-      name: 'فاطمة حيدر المالكي',
-      phone: '07804421980',
-      handRaised: true,
-      micAllowed: false,
-      joinedAt: '14:04',
-    },
-    {
-      id: 'p-3',
-      name: 'سارة أحمد التميمي',
-      phone: '07729104431',
-      handRaised: false,
-      micAllowed: false,
-      joinedAt: '14:05',
-    },
-    {
-      id: 'p-4',
-      name: 'زهراء كريم الدليمي',
-      phone: '07731109284',
-      handRaised: true,
-      micAllowed: true,
-      joinedAt: '14:06',
-    },
-  ];
-
-  const chatMessages: LiveChatMessage[] = [
-    {
-      id: 'msg-1',
-      senderName: 'الأستاذة أنسام الشريفي',
-      senderRole: 'admin',
-      text: 'أهلاً بكنّ عزيزاتي الطالبات في البث المباشر للمراجعة المركزة وحل أهم المرشحات الوزارية. الصوت واضح عند الجميع؟',
-      timestamp: '14:01',
-    },
-    {
-      id: 'msg-2',
-      senderName: 'مريم صادق العزاوي',
-      senderRole: 'student',
-      text: 'نعم ست، الصوت والشاشة واضحين جداً، شكراً لجهودكِ معنا.',
-      timestamp: '14:02',
-    },
-    {
-      id: 'msg-3',
-      senderName: 'فاطمة حيدر المالكي',
-      senderRole: 'student',
-      text: 'ست ممكن إعادة مقارنة الفيتامينات الذائبة بالدهون قبل ما ننتقل للمرشحات؟',
-      timestamp: '14:05',
-    },
-  ];
-
   return {
     id: 'live-room-main',
-    isLive: true,
-    title: 'المراجعة المركّزة المباشرة — حل أهم مرشحات الفنون التطبيقية',
+    isLive: false,
+    title: '',
     track: 'nutrition',
     subStage: 'السادس فنون تطبيقية (وزاري)',
-    courseId: 'crs-nut-review',
-    startedAt: '14:00',
-    connectedCount: 142,
+    courseId: '',
+    startedAt: '',
+    connectedCount: 0,
     maxCapacity: LIVEKIT_CONFIG.maxRoomCapacity,
     shareMode: 'slides',
     activeSlideIndex: 0,
     allMuted: false,
-    participants,
-    chatMessages,
-    lastAnnouncement: {
-      id: 'ann-initial',
-      message: 'بدأت الأستاذة أنسام الشريفي البث المباشر الآن — سارعي بالانضمام!',
-      timestamp: '14:00',
-    },
+    participants: [],
+    chatMessages: [],
+    lastAnnouncement: undefined,
   };
 }
 
@@ -376,7 +313,18 @@ export function loadLiveSession(): LiveSession {
       window.localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify(initial));
       return initial;
     }
-    return JSON.parse(raw) as LiveSession;
+    const parsed = JSON.parse(raw) as LiveSession;
+    const safeParticipants = Array.isArray(parsed.participants) ? parsed.participants : [];
+    return {
+      ...buildInitialLiveSession(),
+      ...parsed,
+      maxCapacity:
+        typeof parsed.maxCapacity === 'number' && parsed.maxCapacity > 0
+          ? parsed.maxCapacity
+          : LIVEKIT_CONFIG.maxRoomCapacity,
+      participants: parsed.isLive ? safeParticipants : [],
+      connectedCount: parsed.isLive ? safeParticipants.length : 0,
+    };
   } catch {
     return buildInitialLiveSession();
   }

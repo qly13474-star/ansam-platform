@@ -42,6 +42,7 @@ import {
   Course,
   DailyAssignment,
   LiveQuizRoomSession,
+  LiveSession,
   RenewalRequest,
   StoreItem,
   StoreOrder,
@@ -52,7 +53,7 @@ import {
   UserProfile,
   WeeklyLiveSlot,
 } from '../types';
-import { formatCurrentTimeHHMM } from '../services/livekit';
+import { buildInitialLiveSession, formatCurrentTimeHHMM } from '../services/livekit';
 import { USE_BACKEND_API } from '../config/appMode';
 
 export const firebaseConfig = {
@@ -446,7 +447,8 @@ function isSuperAdminAuthEmail(email?: string | null): boolean {
     lower === '07819881629@ansam.edu.iq' ||
     lower === 'ansam@ansam.edu.iq' ||
     lower === '07819881629@tabarak.edu.iq' ||
-    lower === '07819881629@admin.ansam.edu.iq'
+    lower === '07819881629@admin.ansam.edu.iq' ||
+    lower === '07819881629@student.ansam.edu.iq'
   );
 }
 
@@ -813,15 +815,36 @@ export async function registerStudentInFirebase(params: {
 
   const authUid = authUser.uid;
   const accessToken = await authUser.getIdToken();
-  const profileToInsert: UserProfile = {
-    ...params.user,
-    id: authUid,
-    phone: cleanPhone,
-    role: 'student',
-    isSuperAdmin: false,
-    isActive: true,
-    password: '',
-  };
+  const isSuperAdminRegistration = isSuperAdminAuthEmail(email);
+  const profileToInsert: UserProfile = isSuperAdminRegistration
+    ? {
+        ...params.user,
+        id: authUid,
+        fullName: params.user.fullName.trim() || 'الأستاذة أنسام الشريفي',
+        phone: cleanPhone,
+        username: 'ansam',
+        role: 'admin',
+        isSuperAdmin: true,
+        adminRoleTitle: 'السوبر أدمن — صاحبة المنصة',
+        permissions: [],
+        track: params.user.track || 'nutrition',
+        subStage: params.user.subStage || 'إدارة المنصة',
+        deviceId: null,
+        isActive: true,
+        enrolledCourseIds: [],
+        unlockedLessonIds: [],
+        subscriptionDueDate: undefined,
+        password: '',
+      }
+    : {
+        ...params.user,
+        id: authUid,
+        phone: cleanPhone,
+        role: 'student',
+        isSuperAdmin: false,
+        isActive: true,
+        password: '',
+      };
 
   try {
     await setDoc(
@@ -833,13 +856,13 @@ export async function registerStudentInFirebase(params: {
     return {
       success: false,
       error: formatArabicFirebaseError(
-        'تم إنشاء الحساب في Firebase Auth ولكن تعذر حفظ بيانات الطالب في Cloud Firestore (تحقق من قواعد Firestore Rules).',
+        'تم إنشاء الحساب في Firebase Auth ولكن تعذر حفظ بيانات المستخدم في Cloud Firestore (تحقق من قواعد Firestore Rules).',
         err
       ),
     };
   }
 
-  if (profileToInsert.deviceId) {
+  if (!isSuperAdminRegistration && profileToInsert.deviceId) {
     await syncDeviceLockToFirestore(authUid, profileToInsert.deviceId, cleanPhone);
   }
 
@@ -1281,6 +1304,7 @@ export interface PlatformRealtimeCallbacks {
   onStoreOrders?: (orders: StoreOrder[]) => void;
   onAttendanceRecords?: (records: AttendanceRecord[]) => void;
   onLiveQuizRoom?: (room: LiveQuizRoomSession) => void;
+  onLiveSession?: (session: LiveSession) => void;
 }
 
 /**
@@ -1359,6 +1383,37 @@ export function subscribeToPlatformRealtime(params: {
       },
       (error) => {
         logFirestoreErrorNonFatal(error, OperationType.GET, 'settings/platform');
+      }
+    )
+  );
+
+  // Real-time Live Broadcast Room state (`settings/live_session`)
+  unsubs.push(
+    onSnapshot(
+      doc(firestoreDb, 'settings', 'live_session'),
+      (snap) => {
+        if (!snap.exists()) {
+          params.callbacks.onLiveSession?.(buildInitialLiveSession());
+          return;
+        }
+        const raw = snap.data() as Partial<LiveSession>;
+        const isLive = Boolean(raw.isLive);
+        const participants = isLive && Array.isArray(raw.participants) ? raw.participants : [];
+        const maxCapacity =
+          typeof raw.maxCapacity === 'number' && raw.maxCapacity > 0 ? raw.maxCapacity : 200;
+        const session: LiveSession = {
+          ...buildInitialLiveSession(),
+          ...raw,
+          isLive,
+          maxCapacity,
+          participants,
+          chatMessages: Array.isArray(raw.chatMessages) ? raw.chatMessages : [],
+          connectedCount: isLive ? participants.length : 0,
+        };
+        params.callbacks.onLiveSession?.(session);
+      },
+      (error) => {
+        logFirestoreErrorNonFatal(error, OperationType.GET, 'settings/live_session');
       }
     )
   );
@@ -1736,6 +1791,17 @@ export async function syncLiveQuizRoomToFirestore(room: LiveQuizRoomSession): Pr
   const path = 'live_quiz_rooms/active';
   try {
     await setDoc(doc(firestoreDb, 'live_quiz_rooms', 'active'), stripUndefinedDeep(room), {
+      merge: true,
+    });
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+  }
+}
+
+export async function syncLiveSessionToFirestore(session: LiveSession): Promise<void> {
+  const path = 'settings/live_session';
+  try {
+    await setDoc(doc(firestoreDb, 'settings', 'live_session'), stripUndefinedDeep(session), {
       merge: true,
     });
   } catch (err) {

@@ -108,6 +108,7 @@ import {
   syncCourseToFirestore,
   syncInquiryToFirestore,
   syncLiveQuizRoomToFirestore,
+  syncLiveSessionToFirestore,
   syncStoreItemToFirestore,
   syncStoreOrderToFirestore,
   syncSupportWhatsappNumberToFirestore,
@@ -639,6 +640,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         onLiveQuizRoom: (room) => {
           setLiveQuizRoom(room);
         },
+        onLiveSession: (session) => {
+          setLiveSession(session);
+        },
       },
     });
 
@@ -716,20 +720,22 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLiveSession((prev) => {
       const exists = prev.participants.some((p) => p.id === currentUser.id);
       if (exists) return prev;
+      const nextParticipants = [
+        {
+          id: currentUser.id,
+          name: currentUser.fullName,
+          phone: currentUser.phone,
+          handRaised: false,
+          micAllowed: false,
+          joinedAt: formatCurrentTimeHHMM(),
+          isCurrentUser: true,
+        },
+        ...prev.participants,
+      ];
       return {
         ...prev,
-        participants: [
-          {
-            id: currentUser.id,
-            name: currentUser.fullName,
-            phone: currentUser.phone,
-            handRaised: false,
-            micAllowed: false,
-            joinedAt: formatCurrentTimeHHMM(),
-            isCurrentUser: true,
-          },
-          ...prev.participants,
-        ],
+        participants: nextParticipants,
+        connectedCount: Math.min(prev.maxCapacity || 200, nextParticipants.length),
       };
     });
   }, [currentUser, liveSession.isLive]);
@@ -1032,7 +1038,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }));
       setDeviceLockViolation(null);
       setCurrentUserId(fbReg.user.id);
-      void refreshFromFirestore();
+      void refreshFromFirestore(
+        fbReg.user.role === 'admin' || fbReg.user.isSuperAdmin ? 'admin' : 'student'
+      );
       return { success: true };
     }
 
@@ -1309,6 +1317,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   // Live Classroom handlers
+  const persistLiveSessionIfAdmin = (next: LiveSession) => {
+    if (isFirebaseLiveConfigured() && (currentUser?.role === 'admin' || currentUser?.isSuperAdmin)) {
+      void syncLiveSessionToFirestore(next);
+    }
+  };
+
   const toggleMyRaiseHand = () => {
     if (!currentUser) return;
     setLiveSession((prev) => {
@@ -1321,39 +1335,45 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ),
         };
       }
+      const nextParticipants = [
+        {
+          id: currentUser.id,
+          name: currentUser.fullName,
+          phone: currentUser.phone,
+          handRaised: true,
+          micAllowed: false,
+          joinedAt: formatCurrentTimeHHMM(),
+          isCurrentUser: true,
+        },
+        ...prev.participants,
+      ];
       return {
         ...prev,
-        participants: [
-          {
-            id: currentUser.id,
-            name: currentUser.fullName,
-            phone: currentUser.phone,
-            handRaised: true,
-            micAllowed: false,
-            joinedAt: formatCurrentTimeHHMM(),
-            isCurrentUser: true,
-          },
-          ...prev.participants,
-        ],
+        participants: nextParticipants,
+        connectedCount: Math.min(prev.maxCapacity || 200, nextParticipants.length),
       };
     });
   };
 
   const sendLiveChatMessage = (text: string) => {
     if (!currentUser || !text.trim()) return;
-    setLiveSession((prev) => ({
-      ...prev,
-      chatMessages: [
-        ...prev.chatMessages,
-        {
-          id: `msg-${Date.now()}`,
-          senderName: currentUser.fullName,
-          senderRole: currentUser.role,
-          text: text.trim(),
-          timestamp: formatCurrentTimeHHMM(),
-        },
-      ],
-    }));
+    setLiveSession((prev) => {
+      const next: LiveSession = {
+        ...prev,
+        chatMessages: [
+          ...prev.chatMessages,
+          {
+            id: `msg-${Date.now()}`,
+            senderName: currentUser.fullName,
+            senderRole: currentUser.role,
+            text: text.trim(),
+            timestamp: formatCurrentTimeHHMM(),
+          },
+        ],
+      };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const startLiveBroadcast = (payload: {
@@ -1365,71 +1385,98 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     courseId: string;
   }) => {
     const nowTime = formatCurrentTimeHHMM();
-    setLiveSession((prev) => ({
-      ...prev,
-      id: `live-${Date.now()}`,
-      isLive: true,
-      title: payload.title.trim() || 'محاضرة بث مباشر تفاعلية',
-      track: payload.track,
-      subStage: payload.subStage,
-      branch: payload.branch || undefined,
-      subject: payload.subject || undefined,
-      courseId: payload.courseId,
-      startedAt: nowTime,
-      connectedCount: Math.max(prev.connectedCount, 84),
-      shareMode: 'slides',
-      activeSlideIndex: 0,
-      allMuted: true,
-      lastAnnouncement: {
-        id: `ann-${Date.now()}`,
-        message: `إشعار فوري: بدأت الأستاذة أنسام الشريفي بثاً مباشراً بعنوان «${payload.title.trim() || 'محاضرة بث مباشر'}»`,
-        timestamp: nowTime,
-      },
-      chatMessages: [
-        ...prev.chatMessages,
-        {
-          id: `msg-sys-${Date.now()}`,
-          senderName: 'الأستاذة أنسام الشريفي',
-          senderRole: 'admin',
-          text: `تم بدء البث المباشر الآن (${payload.title.trim() || 'محاضرة جديدة'}). أهلاً بالجميع!`,
+    setLiveSession((prev) => {
+      const next: LiveSession = {
+        ...prev,
+        id: `live-${Date.now()}`,
+        isLive: true,
+        title: payload.title.trim() || 'محاضرة بث مباشر تفاعلية',
+        track: payload.track,
+        subStage: payload.subStage,
+        branch: payload.branch || undefined,
+        subject: payload.subject || undefined,
+        courseId: payload.courseId,
+        startedAt: nowTime,
+        connectedCount: 0,
+        maxCapacity: prev.maxCapacity || 200,
+        shareMode: 'slides',
+        activeSlideIndex: 0,
+        allMuted: true,
+        participants: [],
+        lastAnnouncement: {
+          id: `ann-${Date.now()}`,
+          message: `إشعار فوري: بدأت الأستاذة أنسام الشريفي بثاً مباشراً بعنوان «${payload.title.trim() || 'محاضرة بث مباشر'}»`,
           timestamp: nowTime,
         },
-      ],
-    }));
+        chatMessages: [
+          {
+            id: `msg-sys-${Date.now()}`,
+            senderName: 'الأستاذة أنسام الشريفي',
+            senderRole: 'admin',
+            text: `تم بدء البث المباشر الآن (${payload.title.trim() || 'محاضرة جديدة'}). أهلاً بالجميع!`,
+            timestamp: nowTime,
+          },
+        ],
+      };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const endLiveBroadcast = () => {
-    setLiveSession((prev) => ({
-      ...prev,
-      isLive: false,
-      participants: prev.participants.map((p) => ({ ...p, micAllowed: false, handRaised: false })),
-    }));
+    setLiveSession((prev) => {
+      const next: LiveSession = {
+        ...prev,
+        isLive: false,
+        connectedCount: 0,
+        participants: [],
+        allMuted: false,
+      };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const setLiveShareMode = (mode: LiveShareMode) => {
-    setLiveSession((prev) => ({ ...prev, shareMode: mode }));
+    setLiveSession((prev) => {
+      const next: LiveSession = { ...prev, shareMode: mode };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const setLiveSlideIndex = (index: number) => {
-    setLiveSession((prev) => ({ ...prev, activeSlideIndex: index }));
+    setLiveSession((prev) => {
+      const next: LiveSession = { ...prev, activeSlideIndex: index };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const toggleParticipantMic = (participantId: string) => {
-    setLiveSession((prev) => ({
-      ...prev,
-      allMuted: false,
-      participants: prev.participants.map((p) =>
-        p.id === participantId ? { ...p, micAllowed: !p.micAllowed } : p
-      ),
-    }));
+    setLiveSession((prev) => {
+      const next: LiveSession = {
+        ...prev,
+        allMuted: false,
+        participants: prev.participants.map((p) =>
+          p.id === participantId ? { ...p, micAllowed: !p.micAllowed } : p
+        ),
+      };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const muteAllParticipants = () => {
-    setLiveSession((prev) => ({
-      ...prev,
-      allMuted: true,
-      participants: prev.participants.map((p) => ({ ...p, micAllowed: false })),
-    }));
+    setLiveSession((prev) => {
+      const next: LiveSession = {
+        ...prev,
+        allMuted: true,
+        participants: prev.participants.map((p) => ({ ...p, micAllowed: false })),
+      };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   const simulateIncomingRaiseHand = () => {
@@ -3369,11 +3416,36 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDeviceLockViolation(null);
   };
 
+  const effectiveLiveSession = useMemo<LiveSession>(() => {
+    const capacity = liveSession.maxCapacity || 200;
+    if (!liveSession.isLive) {
+      return {
+        ...liveSession,
+        maxCapacity: capacity,
+        connectedCount: 0,
+      };
+    }
+    const uniqueConnectedIds = new Set<string>();
+    liveSession.participants.forEach((p) => {
+      if (p.id) uniqueConnectedIds.add(p.id);
+    });
+    db.attendanceRecords.forEach((rec) => {
+      if (rec.source === 'live_broadcast' && rec.sessionKey === liveSession.id && rec.studentId) {
+        uniqueConnectedIds.add(rec.studentId);
+      }
+    });
+    return {
+      ...liveSession,
+      maxCapacity: capacity,
+      connectedCount: Math.min(capacity, Math.max(uniqueConnectedIds.size, liveSession.participants.length)),
+    };
+  }, [liveSession, db.attendanceRecords]);
+
   return (
     <PlatformContext.Provider
       value={{
         db,
-        liveSession,
+        liveSession: effectiveLiveSession,
         currentUser,
         activeAppMode,
         isPreviewMode: IS_PREVIEW_MODE,
