@@ -93,6 +93,7 @@ import {
   deleteUserFromFirestore,
   deleteWeeklySlotFromFirestore,
   fetchPlatformSnapshotFromFirestore,
+  firebaseAuth,
   isFirebaseLiveConfigured,
   registerStudentInFirebase,
   signInSuperAdminViaServer,
@@ -514,9 +515,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const refreshFromFirestore = useCallback(
     async (overrideRole?: 'admin' | 'student') => {
-      if (!isFirebaseLiveConfigured()) return;
+      const activeAuthUid = firebaseAuth.currentUser?.uid || null;
+      if (!isFirebaseLiveConfigured() || !activeAuthUid) return;
       try {
-        const matchedUser = db.users.find((u) => u.id === (firebaseAuthUid || currentUserId));
+        const matchedUser = db.users.find((u) => u.id === (activeAuthUid || currentUserId));
         const isMatchedAdmin = Boolean(
           matchedUser && (matchedUser.role === 'admin' || matchedUser.isSuperAdmin)
         );
@@ -525,7 +527,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         const snapshot = await fetchPlatformSnapshotFromFirestore({
           role: resolvedRole,
-          userId: firebaseAuthUid || currentUserId || undefined,
+          userId: activeAuthUid,
         });
         if (!snapshot) return;
         setDb((prev) => ({
@@ -574,17 +576,14 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   );
 
   // Real-time Cloud Firestore listeners (onSnapshot) for live catalog, orders, attendance, users, & live quiz room
+  // Strictly gated behind active Firebase Authentication (`request.auth != null`)
   useEffect(() => {
-    if (!isFirebaseLive) return;
+    if (!isFirebaseLive || !firebaseAuthUid || !currentUserId) return;
     const isAdminRecord = Boolean(
       activeUserRecord && (activeUserRecord.role === 'admin' || activeUserRecord.isSuperAdmin)
     );
-    const activeRole =
-      firebaseAuthUid && currentUserId
-        ? activeAppMode === 'admin' || isAdminRecord
-          ? 'admin'
-          : 'student'
-        : null;
+    const activeRole: 'admin' | 'student' =
+      activeAppMode === 'admin' || isAdminRecord ? 'admin' : 'student';
 
     const unsubscribe = subscribeToPlatformRealtime({
       authUid: firebaseAuthUid,

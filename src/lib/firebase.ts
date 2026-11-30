@@ -1,8 +1,8 @@
 /**
  * Firebase Authentication & Cloud Firestore Production Client
  *
- * Uses the configured Firebase project (`tabarak-platform`) for:
- *   1. Email/Password Authentication with deterministic Iraqi phone synthetic emails (`{phone}@tabarak.edu.iq`)
+ * Uses the configured Firebase project (`ansam-platform`) for:
+ *   1. Email/Password Authentication with deterministic Iraqi phone synthetic emails (`{phone}@ansam.edu.iq`)
  *   2. Real-time Cloud Firestore listeners (`onSnapshot`) across users, tracks, courses,
  *      store items, store orders, attendance records, device locks, and live quiz chat rooms
  *   3. Write-through persistence & Single Device Lock enforcement
@@ -56,12 +56,12 @@ import { formatCurrentTimeHHMM } from '../services/livekit';
 import { USE_BACKEND_API } from '../config/appMode';
 
 export const firebaseConfig = {
-  apiKey: 'AIzaSyCtHwPx2K5DaR-QQsxol_uIYpM9w0dPjvg',
-  authDomain: 'tabarak-platform.firebaseapp.com',
-  projectId: 'tabarak-platform',
-  storageBucket: 'tabarak-platform.firebasestorage.app',
-  messagingSenderId: '316837026458',
-  appId: '1:316837026458:web:a841e7a3281d2f03765d23',
+  apiKey: 'AIzaSyBSeDdz_WaJ5ktznXO5AQvR4dgBGwe9LKE',
+  authDomain: 'ansam-platform.firebaseapp.com',
+  projectId: 'ansam-platform',
+  storageBucket: 'ansam-platform.firebasestorage.app',
+  messagingSenderId: '416490678626',
+  appId: '1:416490678626:web:4e51c98a5662385a22643b',
 };
 
 export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -146,7 +146,7 @@ function logFirestoreErrorNonFatal(
 }
 
 async function testConnection(): Promise<void> {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !firebaseAuth.currentUser) return;
   try {
     await getDocFromServer(doc(firestoreDb, 'test', 'connection'));
   } catch (error) {
@@ -155,8 +155,6 @@ async function testConnection(): Promise<void> {
     }
   }
 }
-
-void testConnection();
 
 // ============================================================================
 // Synthetic Email Formatting (Consistent across Registration & Login)
@@ -1166,9 +1164,13 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   role?: 'admin' | 'student';
   userId?: string;
 }): Promise<FirestoreHydrationSnapshot | null> {
+  // Enforce strict auth gate: never query Cloud Firestore while unauthenticated (request.auth == null)
+  if (!firebaseAuth.currentUser) return null;
+
   const isAdmin = options?.role === 'admin';
-  const studentId = options?.role === 'student' ? options.userId : undefined;
-  const isAuthenticated = isAdmin || Boolean(studentId);
+  const studentId = options?.role === 'student' ? options.userId || firebaseAuth.currentUser.uid : undefined;
+  const isAuthenticated = Boolean(firebaseAuth.currentUser) && (isAdmin || Boolean(studentId));
+  if (!isAuthenticated) return null;
 
   const [
     tracksRes,
@@ -1283,17 +1285,23 @@ export interface PlatformRealtimeCallbacks {
 
 /**
  * Attaches real-time Cloud Firestore `onSnapshot` listeners for live updates.
- * Public catalog collections (`tracks`, `courses`, `store_items`) subscribe immediately;
- * user-scoped / admin-scoped collections subscribe once Firebase Auth is active.
+ * All collections require active Firebase Authentication (`request.auth != null`)
+ * under our strict RBAC Firestore security rules; unauthenticated screens use local defaults.
  */
 export function subscribeToPlatformRealtime(params: {
   authUid: string | null;
   role: 'admin' | 'student' | null;
   callbacks: PlatformRealtimeCallbacks;
 }): () => void {
+  if (!params.authUid || !params.role || !firebaseAuth.currentUser) {
+    return () => {};
+  }
+
+  void testConnection();
+
   const unsubs: Unsubscribe[] = [];
 
-  // 1. Public / Catalog Collections
+  // 1. Authenticated Catalog & Schedule Collections
   unsubs.push(
     onSnapshot(
       collection(firestoreDb, 'tracks'),

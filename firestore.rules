@@ -3,20 +3,25 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global safety net: deny everything not explicitly allowed below
+    // =========================================================================
+    // 0. Global Default-Deny Safety Net (Permanent — No Expiration Date)
+    // =========================================================================
     match /{document=**} {
       allow read, write: if false;
     }
 
     // =========================================================================
-    // Global Helper Primitives
+    // 1. Core Authentication & RBAC Helper Primitives
     // =========================================================================
     function isSignedIn() {
       return request.auth != null;
     }
 
     function isValidId(id) {
-      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+      return id is string &&
+        id.size() > 0 &&
+        id.size() <= 128 &&
+        id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
     function incoming() {
@@ -31,73 +36,105 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    // Check active admin role in Firestore or bootstrapped Super Admin account
+    // Super Admin identity check via official synthetic platform email (07819881629)
+    // plus verified owner email fallback
     function isSuperAdminEmail() {
       return isSignedIn() &&
         request.auth.token.email is string &&
         (
           request.auth.token.email == '07819881629@ansam.edu.iq' ||
           request.auth.token.email == 'ansam@ansam.edu.iq' ||
-          request.auth.token.email == '07819881629@tabarak.edu.iq'
+          request.auth.token.email == '07819881629@admin.ansam.edu.iq' ||
+          request.auth.token.email == '07819881629@tabarak.edu.iq' ||
+          (
+            request.auth.token.email == 'qly13474@gmail.com' &&
+            request.auth.token.email_verified == true
+          )
         );
     }
 
-    function isAdmin() {
+    // Strict Super Admin RBAC check (by email OR active Super Admin profile in Firestore)
+    function isSuperAdmin() {
       return isSuperAdminEmail() || (
         isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true &&
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true
       );
     }
 
-    function isSuperAdmin() {
-      return isSuperAdminEmail() || (
-        isAdmin() &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true
-      );
-    }
-
     // =========================================================================
-    // Validation Blueprints
+    // 2. Validation Blueprints (Anti-Update-Gap & Payload Hardening)
     // =========================================================================
-    function isValidStudentSelfCreate(userId) {
-      return incoming().keys().hasAll(['id', 'fullName', 'phone', 'role', 'track', 'subStage', 'isActive']) &&
-        incoming().id == userId &&
-        incoming().role == 'student' &&
-        (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false) &&
-        (!('permissions' in incoming()) || (incoming().permissions is list && incoming().permissions.size() == 0)) &&
-        incoming().fullName is string && incoming().fullName.size() >= 3 && incoming().fullName.size() <= 120 &&
-        incoming().phone is string && incoming().phone.size() >= 9 && incoming().phone.size() <= 20 &&
-        incoming().track is string && incoming().track.size() > 0 && incoming().track.size() <= 80 &&
-        incoming().subStage is string && incoming().subStage.size() > 0 && incoming().subStage.size() <= 120 &&
-        incoming().isActive == true;
-    }
-
-    function isValidUserUpdateByStudent() {
-      return incoming().role == existing().role &&
-        incoming().id == existing().id &&
-        (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == existing().isSuperAdmin) &&
-        incoming().isActive == existing().isActive &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'parentPhone',
-          'lastLoginAt',
-          'deviceId'
-        ]) &&
-        (
-          !('deviceId' in incoming().diff(existing()).affectedKeys()) ||
-          existing().deviceId == null ||
-          existing().deviceId == '' ||
-          incoming().deviceId == existing().deviceId
-        );
+    function isOptionalStringOrNull(field, maxLen) {
+      return !(field in incoming()) ||
+        incoming()[field] == null ||
+        (incoming()[field] is string && incoming()[field].size() <= maxLen);
     }
 
     function isValidUserPayload() {
       return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
-        incoming().fullName is string && incoming().fullName.size() > 0 && incoming().fullName.size() <= 140 &&
-        incoming().phone is string && incoming().phone.size() > 0 && incoming().phone.size() <= 40 &&
+        incoming().fullName is string && incoming().fullName.size() >= 3 && incoming().fullName.size() <= 140 &&
+        incoming().phone is string && incoming().phone.size() >= 9 && incoming().phone.size() <= 40 &&
         (incoming().role == 'student' || incoming().role == 'admin') &&
-        incoming().isActive is bool;
+        incoming().isActive is bool &&
+        incoming().track is string && incoming().track.size() > 0 && incoming().track.size() <= 80 &&
+        incoming().subStage is string && incoming().subStage.size() > 0 && incoming().subStage.size() <= 120 &&
+        isOptionalStringOrNull('name', 140) &&
+        isOptionalStringOrNull('parentPhone', 20) &&
+        isOptionalStringOrNull('deviceId', 160) &&
+        isOptionalStringOrNull('lastLoginAt', 80) &&
+        isOptionalStringOrNull('createdAt', 40) &&
+        isOptionalStringOrNull('subscriptionDueDate', 30);
+    }
+
+    function isValidStudentSelfCreate(userId) {
+      return isValidUserPayload() &&
+        incoming().keys().hasAll(['id', 'fullName', 'phone', 'role', 'track', 'subStage', 'isActive']) &&
+        incoming().keys().hasOnly([
+          'id', 'authUid', 'name', 'fullName', 'phone', 'username', 'parentPhone',
+          'stage', 'role', 'isSuperAdmin', 'adminRoleTitle', 'permissions',
+          'track', 'subStage', 'branch', 'department', 'deviceId', 'isActive',
+          'enrolledCourseIds', 'unlockedLessonIds', 'subscriptionDueDate',
+          'createdAt', 'lastLoginAt'
+        ]) &&
+        incoming().id == userId &&
+        (!('authUid' in incoming()) || incoming().authUid == request.auth.uid) &&
+        incoming().role == 'student' &&
+        incoming().isActive == true &&
+        (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false) &&
+        (!('adminRoleTitle' in incoming()) || incoming().adminRoleTitle == null) &&
+        (!('username' in incoming()) || incoming().username == null) &&
+        (!('permissions' in incoming()) || (incoming().permissions is list && incoming().permissions.size() == 0)) &&
+        (!('enrolledCourseIds' in incoming()) || (incoming().enrolledCourseIds is list && incoming().enrolledCourseIds.size() == 0)) &&
+        (!('unlockedLessonIds' in incoming()) || (incoming().unlockedLessonIds is list && incoming().unlockedLessonIds.size() == 0)) &&
+        (!('subscriptionDueDate' in incoming()) || incoming().subscriptionDueDate == null);
+    }
+
+    function isValidStudentSelfUpdate() {
+      return incoming().id == existing().id &&
+        incoming().role == existing().role &&
+        incoming().role == 'student' &&
+        incoming().isActive == existing().isActive &&
+        // Strictly restrict student self-updates to non-sensitive personal/session fields only
+        // (Blocks any edit to role, isSuperAdmin, permissions, isActive, subscriptionDueDate,
+        // enrolledCourseIds, unlockedLessonIds, phone, track, subStage, etc.)
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName',
+          'name',
+          'parentPhone',
+          'lastLoginAt',
+          'deviceId'
+        ]) &&
+        // Enforce Single-Device Lock: once deviceId is bound, student cannot overwrite it
+        (
+          !('deviceId' in incoming().diff(existing()).affectedKeys()) ||
+          !('deviceId' in existing()) ||
+          existing().deviceId == null ||
+          existing().deviceId == '' ||
+          incoming().deviceId == existing().deviceId
+        );
     }
 
     function isValidTrackPayload() {
@@ -134,163 +171,214 @@ service cloud.firestore {
     function isValidAttendanceCreate() {
       return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
         incoming().studentId == request.auth.uid &&
-        (incoming().source == 'live_broadcast' || incoming().source == 'course_quiz' || incoming().source == 'live_quiz_chat') &&
+        (
+          incoming().source == 'live_broadcast' ||
+          incoming().source == 'course_quiz' ||
+          incoming().source == 'live_quiz_chat'
+        ) &&
         incoming().sessionKey is string && incoming().sessionKey.size() > 0 && incoming().sessionKey.size() <= 160 &&
         incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200;
     }
 
     function isValidDeviceLockPayload(studentId) {
       return incoming().studentId == studentId &&
-        incoming().deviceId is string && incoming().deviceId.size() > 0 && incoming().deviceId.size() <= 160;
+        incoming().deviceId is string &&
+        incoming().deviceId.size() > 0 &&
+        incoming().deviceId.size() <= 160;
+    }
+
+    function isValidLiveQuizRoomPayload() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        (incoming().status == 'idle' || incoming().status == 'active' || incoming().status == 'ended');
+    }
+
+    function isValidComplaintCreate() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().studentId == request.auth.uid &&
+        incoming().details is string && incoming().details.size() > 0 && incoming().details.size() <= 2000 &&
+        incoming().status == 'pending';
+    }
+
+    function isValidInquiryCreate() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().studentId == request.auth.uid &&
+        incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200 &&
+        incoming().details is string && incoming().details.size() > 0 && incoming().details.size() <= 2000 &&
+        incoming().status == 'pending';
     }
 
     // =========================================================================
-    // Collection Rules
+    // 3. Collection Rules (Zero Unauthenticated Access + Strict Super Admin RBAC)
     // =========================================================================
 
-    // Health check document (read-only ping)
+    // Connection health check (authenticated users only)
     match /test/connection {
-      allow get: if true;
+      allow get: if isSignedIn();
       allow list, write: if false;
     }
 
-    // Users (PII isolated: owner or admin only)
+    // Users & Subscriptions (Strict PII Isolation: student reads/updates own non-sensitive fields only;
+    // ONLY Super Admin can list students, change roles, activate/suspend accounts, or activate subscriptions)
     match /users/{userId} {
-      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(userId) && (
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn() && isValidId(userId) && (
         (isOwner(userId) && isValidStudentSelfCreate(userId)) ||
-        (isAdmin() && isValidUserPayload())
+        (isValidUserPayload() && isSuperAdmin())
       );
-      allow update: if isValidId(userId) && isValidUserPayload() && (
-        isAdmin() ||
-        (isOwner(userId) && isValidUserUpdateByStudent())
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserPayload() && (
+        isSuperAdmin() ||
+        (isOwner(userId) && isValidStudentSelfUpdate())
       );
-      allow delete: if isValidId(userId) && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(userId) && isSuperAdmin();
     }
 
-    // Dynamic Academic Tracks (public read for registration screen; admin write)
+    // Academic Sections & Subjects (مادة التغذية، الخياطة، الأناقة، تربية الطفل)
     match /tracks/{trackId} {
-      allow get: if isValidId(trackId);
-      allow list: if true;
-      allow create, update: if isValidId(trackId) && isAdmin() && isValidTrackPayload();
-      allow delete: if isValidId(trackId) && isSuperAdmin();
-    }
-
-    // Courses (readable by signed-in users & catalog visitors; admin write)
-    match /courses/{courseId} {
-      allow get: if isValidId(courseId);
-      allow list: if true;
-      allow create, update: if isValidId(courseId) && isAdmin() && isValidCoursePayload();
-      allow delete: if isValidId(courseId) && isAdmin();
-    }
-
-    // Store Items (public catalog read; admin write)
-    match /store_items/{itemId} {
-      allow get: if isValidId(itemId);
-      allow list: if true;
-      allow create, update: if isValidId(itemId) && isAdmin() && isValidStoreItemPayload();
-      allow delete: if isValidId(itemId) && isAdmin();
-    }
-
-    // Store Orders (PII isolated: student sees own orders; admin sees/manages all)
-    match /store_orders/{orderId} {
-      allow get: if isValidId(orderId) && isSignedIn() && (
-        isAdmin() || resource.data.studentId == request.auth.uid
-      );
-      allow list: if isSignedIn() && (
-        isAdmin() || resource.data.studentId == request.auth.uid
-      );
-      allow create: if isValidId(orderId) && isSignedIn() && (
-        isValidStoreOrderCreate() || isAdmin()
-      );
-      allow update: if isValidId(orderId) && isAdmin() &&
-        (incoming().status == 'preparing' || incoming().status == 'shipped' || incoming().status == 'delivered');
-      allow delete: if isValidId(orderId) && isSuperAdmin();
-    }
-
-    // Attendance Records (student creates & reads own; admin reads/writes all)
-    match /attendance_records/{recordId} {
-      allow get: if isValidId(recordId) && isSignedIn() && (
-        isAdmin() || resource.data.studentId == request.auth.uid
-      );
-      allow list: if isSignedIn() && (
-        isAdmin() || resource.data.studentId == request.auth.uid
-      );
-      allow create: if isValidId(recordId) && isSignedIn() && (
-        isValidAttendanceCreate() || isAdmin()
-      );
-      allow update, delete: if isValidId(recordId) && isAdmin();
-    }
-
-    // Single Device Lock Records (student can read/bind initially; only admin can reset/delete)
-    match /device_locks/{studentId} {
-      allow get: if isValidId(studentId) && (isOwner(studentId) || isAdmin());
-      allow list: if isAdmin();
-      allow create: if isValidId(studentId) && isValidDeviceLockPayload(studentId) && (
-        isOwner(studentId) || isAdmin()
-      );
-      allow update: if isValidId(studentId) && isValidDeviceLockPayload(studentId) && (
-        isAdmin() ||
-        (isOwner(studentId) && (existing().deviceId == null || existing().deviceId == '' || existing().deviceId == incoming().deviceId))
-      );
-      allow delete: if isValidId(studentId) && isAdmin();
-    }
-
-    // Live Quiz Chat Rooms (signed-in students read & submit answers; admin manages room)
-    match /live_quiz_rooms/{roomId} {
-      allow get: if isValidId(roomId) && isSignedIn();
+      allow get: if isSignedIn() && isValidId(trackId);
       allow list: if isSignedIn();
-      allow create, delete: if isValidId(roomId) && isAdmin();
-      allow update: if isValidId(roomId) && isSignedIn() && (
-        isAdmin() ||
-        incoming().diff(existing()).affectedKeys().hasOnly(['participants', 'questions'])
-      );
+      allow create, update: if isSignedIn() && isValidId(trackId) && isValidTrackPayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(trackId) && isSuperAdmin();
     }
 
-    // Platform Settings (e.g. settings/platform -> supportWhatsappNumber)
-    // Publicly readable so unauthenticated students on Login/Landing screen can open WhatsApp support
+    // Courses: Lectures (lessons), Booklets/PDFs (notes), and Quizzes (quizzes)
+    // Signed-in read; ONLY Super Admin can create, edit, or delete
+    match /courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(courseId) && isValidCoursePayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(courseId) && isSuperAdmin();
+    }
+
+    // Store Booklets & Predictions Catalog
+    match /store_items/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(itemId) && isValidStoreItemPayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(itemId) && isSuperAdmin();
+    }
+
+    // Store Orders (PII Isolated: student reads/creates own orders only; Super Admin manages all)
+    match /store_orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(orderId) && (
+        isValidStoreOrderCreate() || isSuperAdmin()
+      );
+      allow update: if isSignedIn() && isValidId(orderId) && isSuperAdmin() &&
+        (incoming().status == 'preparing' || incoming().status == 'shipped' || incoming().status == 'delivered');
+      allow delete: if isSignedIn() && isValidId(orderId) && isSuperAdmin();
+    }
+
+    // Attendance Records (student reads/logs own attendance only; Super Admin manages all)
+    match /attendance_records/{recordId} {
+      allow get: if isSignedIn() && isValidId(recordId) && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(recordId) && (
+        isValidAttendanceCreate() || isSuperAdmin()
+      );
+      allow update, delete: if isSignedIn() && isValidId(recordId) && isSuperAdmin();
+    }
+
+    // Single-Device Lock Records (student binds device once; ONLY Super Admin can reset/delete)
+    match /device_locks/{studentId} {
+      allow get: if isSignedIn() && isValidId(studentId) && (isOwner(studentId) || isSuperAdmin());
+      allow list: if isSignedIn() && isSuperAdmin();
+      allow create: if isSignedIn() && isValidId(studentId) && isValidDeviceLockPayload(studentId) && (
+        isOwner(studentId) || isSuperAdmin()
+      );
+      allow update: if isSignedIn() && isValidId(studentId) && isValidDeviceLockPayload(studentId) && (
+        isSuperAdmin() ||
+        (
+          isOwner(studentId) &&
+          (
+            !('deviceId' in existing()) ||
+            existing().deviceId == null ||
+            existing().deviceId == '' ||
+            existing().deviceId == incoming().deviceId
+          )
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(studentId) && isSuperAdmin();
+    }
+
+    // Live Quiz Chat Rooms (Terminal State Locked: students may only submit answers while active)
+    match /live_quiz_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(roomId) && isValidLiveQuizRoomPayload() && isSuperAdmin();
+      allow update: if isSignedIn() && isValidId(roomId) && isValidLiveQuizRoomPayload() && (
+        isSuperAdmin() ||
+        (
+          existing().status == 'active' &&
+          incoming().status == 'active' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['participants', 'questions'])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(roomId) && isSuperAdmin();
+    }
+
+    // Platform Settings (WhatsApp support, payment info — signed-in read; Super Admin only write)
     match /settings/{docId} {
-      allow get, list: if true;
-      allow create, update, delete: if isValidId(docId) && isSuperAdmin();
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(docId) && isSuperAdmin();
     }
 
-    // Activation Codes (admin lists/manages all codes; students cannot enumerate unused codes)
+    // Activation Codes (Strictly Super Admin ONLY — students cannot read, guess, or enumerate codes)
     match /activation_codes/{codeId} {
-      allow list: if isAdmin();
-      allow get: if isValidId(codeId) && isSignedIn();
-      allow create, update: if isValidId(codeId) && isAdmin();
-      allow delete: if isValidId(codeId) && isSuperAdmin();
+      allow get, create, update, delete: if isSignedIn() && isValidId(codeId) && isSuperAdmin();
+      allow list: if isSignedIn() && isSuperAdmin();
     }
 
-    // Weekly Live Schedule (publicly readable; admin full CRUD)
+    // Weekly Live Schedule (signed-in read; Super Admin only write)
     match /weekly_schedule/{slotId} {
-      allow get, list: if true;
-      allow create, update: if isValidId(slotId) && isAdmin();
-      allow delete: if isValidId(slotId) && isAdmin();
+      allow get: if isSignedIn() && isValidId(slotId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(slotId) && isSuperAdmin();
     }
 
-    // Daily Assignments (signed-in students read; admin full CRUD)
+    // Daily Assignments (signed-in read; Super Admin only write)
     match /assignments/{assignmentId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if isValidId(assignmentId) && isAdmin();
+      allow get: if isSignedIn() && isValidId(assignmentId);
+      allow list: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && isValidId(assignmentId) && isSuperAdmin();
     }
 
-    // Student Complaints & Inquiries (student creates/reads own with pending status; admin manages/deletes)
+    // Student Complaints (PII Isolated: student reads/creates own pending complaints; Super Admin replies/manages)
     match /complaints/{complaintId} {
-      allow get, list: if isSignedIn() && (isAdmin() || resource.data.studentId == request.auth.uid);
-      allow create: if isValidId(complaintId) && isSignedIn() && (
-        isAdmin() || (incoming().studentId == request.auth.uid && incoming().status == 'pending')
+      allow get: if isSignedIn() && isValidId(complaintId) && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
       );
-      allow update, delete: if isValidId(complaintId) && isAdmin();
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(complaintId) && (
+        isValidComplaintCreate() || isSuperAdmin()
+      );
+      allow update, delete: if isSignedIn() && isValidId(complaintId) && isSuperAdmin();
     }
 
+    // Student Inquiries (PII Isolated: student reads/creates own pending inquiries; Super Admin replies/manages)
     match /inquiries/{inquiryId} {
-      allow get, list: if isSignedIn() && (isAdmin() || resource.data.studentId == request.auth.uid);
-      allow create: if isValidId(inquiryId) && isSignedIn() && (
-        isAdmin() || (incoming().studentId == request.auth.uid && incoming().status == 'pending')
+      allow get: if isSignedIn() && isValidId(inquiryId) && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
       );
-      allow update, delete: if isValidId(inquiryId) && isAdmin();
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(inquiryId) && (
+        isValidInquiryCreate() || isSuperAdmin()
+      );
+      allow update, delete: if isSignedIn() && isValidId(inquiryId) && isSuperAdmin();
     }
   }
 }

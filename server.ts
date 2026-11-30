@@ -174,10 +174,10 @@ function getLiveKitServerConfig() {
 }
 
 function getFirebaseServerConfig() {
-  const projectId = cleanEnvValue(process.env.FIREBASE_PROJECT_ID) || 'tabarak-platform';
+  const projectId = cleanEnvValue(process.env.FIREBASE_PROJECT_ID) || 'ansam-platform';
   const apiKey =
     cleanEnvValue(process.env.FIREBASE_WEB_API_KEY) ||
-    'AIzaSyCtHwPx2K5DaR-QQsxol_uIYpM9w0dPjvg';
+    'AIzaSyBSeDdz_WaJ5ktznXO5AQvR4dgBGwe9LKE';
   return {
     projectId,
     apiKey,

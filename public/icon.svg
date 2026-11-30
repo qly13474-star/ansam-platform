@@ -1,89 +1,90 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
   <defs>
-    <radialGradient id="petrolBg" cx="50%" cy="45%" r="58%">
-      <stop offset="0%" stop-color="#1f5c59" stop-opacity="0.82" />
-      <stop offset="55%" stop-color="#132a2e" stop-opacity="0.96" />
-      <stop offset="100%" stop-color="#0d1f22" stop-opacity="1" />
+    <radialGradient id="petrolBg" cx="50%" cy="38%" r="62%">
+      <stop offset="0%" stop-color="#173d3d" stop-opacity="1" />
+      <stop offset="55%" stop-color="#10272a" stop-opacity="1" />
+      <stop offset="100%" stop-color="#09181a" stop-opacity="1" />
     </radialGradient>
-    <linearGradient id="goldBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#e8c396" />
+    <linearGradient id="goldMain" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3d6aa" />
       <stop offset="50%" stop-color="#d4a373" />
-      <stop offset="100%" stop-color="#a87646" />
-    </linearGradient>
-    <linearGradient id="goldEmblem" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f7e4cc" />
-      <stop offset="55%" stop-color="#d4a373" />
       <stop offset="100%" stop-color="#b4804e" />
+    </linearGradient>
+    <linearGradient id="goldText" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#f7dfb8" />
+      <stop offset="55%" stop-color="#dfb17c" />
+      <stop offset="100%" stop-color="#c4905c" />
     </linearGradient>
   </defs>
 
-  <rect width="512" height="512" rx="112" fill="#0d1f22" />
-  <rect width="512" height="512" rx="112" fill="url(#petrolBg)" />
+  <!-- Dark Petrol-Green Background -->
+  <rect width="512" height="512" rx="108" fill="#0d1f22" />
+  <rect width="512" height="512" rx="108" fill="url(#petrolBg)" />
 
+  <!-- Subtle Outer Gold Hairline Frame -->
   <rect
-    x="28"
-    y="28"
-    width="456"
-    height="456"
+    x="20"
+    y="20"
+    width="472"
+    height="472"
     rx="92"
     fill="none"
-    stroke="url(#goldBorder)"
-    stroke-width="7"
-  />
-  <rect
-    x="44"
-    y="44"
-    width="424"
-    height="424"
-    rx="78"
-    fill="none"
-    stroke="#d4a373"
-    stroke-opacity="0.28"
-    stroke-width="2"
+    stroke="url(#goldMain)"
+    stroke-opacity="0.4"
+    stroke-width="3"
   />
 
-  <!-- Applied Arts Luxury Crest (Laurel + Nib) -->
-  <g transform="translate(256, 162)" fill="none" stroke="url(#goldEmblem)" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="0" cy="0" r="62" stroke-width="3.5" stroke-opacity="0.7" />
-    <path d="M-36,28 C-52,6 -48,-24 -26,-42" stroke-width="4" />
-    <path d="M36,28 C52,6 48,-24 26,-42" stroke-width="4" />
+  <!-- Compact Raised Circular Golden Applied Arts Emblem -->
+  <g transform="translate(256, 174)" fill="none" stroke="url(#goldMain)" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="0" r="112" stroke-width="5.5" />
+    <circle cx="0" cy="0" r="102" stroke-width="1.5" stroke-opacity="0.35" />
+
+    <!-- Left & Right Golden Laurel Arcs -->
+    <path d="M-38,72 C-76,44 -86,-10 -58,-60" stroke-width="4" />
+    <path d="M38,72 C76,44 86,-10 58,-60" stroke-width="4" />
+    <!-- Laurel Leaves Left -->
+    <path d="M-66,28 C-84,22 -84,8 -68,14 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+    <path d="M-74,-4 C-92,-12 -88,-26 -72,-18 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+    <path d="M-68,-34 C-82,-46 -74,-58 -60,-46 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+    <!-- Laurel Leaves Right -->
+    <path d="M66,28 C84,22 84,8 68,14 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+    <path d="M74,-4 C92,-12 88,-26 72,-18 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+    <path d="M68,-34 C82,-46 74,-58 60,-46 Z" fill="url(#goldMain)" fill-opacity="0.25" stroke-width="3" />
+
+    <!-- Diagonal Needle & Leaf Crest -->
+    <line x1="-42" y1="30" x2="48" y2="-56" stroke-width="5" />
+    <ellipse cx="44" cy="-52" rx="4" ry="11" transform="rotate(44 44 -52)" stroke-width="3" />
+    <path d="M-4,-6 C-28,-22 -28,-54 -4,-68 C16,-52 16,-24 -4,-6 Z" fill="url(#goldMain)" fill-opacity="0.16" stroke-width="3.5" />
+
     <!-- Calligraphy Nib -->
-    <path d="M0,-38 L22,4 L10,30 L-10,30 L-22,4 Z" fill="url(#goldEmblem)" fill-opacity="0.18" stroke-width="4" />
-    <line x1="0" y1="-38" x2="0" y2="2" stroke-width="3.5" />
-    <circle cx="0" cy="6" r="5" fill="#f7e4cc" stroke="none" />
+    <path d="M0,4 L24,42 L11,64 L-11,64 L-24,42 Z" fill="url(#goldMain)" fill-opacity="0.2" stroke-width="4" />
+    <line x1="0" y1="4" x2="0" y2="38" stroke-width="3.2" />
+    <circle cx="0" cy="42" r="4.5" fill="#f3d6aa" stroke="none" />
   </g>
 
-  <!-- Crisp Arabic Title -->
+  <!-- Subtle Gold Divider Line -->
+  <line x1="126" y1="312" x2="386" y2="312" stroke="url(#goldMain)" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round" />
+
+  <!-- Bold Clear Golden Arabic Name Below Emblem -->
   <text
     x="256"
-    y="286"
+    y="372"
     text-anchor="middle"
-    fill="#e8c396"
-    font-family="'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif"
-    font-size="38"
-    font-weight="700"
+    fill="url(#goldText)"
+    font-family="'Cairo', 'Noto Kufi Arabic', 'Tajawal', sans-serif"
+    font-size="40"
+    font-weight="800"
     direction="rtl"
   >الأستاذة</text>
 
   <text
     x="256"
-    y="356"
+    y="440"
     text-anchor="middle"
-    fill="#FFFFFF"
-    font-family="'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif"
-    font-size="58"
+    fill="url(#goldText)"
+    font-family="'Cairo', 'Noto Kufi Arabic', 'Tajawal', sans-serif"
+    font-size="56"
     font-weight="900"
     direction="rtl"
   >أنسام الشريفي</text>
-
-  <text
-    x="256"
-    y="404"
-    text-anchor="middle"
-    fill="#d4a373"
-    font-family="'Cairo', 'Tajawal', 'Noto Sans Arabic', sans-serif"
-    font-size="24"
-    font-weight="700"
-    direction="rtl"
-  >الفنون التطبيقية</text>
 </svg>
