@@ -1,0 +1,11 @@
+{
+  "name": "منصة الأستاذة أنسام الشريفي",
+  "description": "منصة تعليمية متكاملة ومحمية توفر محاضرات مباشرة، فيديوهات مسجلة، واختبارات تفاعلية للطلاب مع أدوات إدارية احترافية للأستاذة.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

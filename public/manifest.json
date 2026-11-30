@@ -1,0 +1,35 @@
+{
+  "id": "/ansam-platform/",
+  "name": "منصة الأستاذة أنسام الشريفي",
+  "short_name": "أنسام الشريفي",
+  "description": "منصة الأستاذة أنسام الشريفي لدورات المراجعة المركزة وحل أهم المرشحات في تخصص الفنون التطبيقية",
+  "start_url": "/ansam-platform/",
+  "scope": "/ansam-platform/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d1f22",
+  "theme_color": "#0d1f22",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["education"],
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
