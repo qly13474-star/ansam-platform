@@ -4,6 +4,7 @@ import {
   Square,
   Mic,
   MicOff,
+  Volume2,
   VolumeX,
   Hand,
   Presentation,
@@ -19,14 +20,18 @@ import {
   Wifi,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
-import { buildVdoRoomName, LIVE_LECTURE_SLIDES } from '../../services/livekit';
-import { VdoNinjaRoom } from '../common/VdoNinjaRoom';
+import { firebaseAuth } from '../../lib/firebase';
+import {
+  buildZegoRoomId,
+  LIVE_LECTURE_SLIDES,
+} from '../../services/livekit';
+import { ZegoLiveRoom } from '../common/ZegoLiveRoom';
 import { TrackId } from '../../types';
 
 export const TeacherLiveStudio: React.FC = memo(() => {
   const {
-    db,
     currentUser,
+    db,
     liveSession,
     getTrackName,
     startLiveBroadcast,
@@ -35,6 +40,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
     setLiveSlideIndex,
     toggleParticipantMic,
     muteAllParticipants,
+    unmuteAllParticipants,
     sendLiveChatMessage,
   } = usePlatform();
 
@@ -70,6 +76,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
   );
   const [chatInput, setChatInput] = useState('');
   const [notificationSentText, setNotificationSentText] = useState<string | null>(null);
+  const [participantTab, setParticipantTab] = useState<'raised' | 'all'>('raised');
 
   // Interactive HTML5 Whiteboard Canvas state
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -154,7 +161,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
         courseId: selectedCourseId,
       });
       setNotificationSentText(
-        `تم بدء البث المباشر وفتح قاعة VDO.Ninja وإرسال إشعار فوري لجميع طلبة ${getTrackName(selectedTrack)} (${subStageDisplay}).`
+        `تم بدء البث المباشر وفتح قاعة ZEGOCLOUD وإرسال إشعار فوري لجميع طلبة ${getTrackName(selectedTrack)} (${subStageDisplay}).`
       );
       window.setTimeout(() => setNotificationSentText(null), 5000);
     },
@@ -183,19 +190,26 @@ export const TeacherLiveStudio: React.FC = memo(() => {
     [chatInput, sendLiveChatMessage]
   );
 
+  // Real-time Firestore `live_participants` with `handRaised === true` (sorted with active speakers first)
   const raisedHandParticipants = useMemo(
     () =>
       liveSession.participants
-        .filter((p) => p.handRaised || p.micAllowed)
+        .filter((p) => p.handRaised)
         .sort((a, b) => Number(b.micAllowed) - Number(a.micAllowed)),
     [liveSession.participants]
   );
+
+  const displayedParticipants =
+    participantTab === 'raised' ? raisedHandParticipants : liveSession.participants;
+
   const activeSlide =
     LIVE_LECTURE_SLIDES[liveSession.activeSlideIndex] ?? LIVE_LECTURE_SLIDES[0];
-  const vdoRoomName = useMemo(
-    () => buildVdoRoomName(liveSession.id),
+  const zegoRoomId = useMemo(
+    () => buildZegoRoomId(liveSession.id),
     [liveSession.id]
   );
+  const hostUserId = firebaseAuth.currentUser?.uid || currentUser?.id || 'teacher_ansam_host';
+  const hostUserName = currentUser?.fullName || 'الأستاذة أنسام الشريفي';
 
   return (
     <div className="space-y-6">
@@ -206,7 +220,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
             استوديو البث المباشر التفاعلي
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            بث مباشر مجاني وغير محدود الوقت بالصوت والصورة ومشاركة الشاشة عبر VDO.Ninja المدمج مع مزامنة لحظية للشرائح والدردشة والحضور عبر Cloud Firestore (سعة {liveSession.maxCapacity} طالبة).
+            بث مباشر مستقر وعالي الجودة عبر ZEGOCLOUD بالصوت والكاميرا (أمامية/خلفية) ومشاركة الشاشة وقبول مداخلات الطلبة الصوتية مع مزامنة لحظية للشرائح والدردشة عبر Cloud Firestore.
           </p>
         </div>
 
@@ -222,7 +236,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#132a2e] border border-[#d4a373]/30 px-3 min-h-[42px] font-mono text-[11px] font-bold text-[#d4a373]"
             >
               <Wifi className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{vdoRoomName}</span>
+              <span>{zegoRoomId}</span>
             </span>
 
             <button
@@ -256,7 +270,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
           <div>
             <h2 className="text-lg font-extrabold text-white">بدء بث مباشر جديد</h2>
             <p className="text-xs text-slate-400 mt-1">
-              اختاري المرحلة والدورة ثم اضغطي بدء لفتح قاعة البث المباشر (VDO.Ninja) بالصوت والكاميرا ومشاركة الشاشة فوراً وبدون حد زمني، مع إرسال إشعار للطلبة.
+              اختاري المرحلة والدورة ثم اضغطي بدء لفتح قاعة البث المباشر (ZEGOCLOUD) بالصوت والكاميرا ومشاركة الشاشة والتحكم بمداخلات الطلبة فوراً، مع إرسال إشعار للطلبة.
             </p>
           </div>
 
@@ -391,7 +405,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
       ) : (
         /* Active Live Studio Workspace */
         <div className="space-y-5">
-          {/* 1. Real Embedded VDO.Ninja Broadcast Room (Unlimited Free WebRTC) */}
+          {/* 1. Real Embedded ZEGOCLOUD Live Streaming Room (Host Controls + Co-Host Approvals + Screen Share) */}
           <div className="rounded-2xl overflow-hidden bg-[#0d1f22] border border-[#d4a373]/25 text-white">
             <div className="px-4 sm:px-5 py-3 bg-[#132a2e] border-b border-[#d4a373]/20 flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -401,38 +415,39 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 font-bold text-emerald-300">
                   <Wifi className="h-3.5 w-3.5" />
-                  <span>بث مفتوح بدون حد زمني (VDO.Ninja)</span>
+                  <span>بث مستقر عبر ZEGOCLOUD</span>
                 </span>
               </div>
               <span className="text-[11px] text-slate-300">
-                يمكنك التبديل بين الكاميرا ومشاركة الشاشة مباشرة من شريط القاعة أدناه
+                يمكنك قلب الكاميرا ومشاركة الشاشة وقبول أو كتم مداخلات الطلبة مباشرة من أدوات القاعة أدناه
               </span>
             </div>
 
-            <div className="w-full h-[400px] sm:h-[500px] lg:h-[540px] bg-[#0d1f22]">
-              <VdoNinjaRoom
+            <div className="w-full h-[460px] sm:h-[540px] lg:h-[580px] bg-[#0d1f22]">
+              <ZegoLiveRoom
                 sessionId={liveSession.id}
-                displayName={currentUser?.fullName || 'الأستاذة أنسام الشريفي'}
                 role="admin"
+                userId={hostUserId}
+                userName={hostUserName}
               />
             </div>
           </div>
 
-          {/* 2. Synchronized Slides / Whiteboard Stage + Raised Hands Queue */}
+          {/* 2. Slides / Whiteboard Stage + Global Mic Controls + Raised Hands & Participants Queue */}
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
             {/* Broadcast Stage & Presentation Controls */}
             <div className="xl:col-span-8 space-y-4">
-              {/* Share Mode Toolbar */}
+              {/* Share Mode & Global Microphone Controls Toolbar */}
               <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => setLiveShareMode('slides')}
-                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
- liveSession.shareMode === 'slides'
- ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
- : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
- }`}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      liveSession.shareMode === 'slides'
+                        ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
+                        : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
+                    }`}
                   >
                     <Presentation className="h-4 w-4 text-[#d4a373]" />
                     <span>مشاركة الملزمة</span>
@@ -441,11 +456,11 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                   <button
                     type="button"
                     onClick={() => setLiveShareMode('whiteboard')}
-                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
- liveSession.shareMode === 'whiteboard'
- ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
- : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
- }`}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      liveSession.shareMode === 'whiteboard'
+                        ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
+                        : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
+                    }`}
                   >
                     <PenTool className="h-4 w-4 text-[#d4a373]" />
                     <span>السبورة التفاعلية</span>
@@ -454,25 +469,45 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                   <button
                     type="button"
                     onClick={() => setLiveShareMode('screen')}
-                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
- liveSession.shareMode === 'screen'
- ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
- : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
- }`}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
+                      liveSession.shareMode === 'screen'
+                        ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
+                        : 'bg-[#0d1f22] text-slate-200 hover:bg-white/10'
+                    }`}
                   >
                     <MonitorPlay className="h-4 w-4 text-[#d4a373]" />
                     <span>مشاركة الشاشة</span>
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={muteAllParticipants}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-rose-500/15 border border-rose-400/35 px-3.5 text-xs font-bold text-rose-300 hover:bg-rose-500/25 whitespace-nowrap"
-                >
-                  <VolumeX className="h-4 w-4" />
-                  <span>كتم صوت الجميع</span>
-                </button>
+                {/* Global Room Mic Controls: Unmute All vs Mute All */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={unmuteAllParticipants}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors border ${
+                      !liveSession.allMuted
+                        ? 'bg-emerald-600 border-emerald-400 text-white'
+                        : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300 hover:bg-emerald-500/25'
+                    }`}
+                  >
+                    <Volume2 className="h-4 w-4" />
+                    <span>فتح المايك للجميع</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={muteAllParticipants}
+                    className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors border ${
+                      liveSession.allMuted
+                        ? 'bg-rose-600 border-rose-400 text-white'
+                        : 'bg-rose-500/15 border-rose-400/35 text-rose-300 hover:bg-rose-500/25'
+                    }`}
+                  >
+                    <VolumeX className="h-4 w-4" />
+                    <span>كتم المايك على الجميع</span>
+                  </button>
+                </div>
               </div>
 
               {/* Live Stage Monitor */}
@@ -504,10 +539,10 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                             type="button"
                             onClick={() => setPenColor(p.color)}
                             className={`min-h-[34px] rounded-lg px-2.5 text-xs font-bold border ${
- penColor === p.color
- ? 'border-amber-400 bg-[#132a2e] text-white'
- : 'border-[#d4a373]/25 text-slate-400'
- }`}
+                              penColor === p.color
+                                ? 'border-amber-400 bg-[#132a2e] text-white'
+                                : 'border-[#d4a373]/25 text-slate-400'
+                            }`}
                           >
                             {p.label}
                           </button>
@@ -613,16 +648,16 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                     <div
                       key={msg.id}
                       className={`rounded-xl px-3.5 py-2.5 text-xs sm:text-sm ${
- msg.senderRole === 'admin'
- ? 'bg-[#1f5c59]/35 border border-[#d4a373]/30 text-white'
- : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-100'
- }`}
+                        msg.senderRole === 'admin'
+                          ? 'bg-[#1f5c59]/35 border border-[#d4a373]/30 text-white'
+                          : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-100'
+                      }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-0.5">
                         <span
                           className={`font-bold text-xs ${
- msg.senderRole === 'admin' ? 'text-[#d4a373]' : 'text-white'
- }`}
+                            msg.senderRole === 'admin' ? 'text-[#d4a373]' : 'text-white'
+                          }`}
                         >
                           {msg.senderName}
                         </span>
@@ -653,47 +688,87 @@ export const TeacherLiveStudio: React.FC = memo(() => {
               </div>
             </div>
 
-            {/* Raised Hands Queue & Mic Control Column (Cloud Firestore Real-Time) */}
+            {/* Raised Hands Queue & Connected Participants Mic Control Column */}
             <div className="xl:col-span-4 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
-              <div className="px-4 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <Hand className="h-4 w-4 text-[#d4a373]" />
-                  <h2 className="text-sm font-extrabold text-white">
-                    الطلاب رافعو اليد ({raisedHandParticipants.length})
-                  </h2>
+              <div className="px-4 py-3.5 border-b border-[#d4a373]/15 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Hand className="h-4 w-4 text-[#d4a373]" />
+                    <h2 className="text-sm font-extrabold text-white">
+                      التحكم بالمايكات ورفع اليد
+                    </h2>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
+                    <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <span>متزامن لحظياً</span>
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-300 whitespace-nowrap">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  <span>متزامن لحظياً</span>
-                </span>
+
+                {/* Switch between Raised Hands and All Connected Participants */}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setParticipantTab('raised')}
+                    className={`min-h-[36px] rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      participantTab === 'raised'
+                        ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
+                        : 'bg-[#0d1f22] text-slate-300 border border-[#d4a373]/15'
+                    }`}
+                  >
+                    الطلاب رافعو اليد ({raisedHandParticipants.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setParticipantTab('all')}
+                    className={`min-h-[36px] rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                      participantTab === 'all'
+                        ? 'bg-[#1f5c59] text-white border border-[#d4a373]/40'
+                        : 'bg-[#0d1f22] text-slate-300 border border-[#d4a373]/15'
+                    }`}
+                  >
+                    المتصلون ({liveSession.participants.length})
+                  </button>
+                </div>
               </div>
 
-              {raisedHandParticipants.length === 0 ? (
+              {displayedParticipants.length === 0 ? (
                 <div className="p-8 text-center text-xs text-slate-400">
-                  لا يوجد طلاب رافعو اليد حالياً.
+                  {participantTab === 'raised'
+                    ? 'لا يوجد طلاب رافعو اليد حالياً.'
+                    : 'لا يوجد طلاب متصلون في القاعة حالياً.'}
                 </div>
               ) : (
-                <div className="divide-y divide-[#d4a373]/15">
-                  {raisedHandParticipants.map((student) => (
+                <div className="divide-y divide-[#d4a373]/15 max-h-[520px] overflow-y-auto">
+                  {displayedParticipants.map((student) => (
                     <div
                       key={student.id}
-                      className="p-4 flex items-center justify-between gap-3 hover:bg-white/[0.05]"
+                      className="p-4 flex items-center justify-between gap-3 hover:bg-white/[0.04]"
                     >
                       <div className="min-w-0">
-                        <p className="text-sm font-bold text-white truncate">{student.name}</p>
-                        <p className="text-[11px] text-slate-400 font-mono tabular-nums" dir="ltr">
-                          {student.phone} · {student.micAllowed ? 'يتحدث الآن' : 'بانتظار الإذن'}
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm font-bold text-white truncate">{student.name}</p>
+                          {student.handRaised && (
+                            <span className="inline-flex items-center rounded-md bg-amber-500/20 border border-amber-400/35 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 shrink-0">
+                              رافع اليد
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-400 font-mono tabular-nums mt-0.5" dir="ltr">
+                          {student.phone || '—'} ·{' '}
+                          {student.micAllowed || !liveSession.allMuted
+                            ? 'المايك مفتوح'
+                            : 'مكتوم'}
                         </p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => toggleParticipantMic(student.id)}
-                        className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap shrink-0 ${
- student.micAllowed
- ? 'bg-rose-500/15 text-rose-300 border border-rose-400/35 hover:bg-rose-500/25'
- : 'bg-emerald-600 text-white hover:bg-emerald-700'
- }`}
+                        className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          student.micAllowed
+                            ? 'bg-rose-500/15 text-rose-300 border border-rose-400/35 hover:bg-rose-500/25'
+                            : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        }`}
                       >
                         {student.micAllowed ? (
                           <>

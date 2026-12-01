@@ -1910,37 +1910,64 @@ export async function sendLiveChatMessageToFirestore(message: LiveChatMessage): 
 
 export async function upsertLiveParticipantInFirestore(
   participant: LiveParticipant
-): Promise<void> {
+): Promise<{ ok: boolean; error?: string }> {
   const path = `live_participants/${participant.id}`;
   try {
+    const cleanName = (participant.name || '').trim().slice(0, 140) || 'طالبة';
+    const cleanPhone = (participant.phone || '').trim().slice(0, 40);
+    const cleanJoinedAt = (participant.joinedAt || '').trim().slice(0, 20) || '00:00';
     const payload = {
       id: participant.id,
-      sessionId: participant.sessionId || 'live-room-main',
-      name: participant.name,
-      phone: participant.phone,
+      sessionId: (participant.sessionId || 'live-room-main').slice(0, 128),
+      name: cleanName,
+      phone: cleanPhone,
       handRaised: Boolean(participant.handRaised),
       micAllowed: Boolean(participant.micAllowed),
-      joinedAt: participant.joinedAt,
-      updatedAtMs: participant.updatedAtMs ?? Date.now(),
+      joinedAt: cleanJoinedAt,
+      updatedAtMs:
+        typeof participant.updatedAtMs === 'number' && participant.updatedAtMs > 0
+          ? participant.updatedAtMs
+          : Date.now(),
     };
     await setDoc(doc(firestoreDb, 'live_participants', participant.id), payload);
+    return { ok: true };
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    const code = (err as { code?: string } | null)?.code || '';
+    if (code === 'permission-denied') {
+      return {
+        ok: false,
+        error: 'تعذر تحديث حالتك في البث بسبب صلاحيات الحساب. يرجى تسجيل الخروج ثم إعادة الدخول والمحاولة مجدداً.',
+      };
+    }
+    return {
+      ok: false,
+      error: 'تعذر الاتصال بقاعدة البيانات حالياً. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.',
+    };
   }
 }
 
 export async function updateLiveParticipantInFirestore(
   participantId: string,
   patch: Partial<Pick<LiveParticipant, 'handRaised' | 'micAllowed' | 'sessionId' | 'updatedAtMs'>>
-): Promise<void> {
+): Promise<{ ok: boolean; error?: string }> {
   const path = `live_participants/${participantId}`;
   try {
     await updateDoc(doc(firestoreDb, 'live_participants', participantId), {
       ...stripUndefinedDeep(patch),
       updatedAtMs: patch.updatedAtMs ?? Date.now(),
     });
+    return { ok: true };
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.UPDATE, path);
+    const code = (err as { code?: string } | null)?.code || '';
+    return {
+      ok: false,
+      error:
+        code === 'permission-denied'
+          ? 'صلاحية التعديل مرفوضة في قاعدة البيانات.'
+          : 'تعذر تحديث حالة المشارك حالياً.',
+    };
   }
 }
 

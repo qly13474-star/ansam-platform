@@ -573,7 +573,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
 
                 <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 text-white p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span>حالة قاعة البث المباشر (VDO.Ninja)</span>
+                    <span>حالة قاعة البث المباشر (ZEGOCLOUD)</span>
                     <Server className="h-4 w-4 text-[#d4a373]" />
                   </div>
                   <p className="text-2xl font-extrabold text-white font-mono tabular-nums text-right" dir="ltr">

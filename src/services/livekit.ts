@@ -1,50 +1,51 @@
 /**
- * Live Classroom Configuration & Firestore-Synced Lecture Slides
+ * Live Classroom Configuration & ZEGOCLOUD Room Helpers
  *
- * Uses embedded VDO.Ninja (`https://vdo.ninja/`) inside an iframe for unlimited-duration,
- * zero-login real-time audio, video, and screen sharing directly on static GitHub Pages —
+ * Uses ZEGOCLOUD UIKit Prebuilt (`@zegocloud/zego-uikit-prebuilt`) in `LiveStreaming` mode
+ * for high-stability, low-latency audio/video streaming, camera flipping, screen sharing,
+ * and Host-controlled Co-Host microphone permissions directly on GitHub Pages —
  * paired with Cloud Firestore (`live_sessions/active`, `live_chat_messages`, `live_participants`)
- * for synchronized slides, live chat, real connected participant counts, and raise-hand / mic controls.
+ * for synchronized lecture slides, Arabic live chat, real-time attendance, and connected counts.
  */
 
 import { LiveSession, TrackId } from '../types';
 
-export const VDO_NINJA_BASE_URL = 'https://vdo.ninja/';
+export const ZEGO_CONFIG = {
+  appID: 412291514,
+  serverSecret: '70fc8eca5bc05e2ae18b03c2560e14de',
+} as const;
 
 export const LIVEKIT_CONFIG = {
   maxRoomCapacity: 200,
 };
 
-function sanitizeVdoIdentifier(rawValue?: string | null, fallback = 'main'): string {
+function sanitizeZegoIdentifier(rawValue?: string | null, fallback = 'main'): string {
   const cleaned = (rawValue || '')
     .trim()
-    .replace(/[^a-zA-Z0-9_]/g, '_')
+    .replace(/[^a-zA-Z0-9_-]/g, '_')
     .replace(/_+/g, '_')
     .replace(/^_|_$/g, '');
   return cleaned || fallback;
 }
 
 /**
- * Unified VDO.Ninja room name derived from the active Firestore live session ID.
- * Example: `AnsamLive_live_1735000000000`
+ * Unified ZEGOCLOUD roomID derived from the active Firestore live session ID.
+ * Format: `AnsamLive_${sessionId}`
  */
-export function buildVdoRoomName(sessionId?: string | null): string {
-  return `AnsamLive_${sanitizeVdoIdentifier(sessionId, 'main')}`;
+export function buildZegoRoomId(sessionId?: string | null): string {
+  return `AnsamLive_${sanitizeZegoIdentifier(sessionId, 'main')}`;
 }
 
 /**
- * Unified VDO.Ninja host stream ID derived from the active Firestore live session ID.
- * Example: `AnsamHost_live_1735000000000`
+ * Generates or sanitizes a unique ZEGOCLOUD userID (non-empty string, max 64 chars).
  */
-export function buildVdoHostStreamId(sessionId?: string | null): string {
-  return `AnsamHost_${sanitizeVdoIdentifier(sessionId, 'main')}`;
-}
-
-/**
- * Deterministic student audio-only stream ID used when the teacher permits a student to speak.
- */
-export function buildVdoStudentStreamId(studentId?: string | null): string {
-  return `AnsamStu_${sanitizeVdoIdentifier(studentId, 'guest').slice(0, 24)}`;
+export function buildZegoUserId(rawUserId?: string | null, role: 'admin' | 'student' = 'student'): string {
+  const cleaned = sanitizeZegoIdentifier(rawUserId, '');
+  if (cleaned) {
+    return cleaned.slice(0, 64);
+  }
+  const randomSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+  return `${role === 'admin' ? 'host' : 'student'}_${randomSuffix}`.slice(0, 64);
 }
 
 // ============================================================================
@@ -98,7 +99,7 @@ export const LIVE_LECTURE_SLIDES: LiveSlideDeckItem[] = [
     label: 'الشريحة 4 من 4 · فقرة الأسئلة المباشرة',
     heading: 'مناقشة مرشحات الطالبات والرد على الاستفسارات',
     bullets: [
-      'يمكنكنّ الضغط على زر «رفع اليد» لطلب فتح المايك وطرح السؤال صوتياً.',
+      'يمكنكنّ الضغط على زر طلب المداخلة الصوتية داخل البث لطلب فتح المايك وطرح السؤال صوتياً.',
       'يتم الإجابة على جميع أسئلة الدردشة وحل الأسئلة الوزارية المهمة قبل الختام.',
       'سيتم رفع تسجيل المراجعة والملزمة المحدّثة في قسم الدورات فور انتهاء البث.',
     ],
@@ -119,7 +120,7 @@ export function buildInitialLiveSession(): LiveSession {
     maxCapacity: LIVEKIT_CONFIG.maxRoomCapacity,
     shareMode: 'slides',
     activeSlideIndex: 0,
-    allMuted: false,
+    allMuted: true,
     participants: [],
     chatMessages: [],
     lastAnnouncement: undefined,

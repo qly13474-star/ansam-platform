@@ -13,11 +13,12 @@ import {
   PenTool,
   CalendarClock,
   Wifi,
+  AlertTriangle,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { firebaseAuth } from '../../lib/firebase';
 import { LIVE_LECTURE_SLIDES } from '../../services/livekit';
-import { VdoNinjaRoom } from '../common/VdoNinjaRoom';
+import { ZegoLiveRoom } from '../common/ZegoLiveRoom';
 import { DynamicWatermark } from '../security/DynamicWatermark';
 import { PrivacyGuard } from '../security/PrivacyGuard';
 import { BackButton } from '../common/BackButton';
@@ -40,6 +41,8 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
   } = usePlatform();
 
   const [chatText, setChatText] = useState('');
+  const [handBusy, setHandBusy] = useState(false);
+  const [participantError, setParticipantError] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   const activeUid = firebaseAuth.currentUser?.uid || currentUser?.id || '';
@@ -56,19 +59,30 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
         : undefined,
     [currentUser, activeUid, liveSession.participants]
   );
-  const handRaised = myParticipant?.handRaised ?? false;
-  const micAllowed = Boolean(myParticipant?.micAllowed) && !liveSession.allMuted;
 
-  // Sync real student presence to Cloud Firestore (`live_participants/{uid}`) on join & clean up on leave/unmount
+  const handRaised = Boolean(myParticipant?.handRaised);
+  const micAllowed = Boolean(myParticipant?.micAllowed);
+  // Real-time teacher mic control: open if student is individually allowed OR teacher opened mics for everyone
+  const canSpeak = micAllowed || !liveSession.allMuted;
+
+  // Register student automatically in Firestore `live_participants/{uid}` on join & clean up on leave
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) return;
-    joinLiveBroadcast();
+    let active = true;
+    void joinLiveBroadcast().then((res) => {
+      if (active && !res.ok && res.error) {
+        setParticipantError(res.error);
+      } else if (active && res.ok) {
+        setParticipantError(null);
+      }
+    });
     return () => {
+      active = false;
       leaveLiveBroadcast();
     };
-    // Intentionally scoped to active broadcast session ID so presence joins once per session and cleans up on leave
+    // Intentionally scoped to active broadcast session ID and auth UID so presence joins once per session
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentUser?.id, currentUser?.role, liveSession.isLive, liveSession.id]);
+  }, [activeUid, currentUser?.role, liveSession.isLive, liveSession.id]);
 
   // Smooth scroll chat to latest message
   useEffect(() => {
@@ -98,6 +112,22 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
     leaveLiveBroadcast();
     onLeave();
   }, [leaveLiveBroadcast, onLeave]);
+
+  const handleToggleRaiseHand = useCallback(async () => {
+    if (handBusy) return;
+    setHandBusy(true);
+    setParticipantError(null);
+    try {
+      const res = await toggleMyRaiseHand();
+      if (!res.ok) {
+        setParticipantError(
+          res.error || 'تعذر تحديث حالة رفع اليد في قاعدة البيانات. يرجى المحاولة مجدداً.'
+        );
+      }
+    } finally {
+      setHandBusy(false);
+    }
+  }, [handBusy, toggleMyRaiseHand]);
 
   const handleSend = useCallback(
     (e: React.FormEvent) => {
@@ -177,7 +207,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
 
           <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
             <Wifi className="h-3.5 w-3.5" />
-            <span>قاعة البث المباشر (VDO.Ninja)</span>
+            <span>قاعة البث المباشر (ZEGOCLOUD)</span>
           </span>
 
           {currentUser.role === 'student' && (
@@ -193,65 +223,85 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
         </div>
       </div>
 
-      {/* Main Split: Embedded VDO.Ninja Stage + Firestore Slides + Live Chat */}
+      {/* Main Split: Embedded ZEGOCLOUD Stage + Firestore Slides + Live Chat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Stage Column */}
         <div className="lg:col-span-8 flex flex-col gap-4">
-          {/* Embedded Real Audio/Video Broadcast Room (Viewer Mode) */}
+          {/* Embedded Real Audio/Video Broadcast Room (ZEGOCLOUD Audience + Co-Host Request) */}
           <div className="rounded-2xl overflow-hidden bg-[#0d1f22] border border-[#d4a373]/25">
-            <PrivacyGuard active={true} className="relative w-full h-[340px] sm:h-[440px]">
+            <PrivacyGuard active={true} className="relative w-full h-[380px] sm:h-[480px]">
               <DynamicWatermark
                 studentName={currentUser.fullName}
                 studentPhone={currentUser.phone}
                 variant="dark"
               />
-              <VdoNinjaRoom
+              <ZegoLiveRoom
                 sessionId={liveSession.id}
-                displayName={currentUser.fullName}
                 role="student"
-                participantId={activeUid}
-                micAllowed={micAllowed}
+                userId={activeUid}
+                userName={currentUser.fullName}
               />
             </PrivacyGuard>
           </div>
 
-          {/* Student Controls Bar (Raise Hand + Firestore Mic Status) */}
+          {/* Firestore Error Alert Banner (if presence or raise-hand permission fails) */}
+          {participantError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-rose-500/15 border border-rose-400/40 px-4 py-3 flex items-start gap-2.5 text-xs font-bold text-rose-200"
+            >
+              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{participantError}</span>
+            </div>
+          )}
+
+          {/* Student Controls Bar (Live Mic Status Badge + Raise Hand Toggle) */}
           <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div
                 className={`flex h-11 w-11 items-center justify-center rounded-xl shrink-0 border ${
- micAllowed
- ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
- : 'bg-[#0d1f22] border-[#d4a373]/20 text-slate-400'
- }`}
+                  canSpeak
+                    ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
+                    : 'bg-[#0d1f22] border-[#d4a373]/20 text-slate-400'
+                }`}
               >
-                {micAllowed ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
+                {canSpeak ? <Mic className="h-5 w-5" /> : <MicOff className="h-5 w-5" />}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold text-white">
-                  {micAllowed
-                    ? 'تم فتح المايك تلقائياً — يمكنكِ التحدث الآن مع الأستاذة'
-                    : 'المايك والكاميرا مكتومان تلقائياً (وضع الاستماع والمشاهدة)'}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {micAllowed
-                    ? 'سمحت لك الأستاذة أنسام بالمشاركة الصوتية؛ سيعود المايك للكتم تلقائياً عند إغلاقه من الأستاذة.'
-                    : 'اضغطي على «رفع اليد» لطلب التحدث، وسيُفتح المايك لديكِ تلقائياً فور سماح الأستاذة.'}
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-sm font-bold text-white">
+                    {canSpeak
+                      ? 'المايك مفتوح لك الآن — يمكنك التحدث'
+                      : 'المايك والكاميرا مكتومان تلقائياً (وضع الاستماع والمشاهدة)'}
+                  </p>
+                  {canSpeak && (
+                    <span className="inline-flex items-center rounded-lg bg-emerald-500/20 border border-emerald-400/40 px-2 py-0.5 text-[11px] font-extrabold text-emerald-300">
+                      مفتوح الآن
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {canSpeak
+                    ? 'سمحت الأستاذة أنسام بالمشاركة الصوتية الآن؛ يمكنك استخدام زر طلب المداخلة داخل قاعة البث للتحدث فوراً.'
+                    : 'اضغطي على زر طلب المداخلة الصوتية داخل شاشة البث أو «رفع اليد» ليظهر طلبك فوراً لدى الأستاذة أنسام.'}
                 </p>
               </div>
             </div>
 
             <button
               type="button"
-              onClick={toggleMyRaiseHand}
-              className={`w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
- handRaised
- ? 'bg-[#1f5c59] border border-[#d4a373]/50 text-white hover:brightness-110'
- : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white hover:brightness-110'
- }`}
+              disabled={handBusy}
+              onClick={() => void handleToggleRaiseHand()}
+              className={`w-full sm:w-auto min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-5 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap cursor-pointer disabled:opacity-60 border ${
+                handRaised
+                  ? 'bg-amber-500/20 border-amber-400/60 text-amber-200 hover:bg-amber-500/30'
+                  : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] border-[#d4a373]/30 text-white hover:brightness-110'
+              }`}
             >
               <Hand className="h-4 w-4" />
-              <span>{handRaised ? 'تم رفع اليد (إلغاء)' : 'رفع اليد لطلب التحدث'}</span>
+              <span>
+                {handRaised ? 'تم رفع اليد — بانتظار إذن الأستاذة' : 'رفع اليد لطلب التحدث'}
+              </span>
             </button>
           </div>
 
@@ -324,16 +374,16 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
                 <div
                   key={msg.id}
                   className={`rounded-xl p-3 text-sm ${
- isAdmin
- ? 'bg-[#1f5c59]/35 border border-[#d4a373]/30 text-white'
- : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-100'
- }`}
+                    isAdmin
+                      ? 'bg-[#1f5c59]/35 border border-[#d4a373]/30 text-white'
+                      : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-100'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span
                       className={`text-xs font-bold ${
- isAdmin ? 'text-[#d4a373]' : 'text-white'
- }`}
+                        isAdmin ? 'text-[#d4a373]' : 'text-white'
+                      }`}
                     >
                       {msg.senderName}
                     </span>

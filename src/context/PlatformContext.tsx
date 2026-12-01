@@ -178,9 +178,9 @@ interface PlatformContextValue {
   }) => void;
 
   // Live Classroom Actions (Real-Time Cloud Firestore Sync between Teacher & Students)
-  joinLiveBroadcast: () => void;
+  joinLiveBroadcast: () => Promise<{ ok: boolean; error?: string }>;
   leaveLiveBroadcast: () => void;
-  toggleMyRaiseHand: () => void;
+  toggleMyRaiseHand: () => Promise<{ ok: boolean; error?: string }>;
   sendLiveChatMessage: (text: string) => void;
   startLiveBroadcast: (payload: {
     title: string;
@@ -195,6 +195,7 @@ interface PlatformContextValue {
   setLiveSlideIndex: (index: number) => void;
   toggleParticipantMic: (participantId: string) => void;
   muteAllParticipants: () => void;
+  unmuteAllParticipants: () => void;
 
   // Admin Management & Sub-Admins (Moderators) Actions
   isSuperAdmin: boolean;
@@ -1296,19 +1297,29 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [currentUser?.role, currentUser?.isSuperAdmin]
   );
 
-  const joinLiveBroadcast = useCallback(() => {
-    if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) return;
-    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+  const joinLiveBroadcast = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) {
+      return { ok: true };
+    }
+    const authUid = firebaseAuth.currentUser?.uid || firebaseAuthUid;
+    const uid = authUid || currentUser.id;
+    if (isFirebaseLiveConfigured() && !authUid) {
+      return {
+        ok: false,
+        error: 'جلسة المصادقة غير نشطة حالياً. يرجى إعادة تسجيل الدخول للانضمام إلى قائمة المتصلين.',
+      };
+    }
+
     const existing = liveParticipants.find(
       (p) => p.id === uid && p.sessionId === liveSession.id
     );
     const participantDoc: LiveParticipant = {
       id: uid,
       sessionId: liveSession.id,
-      name: currentUser.fullName,
-      phone: currentUser.phone,
-      handRaised: existing ? existing.handRaised : false,
-      micAllowed: existing ? existing.micAllowed : false,
+      name: currentUser.fullName.trim() || 'طالبة',
+      phone: currentUser.phone || '',
+      handRaised: existing ? Boolean(existing.handRaised) : false,
+      micAllowed: existing ? Boolean(existing.micAllowed) : false,
       joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
       updatedAtMs: Date.now(),
     };
@@ -1317,44 +1328,83 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return [participantDoc, ...others];
     });
     if (isFirebaseLiveConfigured()) {
-      void upsertLiveParticipantInFirestore(participantDoc);
+      return upsertLiveParticipantInFirestore(participantDoc);
     }
-  }, [currentUser, liveSession.isLive, liveSession.id, liveParticipants]);
+    return { ok: true };
+  }, [currentUser, firebaseAuthUid, liveSession.isLive, liveSession.id, liveParticipants]);
 
   const leaveLiveBroadcast = useCallback(() => {
     if (!currentUser || currentUser.role !== 'student') return;
-    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+    const uid = firebaseAuth.currentUser?.uid || firebaseAuthUid || currentUser.id;
     setLiveParticipants((prev) => prev.filter((p) => p.id !== uid));
     if (isFirebaseLiveConfigured()) {
       void removeLiveParticipantFromFirestore(uid);
     }
-  }, [currentUser]);
+  }, [currentUser, firebaseAuthUid]);
 
-  const toggleMyRaiseHand = useCallback(() => {
-    if (!currentUser || !liveSession.isLive) return;
-    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+  const toggleMyRaiseHand = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
+    if (!currentUser || !liveSession.isLive) {
+      return { ok: false, error: 'لا يوجد بث مباشر نشط حالياً.' };
+    }
+    const authUid = firebaseAuth.currentUser?.uid || firebaseAuthUid;
+    const uid = authUid || currentUser.id;
+    if (isFirebaseLiveConfigured() && !authUid) {
+      return {
+        ok: false,
+        error: 'تعذر التحقق من حسابك في Firebase. يرجى تسجيل الخروج وإعادة الدخول ثم الضغط على رفع اليد.',
+      };
+    }
+
     const existing = liveParticipants.find(
       (p) => p.id === uid && p.sessionId === liveSession.id
     );
-    const nextHandRaised = existing ? !existing.handRaised : true;
+    const previousHandRaised = existing ? Boolean(existing.handRaised) : false;
+    const nextHandRaised = !previousHandRaised;
+    const preservedMicAllowed = existing ? Boolean(existing.micAllowed) : false;
+    const nowMs = Date.now();
+
     const participantDoc: LiveParticipant = {
       id: uid,
       sessionId: liveSession.id,
-      name: currentUser.fullName,
-      phone: currentUser.phone,
+      name: currentUser.fullName.trim() || 'طالبة',
+      phone: currentUser.phone || '',
       handRaised: nextHandRaised,
-      micAllowed: existing ? existing.micAllowed : false,
+      micAllowed: preservedMicAllowed,
       joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
-      updatedAtMs: Date.now(),
+      updatedAtMs: nowMs,
     };
+
+    // Optimistic UI update
     setLiveParticipants((prev) => {
       const others = prev.filter((p) => p.id !== uid);
       return [participantDoc, ...others];
     });
+
     if (isFirebaseLiveConfigured()) {
-      void upsertLiveParticipantInFirestore(participantDoc);
+      const res = existing
+        ? await updateLiveParticipantInFirestore(uid, {
+            handRaised: nextHandRaised,
+            updatedAtMs: nowMs,
+          }).then(async (updateRes) => {
+            // If doc didn't exist in Firestore yet, fall back to full schema-compliant create
+            if (!updateRes.ok) {
+              return upsertLiveParticipantInFirestore(participantDoc);
+            }
+            return updateRes;
+          })
+        : await upsertLiveParticipantInFirestore(participantDoc);
+
+      if (!res.ok) {
+        // Rollback optimistic update on failure
+        setLiveParticipants((prev) =>
+          prev.map((p) => (p.id === uid ? { ...p, handRaised: previousHandRaised } : p))
+        );
+      }
+      return res;
     }
-  }, [currentUser, liveSession.isLive, liveSession.id, liveParticipants]);
+
+    return { ok: true };
+  }, [currentUser, firebaseAuthUid, liveSession.isLive, liveSession.id, liveParticipants]);
 
   const sendLiveChatMessage = useCallback(
     (text: string) => {
@@ -1484,32 +1534,40 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setLiveParticipants((prev) =>
       prev.map((p) => (p.id === participantId ? { ...p, micAllowed: nextMicAllowed } : p))
     );
-    setLiveSession((prev) => {
-      const next: LiveSession = { ...prev, allMuted: false };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
+    // Keep `liveSession.allMuted` untouched so opening one student's mic ONLY opens that student!
     if (isFirebaseLiveConfigured()) {
       void updateLiveParticipantInFirestore(participantId, { micAllowed: nextMicAllowed });
     }
   };
 
   const muteAllParticipants = () => {
-    const activeIds = liveParticipants
-      .filter((p) => p.sessionId === liveSession.id && p.micAllowed)
+    const sessionParticipantIds = liveParticipants
+      .filter((p) => p.sessionId === liveSession.id)
       .map((p) => p.id);
 
-    setLiveParticipants((prev) => prev.map((p) => ({ ...p, micAllowed: false })));
+    setLiveParticipants((prev) =>
+      prev.map((p) =>
+        p.sessionId === liveSession.id ? { ...p, micAllowed: false } : p
+      )
+    );
     setLiveSession((prev) => {
       const next: LiveSession = { ...prev, allMuted: true };
       persistLiveSessionIfAdmin(next);
       return next;
     });
-    if (isFirebaseLiveConfigured() && activeIds.length > 0) {
-      activeIds.forEach((pid) => {
+    if (isFirebaseLiveConfigured() && sessionParticipantIds.length > 0) {
+      sessionParticipantIds.forEach((pid) => {
         void updateLiveParticipantInFirestore(pid, { micAllowed: false });
       });
     }
+  };
+
+  const unmuteAllParticipants = () => {
+    setLiveSession((prev) => {
+      const next: LiveSession = { ...prev, allMuted: false };
+      persistLiveSessionIfAdmin(next);
+      return next;
+    });
   };
 
   // Admin management handlers
@@ -3320,6 +3378,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setLiveSlideIndex,
         toggleParticipantMic,
         muteAllParticipants,
+        unmuteAllParticipants,
         isSuperAdmin,
         canDelete,
         hasPermission,
