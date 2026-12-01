@@ -97,11 +97,6 @@ jobs:
                   targetCompatibility JavaVersion.VERSION_17
               }
           }
-
-          dependencies {
-              implementation 'androidx.appcompat:appcompat:1.7.0'
-              implementation 'androidx.core:core:1.13.1'
-          }
           EOF
 
           cat << 'EOF' > android-app/app/src/main/res/values/colors.xml
@@ -116,10 +111,10 @@ jobs:
           cat << 'EOF' > android-app/app/src/main/res/values/styles.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <style name="Theme.AnsamPlatform" parent="Theme.AppCompat.Light.NoActionBar">
-                  <item name="colorPrimary">@color/emerald_primary</item>
-                  <item name="colorPrimaryDark">@color/emerald_dark</item>
-                  <item name="colorAccent">@color/gold_accent</item>
+              <style name="Theme.AnsamPlatform" parent="@android:style/Theme.Material.NoActionBar">
+                  <item name="android:colorPrimary">@color/emerald_primary</item>
+                  <item name="android:colorPrimaryDark">@color/emerald_dark</item>
+                  <item name="android:colorAccent">@color/gold_accent</item>
                   <item name="android:statusBarColor">@color/emerald_dark</item>
                   <item name="android:navigationBarColor">@color/emerald_dark</item>
                   <item name="android:windowBackground">@color/emerald_dark</item>
@@ -188,15 +183,10 @@ jobs:
           import android.webkit.WebViewClient;
           import android.widget.FrameLayout;
 
-          import androidx.annotation.NonNull;
-          import androidx.appcompat.app.AppCompatActivity;
-          import androidx.core.app.ActivityCompat;
-          import androidx.core.content.ContextCompat;
-
           import java.util.ArrayList;
           import java.util.List;
 
-          public class MainActivity extends AppCompatActivity {
+          public class MainActivity extends Activity {
 
               private static final String PLATFORM_URL = "https://qly13474-star.github.io/ansam-platform/";
               private static final int REQUEST_AUDIO_PERMISSION = 1001;
@@ -281,7 +271,7 @@ jobs:
                               List<String> neededPermissions = new ArrayList<>();
                               for (String res : resources) {
                                   if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) {
-                                      if (ContextCompat.checkSelfPermission(MainActivity.this, Manifest.permission.RECORD_AUDIO)
+                                      if (MainActivity.this.checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                                               != PackageManager.PERMISSION_GRANTED) {
                                           neededPermissions.add(Manifest.permission.RECORD_AUDIO);
                                       }
@@ -292,8 +282,7 @@ jobs:
                                   request.grant(resources);
                               } else {
                                   pendingPermissionRequest = request;
-                                  ActivityCompat.requestPermissions(
-                                          MainActivity.this,
+                                  MainActivity.this.requestPermissions(
                                           neededPermissions.toArray(new String[0]),
                                           REQUEST_AUDIO_PERMISSION
                                   );
@@ -346,10 +335,9 @@ jobs:
                   });
 
                   // Request microphone permission proactively for seamless Voice Notes recording
-                  if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                  if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
                           != PackageManager.PERMISSION_GRANTED) {
-                      ActivityCompat.requestPermissions(
-                              this,
+                      requestPermissions(
                               new String[]{Manifest.permission.RECORD_AUDIO},
                               REQUEST_AUDIO_PERMISSION
                       );
@@ -382,7 +370,7 @@ jobs:
               }
 
               @Override
-              public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+              public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
                   if (requestCode == REQUEST_AUDIO_PERMISSION && pendingPermissionRequest != null) {
                       boolean allGranted = grantResults.length > 0;
