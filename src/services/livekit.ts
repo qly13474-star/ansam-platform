@@ -12,40 +12,35 @@ import { LiveSession, TrackId } from '../types';
 
 export const ZEGO_CONFIG = {
   appID: 412291514,
-  serverSecret: '70fc8eca5bc05e2ae18b03c2560e14de',
+  serverSecret: '70fc11cca5bc05e2ec8bf3c2568d14de'.trim(),
 } as const;
 
 export const LIVEKIT_CONFIG = {
   maxRoomCapacity: 200,
 };
 
-function sanitizeZegoIdentifier(rawValue?: string | null, fallback = 'main'): string {
-  const cleaned = (rawValue || '')
-    .trim()
-    .replace(/[^a-zA-Z0-9_-]/g, '_')
-    .replace(/_+/g, '_')
-    .replace(/^_|_$/g, '');
-  return cleaned || fallback;
-}
-
 /**
  * Unified ZEGOCLOUD roomID derived from the active Firestore live session ID.
- * Format: `AnsamLive_${sessionId}`
+ * Strict ZEGOCLOUD format: letters, digits, and underscore only (max 64 chars).
  */
 export function buildZegoRoomId(sessionId?: string | null): string {
-  return `AnsamLive_${sanitizeZegoIdentifier(sessionId, 'main')}`;
+  const cleaned = String(sessionId || 'main').replace(/[^a-zA-Z0-9_]/g, '');
+  return `AnsamRoom_${cleaned || 'main'}`.slice(0, 64);
 }
 
 /**
- * Generates or sanitizes a unique ZEGOCLOUD userID (non-empty string, max 64 chars).
+ * Generates or sanitizes a strict ZEGOCLOUD userID (letters, digits, and underscore only, max 32 chars).
  */
-export function buildZegoUserId(rawUserId?: string | null, role: 'admin' | 'student' = 'student'): string {
-  const cleaned = sanitizeZegoIdentifier(rawUserId, '');
-  if (cleaned) {
-    return cleaned.slice(0, 64);
-  }
-  const randomSuffix = `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-  return `${role === 'admin' ? 'host' : 'student'}_${randomSuffix}`.slice(0, 64);
+export function buildZegoUserId(rawUserId?: string | null): string {
+  const cleaned = String(rawUserId || Date.now()).replace(/[^a-zA-Z0-9_]/g, '');
+  return `user_${cleaned || Date.now()}`.slice(0, 32);
+}
+
+/**
+ * Sanitizes display name for ZEGOCLOUD room participants.
+ */
+export function buildZegoUserName(rawUserName?: string | null): string {
+  return String(rawUserName || 'مشارك').trim() || 'مشارك';
 }
 
 // ============================================================================

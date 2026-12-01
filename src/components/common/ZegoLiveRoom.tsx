@@ -4,11 +4,12 @@ import { AlertTriangle, RefreshCw, Wifi } from 'lucide-react';
 import {
   buildZegoRoomId,
   buildZegoUserId,
+  buildZegoUserName,
   ZEGO_CONFIG,
 } from '../../services/livekit';
 
 export interface ZegoLiveRoomProps {
-  /** Active Firestore live session ID — mapped directly to `AnsamLive_${sessionId}` */
+  /** Active Firestore live session ID — mapped strictly to `AnsamRoom_${cleanSessionId}` */
   sessionId: string;
   /** 'admin' = Host (teacher), 'student' = Audience (student) */
   role: 'admin' | 'student';
@@ -21,24 +22,26 @@ export interface ZegoLiveRoomProps {
 export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
   ({ sessionId, role, userId, userName }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const fallbackSessionUserIdRef = useRef<string>(buildZegoUserId(undefined, role));
+    const fallbackSessionUserIdRef = useRef<string>(buildZegoUserId(undefined));
     const [reloadNonce, setReloadNonce] = useState(0);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const roomID = useMemo(() => buildZegoRoomId(sessionId), [sessionId]);
+    const cleanRoomID = useMemo(() => buildZegoRoomId(sessionId), [sessionId]);
 
-    const resolvedUserID = useMemo(() => {
+    const cleanUserID = useMemo(() => {
       if (userId && userId.trim()) {
-        return buildZegoUserId(userId, role);
+        return buildZegoUserId(userId);
       }
       return fallbackSessionUserIdRef.current;
-    }, [userId, role]);
+    }, [userId]);
 
-    const resolvedUserName = useMemo(() => {
-      const cleaned = (userName || '').trim();
-      if (cleaned) return cleaned;
-      return role === 'admin' ? 'الأستاذة أنسام الشريفي' : 'طالبة';
-    }, [userName, role]);
+    const cleanUserName = useMemo(
+      () =>
+        buildZegoUserName(
+          userName || (role === 'admin' ? 'الأستاذة أنسام الشريفي' : 'مشارك')
+        ),
+      [userName, role]
+    );
 
     useEffect(() => {
       const container = containerRef.current;
@@ -49,12 +52,13 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
       container.innerHTML = '';
 
       try {
+        const serverSecret = ZEGO_CONFIG.serverSecret.trim();
         const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
           ZEGO_CONFIG.appID,
-          ZEGO_CONFIG.serverSecret,
-          roomID,
-          resolvedUserID,
-          resolvedUserName
+          serverSecret,
+          cleanRoomID,
+          cleanUserID,
+          cleanUserName
         );
 
         zpInstance = ZegoUIKitPrebuilt.create(kitToken);
@@ -126,7 +130,7 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
         }
         container.innerHTML = '';
       };
-    }, [roomID, resolvedUserID, resolvedUserName, role, reloadNonce]);
+    }, [cleanRoomID, cleanUserID, cleanUserName, role, reloadNonce]);
 
     return (
       <div className="relative w-full h-full flex flex-col bg-[#0d1f22] text-white">
@@ -146,7 +150,7 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
               dir="ltr"
               className="hidden sm:inline-block rounded-lg bg-[#0d1f22] border border-[#d4a373]/25 px-2 py-0.5 font-mono text-[11px] text-[#d4a373]"
             >
-              {roomID}
+              {cleanRoomID}
             </span>
             <button
               type="button"
