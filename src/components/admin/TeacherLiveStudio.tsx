@@ -19,8 +19,8 @@ import {
   Wifi,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
-import { buildJitsiRoomName, LIVE_LECTURE_SLIDES } from '../../services/livekit';
-import { JitsiMeetRoom } from '../common/JitsiMeetRoom';
+import { buildVdoRoomName, LIVE_LECTURE_SLIDES } from '../../services/livekit';
+import { VdoNinjaRoom } from '../common/VdoNinjaRoom';
 import { TrackId } from '../../types';
 
 export const TeacherLiveStudio: React.FC = memo(() => {
@@ -154,7 +154,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
         courseId: selectedCourseId,
       });
       setNotificationSentText(
-        `تم بدء البث المباشر وفتح قاعة Jitsi Meet وإرسال إشعار فوري لجميع طلبة ${getTrackName(selectedTrack)} (${subStageDisplay}).`
+        `تم بدء البث المباشر وفتح قاعة VDO.Ninja وإرسال إشعار فوري لجميع طلبة ${getTrackName(selectedTrack)} (${subStageDisplay}).`
       );
       window.setTimeout(() => setNotificationSentText(null), 5000);
     },
@@ -192,8 +192,8 @@ export const TeacherLiveStudio: React.FC = memo(() => {
   );
   const activeSlide =
     LIVE_LECTURE_SLIDES[liveSession.activeSlideIndex] ?? LIVE_LECTURE_SLIDES[0];
-  const jitsiRoomName = useMemo(
-    () => buildJitsiRoomName(liveSession.id),
+  const vdoRoomName = useMemo(
+    () => buildVdoRoomName(liveSession.id),
     [liveSession.id]
   );
 
@@ -206,7 +206,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
             استوديو البث المباشر التفاعلي
           </h1>
           <p className="mt-1 text-sm text-slate-400">
-            بث مباشر حقيقي بالصوت والصورة ومشاركة الشاشة عبر قاعة Jitsi Meet المدمجة مع مزامنة لحظية للشرائح والدردشة والحضور عبر Cloud Firestore (سعة {liveSession.maxCapacity} طالبة).
+            بث مباشر مجاني وغير محدود الوقت بالصوت والصورة ومشاركة الشاشة عبر VDO.Ninja المدمج مع مزامنة لحظية للشرائح والدردشة والحضور عبر Cloud Firestore (سعة {liveSession.maxCapacity} طالبة).
           </p>
         </div>
 
@@ -222,7 +222,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#132a2e] border border-[#d4a373]/30 px-3 min-h-[42px] font-mono text-[11px] font-bold text-[#d4a373]"
             >
               <Wifi className="h-3.5 w-3.5 text-emerald-400" />
-              <span>{jitsiRoomName}</span>
+              <span>{vdoRoomName}</span>
             </span>
 
             <button
@@ -256,7 +256,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
           <div>
             <h2 className="text-lg font-extrabold text-white">بدء بث مباشر جديد</h2>
             <p className="text-xs text-slate-400 mt-1">
-              اختاري المرحلة والدورة ثم اضغطي بدء لفتح قاعة البث المباشر (Jitsi Meet) بالصوت والكاميرا ومشاركة الشاشة فوراً وإرسال إشعار للطلبة.
+              اختاري المرحلة والدورة ثم اضغطي بدء لفتح قاعة البث المباشر (VDO.Ninja) بالصوت والكاميرا ومشاركة الشاشة فوراً وبدون حد زمني، مع إرسال إشعار للطلبة.
             </p>
           </div>
 
@@ -391,7 +391,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
       ) : (
         /* Active Live Studio Workspace */
         <div className="space-y-5">
-          {/* 1. Real Embedded Jitsi Meet Broadcast Room */}
+          {/* 1. Real Embedded VDO.Ninja Broadcast Room (Unlimited Free WebRTC) */}
           <div className="rounded-2xl overflow-hidden bg-[#0d1f22] border border-[#d4a373]/25 text-white">
             <div className="px-4 sm:px-5 py-3 bg-[#132a2e] border-b border-[#d4a373]/20 flex flex-wrap items-center justify-between gap-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -401,20 +401,19 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 font-bold text-emerald-300">
                   <Wifi className="h-3.5 w-3.5" />
-                  <span>متصل بغرفة Jitsi Meet</span>
+                  <span>بث مفتوح بدون حد زمني (VDO.Ninja)</span>
                 </span>
               </div>
               <span className="text-[11px] text-slate-300">
-                يمكنك التحكم بالمايك والكاميرا ومشاركة الشاشة مباشرة من شريط القاعة أدناه
+                يمكنك التبديل بين الكاميرا ومشاركة الشاشة مباشرة من شريط القاعة أدناه
               </span>
             </div>
 
-            <div className="w-full h-[380px] sm:h-[480px] lg:h-[520px] bg-[#0d1f22]">
-              <JitsiMeetRoom
-                roomName={jitsiRoomName}
+            <div className="w-full h-[400px] sm:h-[500px] lg:h-[540px] bg-[#0d1f22]">
+              <VdoNinjaRoom
+                sessionId={liveSession.id}
                 displayName={currentUser?.fullName || 'الأستاذة أنسام الشريفي'}
                 role="admin"
-                onEndCall={handleEndBroadcast}
               />
             </div>
           </div>

@@ -1,29 +1,50 @@
 /**
  * Live Classroom Configuration & Firestore-Synced Lecture Slides
  *
- * Uses embedded Jitsi Meet (Jitsi Meet External API / iframe) for real-time audio, video,
- * and screen sharing directly on static GitHub Pages hosting — paired with Cloud Firestore
- * (`live_sessions/active`, `live_chat_messages`, `live_participants`) for synchronized slides,
- * live chat, real connected participant counts, and raise-hand / mic controls.
+ * Uses embedded VDO.Ninja (`https://vdo.ninja/`) inside an iframe for unlimited-duration,
+ * zero-login real-time audio, video, and screen sharing directly on static GitHub Pages —
+ * paired with Cloud Firestore (`live_sessions/active`, `live_chat_messages`, `live_participants`)
+ * for synchronized slides, live chat, real connected participant counts, and raise-hand / mic controls.
  */
 
 import { LiveSession, TrackId } from '../types';
 
-export const JITSI_DOMAIN = 'meet.jit.si';
+export const VDO_NINJA_BASE_URL = 'https://vdo.ninja/';
 
 export const LIVEKIT_CONFIG = {
   maxRoomCapacity: 200,
 };
 
+function sanitizeVdoIdentifier(rawValue?: string | null, fallback = 'main'): string {
+  const cleaned = (rawValue || '')
+    .trim()
+    .replace(/[^a-zA-Z0-9_]/g, '_')
+    .replace(/_+/g, '_')
+    .replace(/^_|_$/g, '');
+  return cleaned || fallback;
+}
+
 /**
- * Builds a deterministic, URL-safe Jitsi Meet room name tied directly to
- * the active Firestore live session ID so Teacher and Students join the exact same room.
+ * Unified VDO.Ninja room name derived from the active Firestore live session ID.
+ * Example: `AnsamLive_live_1735000000000`
  */
-export function buildJitsiRoomName(sessionId?: string | null): string {
-  const raw = (sessionId || 'main').trim();
-  const sanitized = raw.replace(/[^a-zA-Z0-9_-]/g, '');
-  const suffix = sanitized || 'main';
-  return `AnsamPlatform_Live_${suffix}`;
+export function buildVdoRoomName(sessionId?: string | null): string {
+  return `AnsamLive_${sanitizeVdoIdentifier(sessionId, 'main')}`;
+}
+
+/**
+ * Unified VDO.Ninja host stream ID derived from the active Firestore live session ID.
+ * Example: `AnsamHost_live_1735000000000`
+ */
+export function buildVdoHostStreamId(sessionId?: string | null): string {
+  return `AnsamHost_${sanitizeVdoIdentifier(sessionId, 'main')}`;
+}
+
+/**
+ * Deterministic student audio-only stream ID used when the teacher permits a student to speak.
+ */
+export function buildVdoStudentStreamId(studentId?: string | null): string {
+  return `AnsamStu_${sanitizeVdoIdentifier(studentId, 'guest').slice(0, 24)}`;
 }
 
 // ============================================================================

@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { firebaseAuth } from '../../lib/firebase';
-import { buildJitsiRoomName, LIVE_LECTURE_SLIDES } from '../../services/livekit';
-import { JitsiMeetRoom } from '../common/JitsiMeetRoom';
+import { LIVE_LECTURE_SLIDES } from '../../services/livekit';
+import { VdoNinjaRoom } from '../common/VdoNinjaRoom';
 import { DynamicWatermark } from '../security/DynamicWatermark';
 import { PrivacyGuard } from '../security/PrivacyGuard';
 import { BackButton } from '../common/BackButton';
@@ -58,11 +58,6 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
   );
   const handRaised = myParticipant?.handRaised ?? false;
   const micAllowed = Boolean(myParticipant?.micAllowed) && !liveSession.allMuted;
-
-  const jitsiRoomName = useMemo(
-    () => buildJitsiRoomName(liveSession.id),
-    [liveSession.id]
-  );
 
   // Sync real student presence to Cloud Firestore (`live_participants/{uid}`) on join & clean up on leave/unmount
   useEffect(() => {
@@ -182,7 +177,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
 
           <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
             <Wifi className="h-3.5 w-3.5" />
-            <span>قاعة البث المباشر (Jitsi Meet)</span>
+            <span>قاعة البث المباشر (VDO.Ninja)</span>
           </span>
 
           {currentUser.role === 'student' && (
@@ -198,11 +193,11 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
         </div>
       </div>
 
-      {/* Main Split: Embedded Jitsi Meet Stage + Firestore Slides + Live Chat */}
+      {/* Main Split: Embedded VDO.Ninja Stage + Firestore Slides + Live Chat */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Stage Column */}
         <div className="lg:col-span-8 flex flex-col gap-4">
-          {/* Embedded Real Audio/Video Broadcast Room */}
+          {/* Embedded Real Audio/Video Broadcast Room (Viewer Mode) */}
           <div className="rounded-2xl overflow-hidden bg-[#0d1f22] border border-[#d4a373]/25">
             <PrivacyGuard active={true} className="relative w-full h-[340px] sm:h-[440px]">
               <DynamicWatermark
@@ -210,10 +205,11 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
                 studentPhone={currentUser.phone}
                 variant="dark"
               />
-              <JitsiMeetRoom
-                roomName={jitsiRoomName}
+              <VdoNinjaRoom
+                sessionId={liveSession.id}
                 displayName={currentUser.fullName}
                 role="student"
+                participantId={activeUid}
                 micAllowed={micAllowed}
               />
             </PrivacyGuard>
