@@ -166,7 +166,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-4 lg:pb-0">
       {onBack && (
         <PlatformSubPageBar onBack={onBack} sectionLabel="المشتريات · الملازم والمرشحات الورقية" />
       )}
@@ -551,7 +551,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
 
             {confirmedOrder ? (
               /* Post-Order Confirmed Receipt View */
-              <div className="p-5 sm:p-6 space-y-5">
+              <div className="p-5 sm:p-6 pb-[calc(24px+env(safe-area-inset-bottom))] sm:pb-6 space-y-5">
                 <div className="flex items-start gap-3 rounded-xl bg-emerald-500/15 border border-emerald-400/35 p-4 text-emerald-200">
                   <CheckCircle2 className="h-5 w-5 text-emerald-400 mt-0.5 shrink-0" />
                   <div className="space-y-1 text-xs sm:text-sm">
@@ -803,7 +803,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                   </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1 pb-[calc(12px+env(safe-area-inset-bottom))] sm:pb-0">
                   <button
                     type="submit"
                     className="flex-1 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-sm font-extrabold text-white hover:bg-emerald-700 transition-colors"

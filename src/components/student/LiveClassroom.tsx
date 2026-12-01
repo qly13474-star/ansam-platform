@@ -15,6 +15,7 @@ import {
   Wifi,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
+import { firebaseAuth } from '../../lib/firebase';
 import { buildJitsiRoomName, LIVE_LECTURE_SLIDES } from '../../services/livekit';
 import { JitsiMeetRoom } from '../common/JitsiMeetRoom';
 import { DynamicWatermark } from '../security/DynamicWatermark';
@@ -41,15 +42,22 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
   const [chatText, setChatText] = useState('');
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
+  const activeUid = firebaseAuth.currentUser?.uid || currentUser?.id || '';
+
   const myParticipant = useMemo(
     () =>
       currentUser
-        ? liveSession.participants.find((p) => p.id === currentUser.id)
+        ? liveSession.participants.find(
+            (p) =>
+              p.id === activeUid ||
+              p.id === currentUser.id ||
+              (Boolean(currentUser.phone) && p.phone === currentUser.phone)
+          )
         : undefined,
-    [currentUser, liveSession.participants]
+    [currentUser, activeUid, liveSession.participants]
   );
   const handRaised = myParticipant?.handRaised ?? false;
-  const micAllowed = myParticipant?.micAllowed ?? false;
+  const micAllowed = Boolean(myParticipant?.micAllowed) && !liveSession.allMuted;
 
   const jitsiRoomName = useMemo(
     () => buildJitsiRoomName(liveSession.id),
@@ -141,7 +149,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 pb-6 lg:pb-0">
       {/* Live Session Top Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 px-4 sm:px-6 py-3.5 text-white">
         <div className="flex items-center gap-3 min-w-0">
@@ -226,13 +234,13 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
               <div className="min-w-0">
                 <p className="text-sm font-bold text-white">
                   {micAllowed
-                    ? 'المايك متاح لك — يمكنكِ فتح المايك من شريط القاعة أعلاه'
+                    ? 'تم فتح المايك تلقائياً — يمكنكِ التحدث الآن مع الأستاذة'
                     : 'المايك والكاميرا مكتومان تلقائياً (وضع الاستماع والمشاهدة)'}
                 </p>
                 <p className="text-xs text-slate-400">
                   {micAllowed
-                    ? 'سمحت لك الأستاذة أنسام بالمشاركة الصوتية الآن.'
-                    : 'اضغطي على «رفع اليد» لطلب الإذن بالتحدث الصوتي من الأستاذة أنسام.'}
+                    ? 'سمحت لك الأستاذة أنسام بالمشاركة الصوتية؛ سيعود المايك للكتم تلقائياً عند إغلاقه من الأستاذة.'
+                    : 'اضغطي على «رفع اليد» لطلب التحدث، وسيُفتح المايك لديكِ تلقائياً فور سماح الأستاذة.'}
                 </p>
               </div>
             </div>
@@ -305,7 +313,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
         </div>
 
         {/* Live Chat Column (Cloud Firestore Real-Time) */}
-        <div className="lg:col-span-4 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 flex flex-col h-[420px] lg:h-auto lg:max-h-[700px] overflow-hidden">
+        <div className="lg:col-span-4 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 flex flex-col min-h-[420px] max-h-[540px] lg:max-h-[700px] overflow-hidden mb-2 lg:mb-0">
           <div className="px-4 py-3.5 border-b border-[#d4a373]/15 flex items-center justify-between">
             <h2 className="text-sm font-extrabold text-white">الدردشة المباشرة مع الأستاذة</h2>
             <span className="text-xs text-slate-400 tabular-nums">

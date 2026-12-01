@@ -184,7 +184,10 @@ export const TeacherLiveStudio: React.FC = memo(() => {
   );
 
   const raisedHandParticipants = useMemo(
-    () => liveSession.participants.filter((p) => p.handRaised),
+    () =>
+      liveSession.participants
+        .filter((p) => p.handRaised || p.micAllowed)
+        .sort((a, b) => Number(b.micAllowed) - Number(a.micAllowed)),
     [liveSession.participants]
   );
   const activeSlide =

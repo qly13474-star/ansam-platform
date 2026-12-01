@@ -1224,8 +1224,8 @@ export const StudentShell: React.FC = memo(() => {
         </div>
       </header>
 
-      {/* Main Content Container (Generous bottom padding on mobile/tablet for Bottom Navigation) */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-24 lg:pb-10 overflow-x-hidden">
+      {/* Main Content Container (Generous bottom padding on mobile/tablet for Bottom Navigation + safe area) */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-5 sm:pt-7 pb-[calc(120px+env(safe-area-inset-bottom))] lg:pb-10 overflow-x-hidden">
         {toastMessage && (
           <div
             role="status"

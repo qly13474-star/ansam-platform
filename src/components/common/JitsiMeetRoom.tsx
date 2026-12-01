@@ -33,22 +33,24 @@ declare global {
 }
 
 let jitsiScriptPromise: Promise<JitsiExternalAPIConstructor> | null = null;
+let loadedJitsiDomain: string | null = null;
 
-function loadJitsiExternalApi(): Promise<JitsiExternalAPIConstructor> {
+function loadJitsiExternalApi(domain: string): Promise<JitsiExternalAPIConstructor> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('Window unavailable'));
   }
-  if (window.JitsiMeetExternalAPI) {
+  if (window.JitsiMeetExternalAPI && loadedJitsiDomain === domain) {
     return Promise.resolve(window.JitsiMeetExternalAPI);
   }
-  if (jitsiScriptPromise) {
+  if (jitsiScriptPromise && loadedJitsiDomain === domain) {
     return jitsiScriptPromise;
   }
 
+  loadedJitsiDomain = domain;
+  const scriptSrc = `https://${domain}/external_api.js`;
+
   jitsiScriptPromise = new Promise<JitsiExternalAPIConstructor>((resolve, reject) => {
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[src="https://${JITSI_DOMAIN}/external_api.js"]`
-    );
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${scriptSrc}"]`);
 
     const onReady = () => {
       if (window.JitsiMeetExternalAPI) {
@@ -61,7 +63,7 @@ function loadJitsiExternalApi(): Promise<JitsiExternalAPIConstructor> {
 
     const onError = () => {
       jitsiScriptPromise = null;
-      reject(new Error('Failed to load Jitsi Meet External API script'));
+      reject(new Error(`Failed to load Jitsi Meet External API script from ${domain}`));
     };
 
     if (existing) {
@@ -75,7 +77,7 @@ function loadJitsiExternalApi(): Promise<JitsiExternalAPIConstructor> {
     }
 
     const script = document.createElement('script');
-    script.src = `https://${JITSI_DOMAIN}/external_api.js`;
+    script.src = scriptSrc;
     script.async = true;
     script.onload = onReady;
     script.onerror = onError;
@@ -85,11 +87,26 @@ function loadJitsiExternalApi(): Promise<JitsiExternalAPIConstructor> {
   return jitsiScriptPromise;
 }
 
+const TEACHER_TOOLBAR_BUTTONS = [
+  'microphone',
+  'camera',
+  'desktop',
+  'fullscreen',
+  'tileview',
+  'settings',
+  'videoquality',
+  'hangup',
+];
+
+// Hide microphone, camera, and screen-share buttons completely for students;
+// student microphone state is controlled exclusively by the teacher via Firestore `micAllowed`.
+const STUDENT_TOOLBAR_BUTTONS = ['fullscreen', 'tileview', 'videoquality'];
+
 export interface JitsiMeetRoomProps {
   roomName: string;
   displayName: string;
   role: 'admin' | 'student';
-  /** For students: teacher's Cloud Firestore mic permission */
+  /** Real-time Cloud Firestore `live_participants/{uid}.micAllowed` flag for students */
   micAllowed?: boolean;
   /** Called when host clicks hangup inside Jitsi */
   onEndCall?: () => void;
@@ -104,18 +121,46 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
     const onEndCallRef = useRef(onEndCall);
     onEndCallRef.current = onEndCall;
 
+    const micAllowedRef = useRef(micAllowed);
+    micAllowedRef.current = micAllowed;
+
+    const isSyncingAudioRef = useRef(false);
+
     const [status, setStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
     const [reloadKey, setReloadKey] = useState(0);
 
     const isTeacher = role === 'admin';
 
+    const syncStudentAudio = async (
+      api: JitsiExternalAPIInstance,
+      shouldUnmute: boolean
+    ): Promise<void> => {
+      if (isTeacher || isSyncingAudioRef.current) return;
+      isSyncingAudioRef.current = true;
+      try {
+        const currentlyMuted = await api.isAudioMuted();
+        if (shouldUnmute && currentlyMuted) {
+          api.executeCommand('toggleAudio');
+        } else if (!shouldUnmute && !currentlyMuted) {
+          api.executeCommand('toggleAudio');
+        }
+      } catch {
+        // Ignore transient Jitsi command errors before conference finishes joining
+      } finally {
+        window.setTimeout(() => {
+          isSyncingAudioRef.current = false;
+        }, 250);
+      }
+    };
+
     const directIframeUrl = useMemo(() => {
-      const encodedName = encodeURIComponent(displayName || (isTeacher ? 'الأستاذة أنسام الشريفي' : 'طالبة'));
-      const toolbar = isTeacher
-        ? '["microphone","camera","desktop","fullscreen","tileview","settings","videoquality","hangup"]'
-        : micAllowed
-          ? '["microphone","fullscreen","tileview","videoquality"]'
-          : '["fullscreen","tileview","videoquality"]';
+      const encodedName = encodeURIComponent(
+        displayName || (isTeacher ? 'الأستاذة أنسام الشريفي' : 'طالبة')
+      );
+      const toolbarJson = JSON.stringify(
+        isTeacher ? TEACHER_TOOLBAR_BUTTONS : STUDENT_TOOLBAR_BUTTONS
+      );
+      const startAudioMuted = isTeacher ? 'false' : micAllowed ? 'false' : 'true';
 
       const hashParams = [
         `userInfo.displayName="${encodedName}"`,
@@ -124,11 +169,14 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
         'config.disableDeepLinking=true',
         'config.enableWelcomePage=false',
         'config.enableClosePage=false',
+        'config.enableLobbyChat=false',
+        'config.requireDisplayName=false',
         'config.defaultLanguage="ar"',
-        `config.startWithAudioMuted=${isTeacher ? 'false' : 'true'}`,
+        `config.startWithAudioMuted=${startAudioMuted}`,
         `config.startWithVideoMuted=${isTeacher ? 'false' : 'true'}`,
+        `config.disableShortcuts=${isTeacher ? 'false' : 'true'}`,
         'config.disableInviteFunctions=true',
-        `config.toolbarButtons=${encodeURIComponent(toolbar)}`,
+        `config.toolbarButtons=${encodeURIComponent(toolbarJson)}`,
         'interfaceConfig.SHOW_JITSI_WATERMARK=false',
         'interfaceConfig.SHOW_WATERMARK_FOR_GUESTS=false',
         'interfaceConfig.MOBILE_APP_PROMO=false',
@@ -144,27 +192,11 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
         const parentNode = containerRef.current;
         if (!parentNode) return;
 
-        // Clean any prior Jitsi DOM nodes before mounting
         parentNode.replaceChildren();
 
         try {
-          const JitsiAPI = await loadJitsiExternalApi();
+          const JitsiAPI = await loadJitsiExternalApi(JITSI_DOMAIN);
           if (cancelled || !containerRef.current) return;
-
-          const teacherToolbar = [
-            'microphone',
-            'camera',
-            'desktop',
-            'fullscreen',
-            'tileview',
-            'settings',
-            'videoquality',
-            'hangup',
-          ];
-
-          const studentToolbar = micAllowed
-            ? ['microphone', 'fullscreen', 'tileview', 'videoquality']
-            : ['fullscreen', 'tileview', 'videoquality'];
 
           const api = new JitsiAPI(JITSI_DOMAIN, {
             roomName,
@@ -181,16 +213,18 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
               disableDeepLinking: true,
               enableWelcomePage: false,
               enableClosePage: false,
+              enableLobbyChat: false,
+              requireDisplayName: false,
               defaultLanguage: 'ar',
               startWithAudioMuted: !isTeacher,
               startWithVideoMuted: !isTeacher,
               disableInviteFunctions: true,
               disableThirdPartyRequests: true,
               enableNoisyMicDetection: false,
-              requireDisplayName: false,
               readOnlyName: !isTeacher,
               disableRemoteMute: !isTeacher,
-              toolbarButtons: isTeacher ? teacherToolbar : studentToolbar,
+              disableShortcuts: !isTeacher,
+              toolbarButtons: isTeacher ? TEACHER_TOOLBAR_BUTTONS : STUDENT_TOOLBAR_BUTTONS,
             },
             interfaceConfigOverwrite: {
               SHOW_JITSI_WATERMARK: false,
@@ -200,6 +234,7 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
               MOBILE_APP_PROMO: false,
               DISABLE_JOIN_LEAVE_NOTIFICATIONS: true,
               HIDE_INVITE_MORE_HEADER: true,
+              TOOLBAR_BUTTONS: isTeacher ? TEACHER_TOOLBAR_BUTTONS : STUDENT_TOOLBAR_BUTTONS,
             },
           });
 
@@ -213,15 +248,35 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
 
           api.addListener('videoConferenceJoined', () => {
             if (!isTeacher) {
-              // Double-enforce muted mic and camera for students upon joining
-              void api.isAudioMuted().then((muted) => {
-                if (!muted) api.executeCommand('toggleAudio');
-              }).catch(() => {});
-              void api.isVideoMuted().then((muted) => {
-                if (!muted) api.executeCommand('toggleVideo');
-              }).catch(() => {});
+              // Enforce teacher-controlled Firestore `micAllowed` state immediately on join
+              void syncStudentAudio(api, micAllowedRef.current);
+              // Keep student camera strictly muted
+              void api
+                .isVideoMuted()
+                .then((muted) => {
+                  if (!muted) api.executeCommand('toggleVideo');
+                })
+                .catch(() => {});
             }
           });
+
+          if (!isTeacher) {
+            // Guard against manual unmute attempts while teacher has not granted `micAllowed`
+            api.addListener('audioMuteStatusChanged', (payload: unknown) => {
+              const muted = Boolean((payload as { muted?: boolean } | null)?.muted);
+              if (!muted && !micAllowedRef.current && !isSyncingAudioRef.current) {
+                void syncStudentAudio(api, false);
+              }
+            });
+
+            // Keep student camera strictly off
+            api.addListener('videoMuteStatusChanged', (payload: unknown) => {
+              const muted = Boolean((payload as { muted?: boolean } | null)?.muted);
+              if (!muted) {
+                api.executeCommand('toggleVideo');
+              }
+            });
+          }
 
           if (isTeacher) {
             api.addListener('readyToClose', () => {
@@ -248,38 +303,16 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
           apiRef.current = null;
         }
       };
-      // Keep micAllowed out of mount dependencies so toggling student mic never drops the room!
+      // Keep micAllowed out of mount dependencies so toggling student mic works live without reloading the room!
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [roomName, displayName, isTeacher, reloadKey]);
 
-    // Dynamically update student toolbar & enforce mute when teacher toggles micAllowed via Firestore
+    // Real-time Firestore `micAllowed` sync for students:
+    // true -> automatically unmute mic in Jitsi | false -> immediately mute mic in Jitsi
     useEffect(() => {
       if (isTeacher || !apiRef.current) return;
-      const api = apiRef.current;
-
-      try {
-        api.executeCommand(
-          'overwriteConfig',
-          {
-            toolbarButtons: micAllowed
-              ? ['microphone', 'fullscreen', 'tileview', 'videoquality']
-              : ['fullscreen', 'tileview', 'videoquality'],
-          }
-        );
-      } catch {
-        // Ignore if Jitsi build does not expose overwriteConfig
-      }
-
-      if (!micAllowed) {
-        void api
-          .isAudioMuted()
-          .then((muted) => {
-            if (!muted) {
-              api.executeCommand('toggleAudio');
-            }
-          })
-          .catch(() => {});
-      }
+      void syncStudentAudio(apiRef.current, micAllowed);
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isTeacher, micAllowed]);
 
     return (
@@ -292,7 +325,7 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
         {/* Direct Iframe Fallback when External API script cannot load */}
         {status === 'fallback' && (
           <iframe
-            key={`fallback-${roomName}-${reloadKey}`}
+            key={`fallback-${roomName}-${isTeacher ? 'host' : micAllowed ? 'mic-on' : 'mic-off'}-${reloadKey}`}
             src={directIframeUrl}
             title={`غرفة البث المباشر ${roomName}`}
             allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
@@ -309,12 +342,12 @@ export const JitsiMeetRoom: React.FC<JitsiMeetRoomProps> = memo(
             </div>
             <div className="flex items-center gap-2 text-sm font-extrabold text-white">
               <RefreshCw className="h-4 w-4 text-[#d4a373] animate-spin" />
-              <span>جاري الدخول إلى قاعة البث المباشر (Jitsi Meet)...</span>
+              <span>جاري الدخول المباشر إلى قاعة البث (Jitsi Meet)...</span>
             </div>
             <p className="text-xs text-slate-400 max-w-sm">
               {isTeacher
-                ? 'يرجى السماح للمتصفح بالوصول إلى الكاميرا والميكروفون لبدء البث المباشر مع طالباتك.'
-                : 'سيتم دخولك بصوت وكاميرا مكتومين تلقائياً لمشاهدة وسماع الأستاذة أنسام مباشرة.'}
+                ? 'يرجى السماح للمتصفح بالوصول إلى الكاميرا والميكروفون لبدء البث المباشر فوراً.'
+                : 'تدخلين القاعة بصوت وكاميرا مكتومين تلقائياً، ويُفتح المايك تلقائياً فقط عند سماح الأستاذة أنسام.'}
             </p>
             <button
               type="button"
