@@ -41,6 +41,8 @@ import {
   AttendanceRecord,
   Course,
   DailyAssignment,
+  LiveChatMessage,
+  LiveParticipant,
   LiveQuizRoomSession,
   LiveSession,
   RenewalRequest,
@@ -840,9 +842,13 @@ export async function registerStudentInFirebase(params: {
         ...params.user,
         id: authUid,
         phone: cleanPhone,
+        track: params.user.track || 'nutrition',
+        subStage: params.user.subStage?.trim() || 'عام',
         role: 'student',
         isSuperAdmin: false,
         isActive: true,
+        enrolledCourseIds: [],
+        unlockedLessonIds: [],
         password: '',
       };
 
@@ -1305,6 +1311,8 @@ export interface PlatformRealtimeCallbacks {
   onAttendanceRecords?: (records: AttendanceRecord[]) => void;
   onLiveQuizRoom?: (room: LiveQuizRoomSession) => void;
   onLiveSession?: (session: LiveSession) => void;
+  onLiveChatMessages?: (messages: LiveChatMessage[]) => void;
+  onLiveParticipants?: (participants: LiveParticipant[]) => void;
 }
 
 /**
@@ -1387,10 +1395,10 @@ export function subscribeToPlatformRealtime(params: {
     )
   );
 
-  // Real-time Live Broadcast Room state (`settings/live_session`)
+  // Real-time Live Broadcast Room metadata (`live_sessions/active`)
   unsubs.push(
     onSnapshot(
-      doc(firestoreDb, 'settings', 'live_session'),
+      doc(firestoreDb, 'live_sessions', 'active'),
       (snap) => {
         if (!snap.exists()) {
           params.callbacks.onLiveSession?.(buildInitialLiveSession());
@@ -1398,7 +1406,6 @@ export function subscribeToPlatformRealtime(params: {
         }
         const raw = snap.data() as Partial<LiveSession>;
         const isLive = Boolean(raw.isLive);
-        const participants = isLive && Array.isArray(raw.participants) ? raw.participants : [];
         const maxCapacity =
           typeof raw.maxCapacity === 'number' && raw.maxCapacity > 0 ? raw.maxCapacity : 200;
         const session: LiveSession = {
@@ -1406,14 +1413,70 @@ export function subscribeToPlatformRealtime(params: {
           ...raw,
           isLive,
           maxCapacity,
-          participants,
-          chatMessages: Array.isArray(raw.chatMessages) ? raw.chatMessages : [],
-          connectedCount: isLive ? participants.length : 0,
+          participants: [],
+          chatMessages: [],
+          connectedCount: 0,
         };
         params.callbacks.onLiveSession?.(session);
       },
       (error) => {
-        logFirestoreErrorNonFatal(error, OperationType.GET, 'settings/live_session');
+        logFirestoreErrorNonFatal(error, OperationType.GET, 'live_sessions/active');
+      }
+    )
+  );
+
+  // Real-time Live Broadcast Chat Messages (`live_chat_messages`)
+  unsubs.push(
+    onSnapshot(
+      collection(firestoreDb, 'live_chat_messages'),
+      (snap) => {
+        const messages: LiveChatMessage[] = snap.docs
+          .map((d) => {
+            const raw = d.data() as DbRecord;
+            return {
+              id: asString(raw.id, d.id),
+              sessionId: asString(raw.sessionId, ''),
+              senderId: asString(raw.senderId, ''),
+              senderName: asString(raw.senderName, 'مستخدم'),
+              senderRole: raw.senderRole === 'admin' ? ('admin' as const) : ('student' as const),
+              text: asString(raw.text, ''),
+              timestamp: asString(raw.timestamp, ''),
+              createdAtMs: typeof raw.createdAtMs === 'number' ? raw.createdAtMs : 0,
+            };
+          })
+          .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
+        params.callbacks.onLiveChatMessages?.(messages);
+      },
+      (error) => {
+        logFirestoreErrorNonFatal(error, OperationType.LIST, 'live_chat_messages');
+      }
+    )
+  );
+
+  // Real-time Live Broadcast Connected Participants & Raise-Hand / Mic State (`live_participants`)
+  unsubs.push(
+    onSnapshot(
+      collection(firestoreDb, 'live_participants'),
+      (snap) => {
+        const participants: LiveParticipant[] = snap.docs
+          .map((d) => {
+            const raw = d.data() as DbRecord;
+            return {
+              id: asString(raw.id, d.id),
+              sessionId: asString(raw.sessionId, ''),
+              name: asString(raw.name, 'طالب'),
+              phone: asString(raw.phone, ''),
+              handRaised: Boolean(raw.handRaised),
+              micAllowed: Boolean(raw.micAllowed),
+              joinedAt: asString(raw.joinedAt, ''),
+              updatedAtMs: typeof raw.updatedAtMs === 'number' ? raw.updatedAtMs : 0,
+            };
+          })
+          .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0));
+        params.callbacks.onLiveParticipants?.(participants);
+      },
+      (error) => {
+        logFirestoreErrorNonFatal(error, OperationType.LIST, 'live_participants');
       }
     )
   );
@@ -1799,14 +1862,102 @@ export async function syncLiveQuizRoomToFirestore(room: LiveQuizRoomSession): Pr
 }
 
 export async function syncLiveSessionToFirestore(session: LiveSession): Promise<void> {
-  const path = 'settings/live_session';
+  const path = 'live_sessions/active';
   try {
-    await setDoc(doc(firestoreDb, 'settings', 'live_session'), stripUndefinedDeep(session), {
+    const metadataPayload = stripUndefinedDeep({
+      id: session.id,
+      isLive: Boolean(session.isLive),
+      title: session.title || '',
+      track: session.track || 'nutrition',
+      subStage: session.subStage || 'عام',
+      branch: session.branch || null,
+      subject: session.subject || null,
+      courseId: session.courseId || '',
+      startedAt: session.startedAt || '',
+      maxCapacity: session.maxCapacity || 200,
+      shareMode: session.shareMode || 'slides',
+      activeSlideIndex: Number.isFinite(session.activeSlideIndex) ? session.activeSlideIndex : 0,
+      allMuted: Boolean(session.allMuted),
+      lastAnnouncement: session.lastAnnouncement ?? null,
+      updatedAtMs: Date.now(),
+    });
+    await setDoc(doc(firestoreDb, 'live_sessions', 'active'), metadataPayload, {
       merge: true,
     });
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
   }
+}
+
+export async function sendLiveChatMessageToFirestore(message: LiveChatMessage): Promise<void> {
+  const path = `live_chat_messages/${message.id}`;
+  try {
+    const payload = {
+      id: message.id,
+      sessionId: message.sessionId || 'live-room-main',
+      senderId: message.senderId || firebaseAuth.currentUser?.uid || '',
+      senderName: message.senderName,
+      senderRole: message.senderRole,
+      text: message.text,
+      timestamp: message.timestamp,
+      createdAtMs: message.createdAtMs ?? Date.now(),
+    };
+    await setDoc(doc(firestoreDb, 'live_chat_messages', message.id), payload);
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.CREATE, path);
+  }
+}
+
+export async function upsertLiveParticipantInFirestore(
+  participant: LiveParticipant
+): Promise<void> {
+  const path = `live_participants/${participant.id}`;
+  try {
+    const payload = {
+      id: participant.id,
+      sessionId: participant.sessionId || 'live-room-main',
+      name: participant.name,
+      phone: participant.phone,
+      handRaised: Boolean(participant.handRaised),
+      micAllowed: Boolean(participant.micAllowed),
+      joinedAt: participant.joinedAt,
+      updatedAtMs: participant.updatedAtMs ?? Date.now(),
+    };
+    await setDoc(doc(firestoreDb, 'live_participants', participant.id), payload);
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+  }
+}
+
+export async function updateLiveParticipantInFirestore(
+  participantId: string,
+  patch: Partial<Pick<LiveParticipant, 'handRaised' | 'micAllowed' | 'sessionId' | 'updatedAtMs'>>
+): Promise<void> {
+  const path = `live_participants/${participantId}`;
+  try {
+    await updateDoc(doc(firestoreDb, 'live_participants', participantId), {
+      ...stripUndefinedDeep(patch),
+      updatedAtMs: patch.updatedAtMs ?? Date.now(),
+    });
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function removeLiveParticipantFromFirestore(participantId: string): Promise<void> {
+  const path = `live_participants/${participantId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'live_participants', participantId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function clearLiveParticipantsInFirestore(participantIds: string[]): Promise<void> {
+  if (!participantIds.length) return;
+  await Promise.allSettled(
+    participantIds.map((pid) => removeLiveParticipantFromFirestore(pid))
+  );
 }
 
 export async function syncSupportWhatsappNumberToFirestore(

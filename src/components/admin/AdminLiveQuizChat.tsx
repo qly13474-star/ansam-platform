@@ -26,7 +26,6 @@ export const AdminLiveQuizChat: React.FC = () => {
     db,
     liveQuizRoom,
     startLiveQuizRoom,
-    startDemoLiveQuizPreview,
     sendLiveQuizQuestion,
     endLiveQuizRoom,
     resetLiveQuizRoom,
@@ -183,34 +182,10 @@ export const AdminLiveQuizChat: React.FC = () => {
   if (liveQuizRoom.status === 'idle') {
     return (
       <div className="space-y-5">
-        {/* Instant Demo Preview Banner */}
-        <div className="rounded-2xl bg-[#132a2e] text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 border border-[#d4a373]/40">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-bold text-[#d4a373]">
-              <Zap className="h-4 w-4" />
-              <span>تجربة فورية لغرفة محادثة الكوزات المباشرة</span>
-            </div>
-            <h2 className="text-base sm:text-lg font-extrabold text-white">
-              اختبري غرفة الكوزات المباشرة الآن مع طلاب تجريبيين يشاركون بالإجابة
-            </h2>
-            <p className="text-xs text-slate-300 font-reading">
-              تفتح الغرفة فوراً بمدة 15 دقيقة وسؤال تجريبي جاهز مع 5 طلاب متصلين يجيبون في الوقت الفعلي.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={startDemoLiveQuizPreview}
-            className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-105 whitespace-nowrap shrink-0"
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>معاينة محادثة كوز مباشر</span>
-          </button>
-        </div>
-
         {/* Configure & Start Session Form */}
         <form
           onSubmit={handleStartSession}
-          className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-5"
+          className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center gap-2.5 border-b border-[#d4a373]/15 pb-4">
             <MessageSquare className="h-5 w-5 text-[#d4a373]" />
@@ -244,16 +219,16 @@ export const AdminLiveQuizChat: React.FC = () => {
                       setCourseId('');
                     }}
                     className={`min-h-[48px] rounded-xl border px-3.5 py-2 text-right text-xs font-extrabold transition-colors ${
-                      selected
-                        ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
-                        : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-100 hover:border-[#d4a373]/50'
-                    }`}
+ selected
+ ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-100 hover:border-[#d4a373]/50'
+ }`}
                   >
                     <span className="block">{trk.label}</span>
                     <span
                       className={`block mt-0.5 text-[10px] font-medium truncate ${
-                        selected ? 'text-slate-300' : 'text-slate-400'
-                      }`}
+ selected ? 'text-slate-300' : 'text-slate-400'
+ }`}
                     >
                       {trk.subStages.join(' · ')}
                     </span>
@@ -272,7 +247,7 @@ export const AdminLiveQuizChat: React.FC = () => {
               <select
                 value={subStage}
                 onChange={(e) => setSubStage(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-sm font-semibold"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-sm font-semibold"
               >
                 <option value="جميع الصفوف">جميع صفوف هذه المرحلة</option>
                 {(selectedTrackObj?.subStages ?? []).map((cls) => (
@@ -295,7 +270,7 @@ export const AdminLiveQuizChat: React.FC = () => {
                     setBranch(e.target.value);
                     setCourseId('');
                   }}
-                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-sm font-semibold"
+                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-sm font-semibold"
                 >
                   <option value="الجميع">جميع الفروع والأقسام</option>
                   {availableSpecs.map((br) => (
@@ -334,7 +309,7 @@ export const AdminLiveQuizChat: React.FC = () => {
               <select
                 value={courseId}
                 onChange={(e) => setCourseId(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-sm font-semibold"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-sm font-semibold"
               >
                 <option value="">كوز عام للمرحلة المستهدفة</option>
                 {matchingCourses.map((c) => (
@@ -370,10 +345,10 @@ export const AdminLiveQuizChat: React.FC = () => {
                     type="button"
                     onClick={() => setDurationMinutes(mins)}
                     className={`min-h-[40px] rounded-xl border px-3.5 text-xs font-bold tabular-nums ${
-                      durationMinutes === mins
-                        ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                        : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                    }`}
+ durationMinutes === mins
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                   >
                     {mins} دقيقة
                   </button>
@@ -393,10 +368,10 @@ export const AdminLiveQuizChat: React.FC = () => {
                     type="button"
                     onClick={() => setDefaultQuestionSeconds(secs)}
                     className={`min-h-[40px] rounded-xl border px-3.5 text-xs font-bold tabular-nums ${
-                      defaultQuestionSeconds === secs
-                        ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
-                        : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                    }`}
+ defaultQuestionSeconds === secs
+ ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                   >
                     {secs} ثانية
                   </button>
@@ -414,7 +389,7 @@ export const AdminLiveQuizChat: React.FC = () => {
             </p>
             <button
               type="submit"
-              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-7 text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-7 text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap"
             >
               <Play className="h-4 w-4 text-[#d4a373]" />
               <span>بدء المحادثة الآن</span>
@@ -434,7 +409,7 @@ export const AdminLiveQuizChat: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
             {liveQuizRoom.status === 'active' ? (
               <span className="inline-flex items-center gap-1.5 text-red-400">
-                <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
                 <span>غرفة كوزات مباشرة نشطة</span>
               </span>
             ) : (
@@ -504,7 +479,7 @@ export const AdminLiveQuizChat: React.FC = () => {
         {/* Chat Stream & Question Composer (2 columns) */}
         <div className="lg:col-span-2 space-y-4">
           {/* Chat Messages & Live Question Cards Stream */}
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden flex flex-col">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden flex flex-col">
             <div className="px-5 py-3.5 border-b border-[#d4a373]/15 bg-white/[0.04] flex items-center justify-between text-xs">
               <span className="font-extrabold text-slate-100">
                 مجريات غرفة محادثة الكوزات ({liveQuizRoom.questions.length} سؤال مرسل)
@@ -526,7 +501,7 @@ export const AdminLiveQuizChat: React.FC = () => {
               ))}
 
               {liveQuizRoom.questions.length === 0 && liveQuizRoom.status === 'active' && (
-                <div className="rounded-2xl border border-dashed border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl p-8 text-center space-y-2">
+                <div className="rounded-2xl border border-dashed border-[#d4a373]/25 bg-[#132a2e] p-8 text-center space-y-2">
                   <p className="text-sm font-extrabold text-slate-100">
                     الغرفة مفتوحة والطلاب بانتظار السؤال الأول!
                   </p>
@@ -550,7 +525,7 @@ export const AdminLiveQuizChat: React.FC = () => {
                 return (
                   <article
                     key={q.id}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 sm:p-5 space-y-3 shadow-xs"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 sm:p-5 space-y-3 shadow-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <span className="font-extrabold text-white">
@@ -558,12 +533,12 @@ export const AdminLiveQuizChat: React.FC = () => {
                       </span>
                       <span
                         className={`font-mono font-extrabold tabular-nums ${
-                          isClosed
-                            ? 'text-slate-400'
-                            : remainingSec <= 5
-                              ? 'text-rose-400'
-                              : 'text-[#d4a373]'
-                        }`}
+ isClosed
+ ? 'text-slate-400'
+ : remainingSec <= 5
+ ? 'text-rose-400'
+ : 'text-[#d4a373]'
+ }`}
                       >
                         {isClosed ? 'أُغلق وقت الإجابة' : `متبقي ${remainingSec} ثانية`}
                       </span>
@@ -573,12 +548,12 @@ export const AdminLiveQuizChat: React.FC = () => {
                     <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
                       <div
                         className={`h-full transition-all duration-200 ${
-                          isClosed
-                            ? 'bg-slate-300'
-                            : remainingSec <= 5
-                              ? 'bg-red-600'
-                              : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
-                        }`}
+ isClosed
+ ? 'bg-slate-300'
+ : remainingSec <= 5
+ ? 'bg-red-600'
+ : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
+ }`}
                         style={{ width: `${isClosed ? 0 : progressPct}%` }}
                       />
                     </div>
@@ -597,18 +572,18 @@ export const AdminLiveQuizChat: React.FC = () => {
                           <div
                             key={idx}
                             className={`rounded-xl border px-3 py-2.5 flex items-center justify-between gap-2 text-xs ${
-                              isCorrect
-                                ? 'border-emerald-300 bg-emerald-500/12 text-emerald-200 font-bold'
-                                : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200'
-                            }`}
+ isCorrect
+ ? 'border-emerald-300 bg-emerald-500/12 text-emerald-200 font-bold'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200'
+ }`}
                           >
                             <span className="flex items-center gap-2 min-w-0">
                               <span
                                 className={`flex h-6 w-6 items-center justify-center rounded-md text-[11px] font-extrabold shrink-0 ${
-                                  isCorrect
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-300'
-                                }`}
+ isCorrect
+ ? 'bg-emerald-600 text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-300'
+ }`}
                               >
                                 {OPTION_LETTERS[idx]}
                               </span>
@@ -655,7 +630,7 @@ export const AdminLiveQuizChat: React.FC = () => {
           {liveQuizRoom.status === 'active' && (
             <form
               onSubmit={handleSendQuestion}
-              className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-4"
+              className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-extrabold text-white">
@@ -706,20 +681,20 @@ export const AdminLiveQuizChat: React.FC = () => {
                       <div
                         key={idx}
                         className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
-                          isCorrect
-                            ? 'border-emerald-500 bg-emerald-500/12'
-                            : 'border-[#d4a373]/20 bg-white/[0.04]'
-                        }`}
+ isCorrect
+ ? 'border-emerald-500 bg-emerald-500/12'
+ : 'border-[#d4a373]/20 bg-white/[0.04]'
+ }`}
                       >
                         <button
                           type="button"
                           onClick={() => setCorrectIndex(idx)}
                           title="تحديد كإجابة صحيحة"
                           className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold shrink-0 ${
-                            isCorrect
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/25 text-slate-200 hover:border-slate-900'
-                          }`}
+ isCorrect
+ ? 'bg-emerald-600 text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/25 text-slate-200 hover:border-slate-900'
+ }`}
                         >
                           {OPTION_LETTERS[idx]}
                         </button>
@@ -760,10 +735,10 @@ export const AdminLiveQuizChat: React.FC = () => {
                       type="button"
                       onClick={() => setQuestionSeconds(sec)}
                       className={`min-h-[36px] rounded-lg border px-2.5 font-mono font-bold tabular-nums ${
-                        questionSeconds === sec
-                          ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
-                          : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200'
-                      }`}
+ questionSeconds === sec
+ ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200'
+ }`}
                     >
                       {sec}ث
                     </button>
@@ -798,7 +773,7 @@ export const AdminLiveQuizChat: React.FC = () => {
         </div>
 
         {/* Side Column: Connected Students & Live Standings */}
-        <aside className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+        <aside className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
           <div className="px-4 py-3.5 border-b border-[#d4a373]/15 bg-white/[0.04] flex items-center justify-between">
             <span className="text-xs font-extrabold text-white">
               الطلاب المتصلون والترتيب المباشر

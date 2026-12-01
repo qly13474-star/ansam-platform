@@ -51,9 +51,9 @@ export const ActivationCodeModal: React.FC<ActivationCodeModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="activation-modal-title"
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-md p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#132a2e]/95 backdrop-blur-2xl border border-[#d4a373]/35 shadow-[0_24px_80px_-16px_rgba(31,92,89,0.6)] overflow-hidden">
+      <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#132a2e] border border-[#d4a373]/35 overflow-hidden">
         {/* Mobile grab handle */}
         <div className="sm:hidden pt-3 pb-1 flex justify-center">
           <div className="w-10 h-1.5 rounded-full bg-[#1f5c59]/50" />
@@ -62,7 +62,7 @@ export const ActivationCodeModal: React.FC<ActivationCodeModalProps> = ({
         <div className="flex items-center justify-between gap-2 px-5 py-4 border-b border-[#d4a373]/20">
           <div className="flex items-center gap-2.5 min-w-0">
             <BackButton onClick={onClose} label="رجوع" variant="subtle" size="sm" />
-            <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#1f5c59] to-[#b57f4b] text-white shadow-[0_0_16px_-4px_rgba(212,163,115,0.75)] shrink-0">
+            <div className="hidden sm:flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#1f5c59] to-[#b57f4b] text-white shrink-0">
               <KeyRound className="h-4 w-4" />
             </div>
             <div className="min-w-0">
@@ -105,10 +105,10 @@ export const ActivationCodeModal: React.FC<ActivationCodeModalProps> = ({
             <div
               role="status"
               className={`flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm ${
-                feedback.type === 'success'
-                  ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-200'
-                  : 'bg-rose-500/15 border border-rose-400/35 text-rose-200'
-              }`}
+ feedback.type === 'success'
+ ? 'bg-emerald-500/15 border border-emerald-400/35 text-emerald-200'
+ : 'bg-rose-500/15 border border-rose-400/35 text-rose-200'
+ }`}
             >
               {feedback.type === 'success' ? (
                 <CheckCircle2 className="h-4 w-4 text-emerald-400 mt-0.5 shrink-0" />
@@ -166,7 +166,7 @@ export const ActivationCodeModal: React.FC<ActivationCodeModalProps> = ({
           <div className="flex items-center gap-3 pt-2">
             <button
               type="submit"
-              className="flex-1 min-h-[48px] rounded-2xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-3 text-sm font-black text-white shadow-[0_8px_24px_-6px_rgba(31,92,89,0.75)] hover:brightness-110 transition-all cursor-pointer"
+              className="flex-1 min-h-[48px] rounded-2xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-3 text-sm font-black text-white hover:brightness-110 transition-all cursor-pointer"
             >
               تفعيل الكود فوراً
             </button>

@@ -23,7 +23,7 @@ export const BackButton: React.FC<BackButtonProps> = ({
         ? 'bg-transparent hover:bg-white/10 text-slate-200 hover:text-white border border-transparent hover:border-[#d4a373]/30'
         : variant === 'subtle'
           ? 'bg-white/[0.06] hover:bg-[#1f5c59]/30 text-[#f3d8b8] hover:text-white border border-[#d4a373]/25 hover:border-[#d4a373]/50'
-          : 'bg-white/5 hover:bg-[#1f5c59]/25 text-[#f3d8b8] hover:text-white border border-[#d4a373]/25 hover:border-[#d4a373]/50 backdrop-blur-xl shadow-sm';
+          : 'bg-white/5 hover:bg-[#1f5c59]/25 text-[#f3d8b8] hover:text-white border border-[#d4a373]/25 hover:border-[#d4a373]/50  shadow-sm';
 
   const sizeStyles =
     size === 'sm' ? 'px-2.5 py-1.5 text-xs gap-1.5' : 'px-3.5 py-2 text-xs sm:text-sm gap-2';

@@ -27,7 +27,7 @@ function getNextRandomPosition(prev?: Position): Position {
   return { topPercent, leftPercent, rotation };
 }
 
-export const DynamicWatermark: React.FC<DynamicWatermarkProps> = ({
+export const DynamicWatermark: React.FC<DynamicWatermarkProps> = React.memo(({
   studentName,
   studentPhone,
   variant = 'dark',
@@ -44,7 +44,7 @@ export const DynamicWatermark: React.FC<DynamicWatermarkProps> = ({
 
   const colorClasses =
     variant === 'dark'
-      ? 'text-white/35 drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)]'
+      ? 'text-white/35'
       : 'text-slate-900/20';
 
   return (
@@ -69,4 +69,6 @@ export const DynamicWatermark: React.FC<DynamicWatermarkProps> = ({
       </div>
     </div>
   );
-};
+});
+
+DynamicWatermark.displayName = 'DynamicWatermark';

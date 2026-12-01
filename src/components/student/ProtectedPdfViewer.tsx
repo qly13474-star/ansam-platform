@@ -39,7 +39,7 @@ export const ProtectedPdfViewer: React.FC<ProtectedPdfViewerProps> = ({
       ? 'bg-[#132a2e] text-slate-100 border-[#d4a373]/25'
       : paperMode === 'warm'
         ? 'bg-[#1f5c59]/20 text-white border-amber-400/35'
-        : 'bg-white/[0.045] backdrop-blur-xl text-white border-[#d4a373]/20';
+        : 'bg-[#132a2e] text-white border-[#d4a373]/20';
 
   return (
     <div className="rounded-2xl border border-[#d4a373]/20 bg-white/[0.06] overflow-hidden">
@@ -174,7 +174,7 @@ export const ProtectedPdfViewer: React.FC<ProtectedPdfViewerProps> = ({
       </PrivacyGuard>
 
       {/* Bottom Page Navigation */}
-      <div className="flex items-center justify-between bg-white/[0.045] backdrop-blur-xl border-t border-[#d4a373]/20 px-4 py-3">
+      <div className="flex items-center justify-between bg-[#132a2e] border-t border-[#d4a373]/20 px-4 py-3">
         <button
           type="button"
           disabled={pageIdx === 0}
@@ -193,7 +193,7 @@ export const ProtectedPdfViewer: React.FC<ProtectedPdfViewerProps> = ({
           type="button"
           disabled={pageIdx >= pages.length - 1}
           onClick={() => setPageIdx((p) => Math.min(pages.length - 1, p + 1))}
-          className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-40"
+          className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-40"
         >
           <span>الصفحة التالية</span>
           <ChevronLeft className="h-4 w-4" />

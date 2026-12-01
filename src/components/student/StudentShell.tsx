@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { lazy, memo, Suspense, useCallback, useMemo, useState } from 'react';
 import {
   Home,
   BookOpen,
@@ -56,18 +56,50 @@ import { BackButton } from '../common/BackButton';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { PlatformSubPageBar } from '../common/PlatformThemeUI';
 import { useHardwareBackButton } from '../../hooks/useHardwareBackButton';
-import { ActivationCodeModal } from './ActivationCodeModal';
-import { CourseDetailView } from './CourseDetailView';
-import { LiveClassroom } from './LiveClassroom';
-import { StudentAssignmentsView } from './StudentAssignmentsView';
-import { StudentLiveQuizChat } from './StudentLiveQuizChat';
-import { StudentPaymentView } from './StudentPaymentView';
-import { StudentStoreView } from './StudentStoreView';
-import { StudentTeacherCVView } from './StudentTeacherCVView';
-import { StudentComplaintsView } from './StudentComplaintsView';
-import { StudentInquiriesView } from './StudentInquiriesView';
-import { StudentScheduleView } from './StudentScheduleView';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
+
+const ActivationCodeModal = lazy(() =>
+  import('./ActivationCodeModal').then((m) => ({ default: m.ActivationCodeModal }))
+);
+const CourseDetailView = lazy(() =>
+  import('./CourseDetailView').then((m) => ({ default: m.CourseDetailView }))
+);
+const LiveClassroom = lazy(() =>
+  import('./LiveClassroom').then((m) => ({ default: m.LiveClassroom }))
+);
+const StudentAssignmentsView = lazy(() =>
+  import('./StudentAssignmentsView').then((m) => ({ default: m.StudentAssignmentsView }))
+);
+const StudentLiveQuizChat = lazy(() =>
+  import('./StudentLiveQuizChat').then((m) => ({ default: m.StudentLiveQuizChat }))
+);
+const StudentPaymentView = lazy(() =>
+  import('./StudentPaymentView').then((m) => ({ default: m.StudentPaymentView }))
+);
+const StudentStoreView = lazy(() =>
+  import('./StudentStoreView').then((m) => ({ default: m.StudentStoreView }))
+);
+const StudentTeacherCVView = lazy(() =>
+  import('./StudentTeacherCVView').then((m) => ({ default: m.StudentTeacherCVView }))
+);
+const StudentComplaintsView = lazy(() =>
+  import('./StudentComplaintsView').then((m) => ({ default: m.StudentComplaintsView }))
+);
+const StudentInquiriesView = lazy(() =>
+  import('./StudentInquiriesView').then((m) => ({ default: m.StudentInquiriesView }))
+);
+const StudentScheduleView = lazy(() =>
+  import('./StudentScheduleView').then((m) => ({ default: m.StudentScheduleView }))
+);
+
+const StudentSectionFallback: React.FC = () => (
+  <div className="flex items-center justify-center py-16">
+    <div className="flex items-center gap-2.5 rounded-xl bg-[#132a2e] border border-[#d4a373]/25 px-4 py-3 text-xs font-bold text-slate-200">
+      <span className="h-4 w-4 rounded-full border-2 border-[#d4a373]/30 border-t-[#d4a373] animate-spin" />
+      <span>جاري التحميل...</span>
+    </div>
+  </div>
+);
 
 type StudentTab =
   | 'home'
@@ -82,7 +114,7 @@ type StudentTab =
   | 'complaints'
   | 'inquiries';
 
-export const StudentShell: React.FC = () => {
+export const StudentShell: React.FC = memo(() => {
   const {
     db,
     currentUser,
@@ -93,7 +125,6 @@ export const StudentShell: React.FC = () => {
     logout,
     toggleAssignmentCompleted,
     markAssignmentNotificationsRead,
-    startDemoLiveQuizPreview,
     markLiveQuizResultsRead,
     markInquiryRepliesRead,
     markComplaintRepliesRead,
@@ -434,8 +465,7 @@ export const StudentShell: React.FC = () => {
     }
   };
 
-  const handleLaunchDemoLiveQuiz = () => {
-    startDemoLiveQuizPreview();
+  const handleOpenLiveQuizRoom = () => {
     setSelectedCourseId(null);
     setIsLiveQuizChatOpen(true);
   };
@@ -474,9 +504,9 @@ export const StudentShell: React.FC = () => {
   const renderSubscriptionLockScreen = (blockedAreaLabel: string) => (
     <section
       aria-label="قفل الاشتراك الشهري"
-      className="max-w-2xl mx-auto rounded-2xl bg-white/[0.045] backdrop-blur-xl border-2 border-rose-400/35 shadow-lg overflow-hidden"
+      className="max-w-2xl mx-auto rounded-2xl bg-[#132a2e] border-2 border-rose-400/35 overflow-hidden"
     >
-      <div className="bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] text-white px-6 py-7 text-center space-y-3">
+      <div className="bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white px-6 py-7 text-center space-y-3">
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-600/20 border border-red-400/40 text-red-400">
           <Lock className="h-7 w-7" />
         </div>
@@ -549,7 +579,7 @@ export const StudentShell: React.FC = () => {
   return (
     <div className="min-h-[100dvh] bg-[#0d1f22] text-white flex flex-col overflow-x-hidden">
       {/* Compact Sticky Top Bar — Zero Horizontal Overflow on Any Screen */}
-      <header className="sticky top-0 z-30 bg-[#132a2e]/90 backdrop-blur-2xl text-white border-b border-[#d4a373]/20 pt-safe px-safe w-full shadow-[0_8px_32px_-16px_rgba(31,92,89,0.4)]">
+      <header className="sticky top-0 z-30 bg-[#132a2e] text-white border-b border-[#d4a373]/20 pt-safe px-safe w-full">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-14 py-1.5 flex items-center justify-between gap-2 sm:gap-4 w-full">
           {/* Zone 1: Flexible Truncated Brand Title */}
           <button
@@ -561,10 +591,10 @@ export const StudentShell: React.FC = () => {
             }}
             className="flex items-center gap-2.5 text-right min-w-0 flex-1 lg:flex-initial cursor-pointer"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={logoImg}
               alt="منصة الأستاذة أنسام الشريفي"
-              className="h-9 w-9 rounded-xl border border-[#d4a373]/50 shadow-[0_0_16px_-4px_rgba(212,163,115,0.75)] object-cover shrink-0"
+              className="h-9 w-9 rounded-xl border border-[#d4a373]/50 object-cover shrink-0"
             />
             <span className="text-[13px] sm:text-base font-black tracking-tight text-white truncate min-w-0">
               منصة الأستاذة أنسام الشريفي
@@ -592,21 +622,21 @@ export const StudentShell: React.FC = () => {
                     }
                   }}
                   className={`py-1 transition-colors whitespace-nowrap shrink-0 border-b-2 inline-flex items-center gap-1.5 ${
-                    active
-                      ? 'text-[#d4a373] border-[#d4a373]/70'
-                      : 'border-transparent hover:text-white'
-                  }`}
+ active
+ ? 'text-[#d4a373] border-[#d4a373]/70'
+ : 'border-transparent hover:text-white'
+ }`}
                 >
                   <span>{item.label}</span>
                   {item.id === 'payment' && hasSubscriptionAlert && (
                     <span
                       className={`h-2 w-2 rounded-full ${
-                        subscription.isLocked
-                          ? 'bg-red-500 animate-pulse'
-                          : subscription.status === 'grace_period'
-                            ? 'bg-orange-400 animate-pulse'
-                            : 'bg-[#1f5c59]'
-                      }`}
+ subscription.isLocked
+ ? 'bg-red-500 '
+ : subscription.status === 'grace_period'
+ ? 'bg-orange-400 '
+ : 'bg-[#1f5c59]'
+ }`}
                     />
                   )}
                 </button>
@@ -622,16 +652,16 @@ export const StudentShell: React.FC = () => {
               onClick={handleOpenPayment}
               aria-label="الدفع الشهري"
               className={`min-h-[38px] inline-flex items-center gap-1 rounded-xl px-2 sm:px-3 py-1.5 text-[11px] sm:text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
-                subscription.isLocked
-                  ? 'bg-red-600 text-white hover:bg-red-500'
-                  : subscription.status === 'grace_period'
-                    ? 'bg-orange-500 text-white hover:bg-orange-400'
-                    : subscription.status === 'expiring_soon'
-                      ? 'bg-[#1f5c59] text-white hover:bg-[#266e6a]'
-                      : activeTab === 'payment'
-                        ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                        : 'bg-white/[0.06] text-[#d4a373] hover:bg-[#1f5c59]/35'
-              }`}
+ subscription.isLocked
+ ? 'bg-red-600 text-white hover:bg-red-500'
+ : subscription.status === 'grace_period'
+ ? 'bg-orange-500 text-white hover:bg-orange-400'
+ : subscription.status === 'expiring_soon'
+ ? 'bg-[#1f5c59] text-white hover:bg-[#266e6a]'
+ : activeTab === 'payment'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-white/[0.06] text-[#d4a373] hover:bg-[#1f5c59]/35'
+ }`}
             >
               <CreditCard className="h-3.5 w-3.5 shrink-0" />
               <span className="hidden sm:inline">الدفع الشهري</span>
@@ -665,21 +695,21 @@ export const StudentShell: React.FC = () => {
               aria-label="القائمة الجانبية: جدول البث، السيرة الذاتية، الشكاوى والاستفسارات"
               aria-expanded={isTopMenuOpen}
               className={`relative min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-2 sm:px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
-                activeTab === 'schedule' ||
-                activeTab === 'cv' ||
-                activeTab === 'complaints' ||
-                activeTab === 'inquiries' ||
-                isTopMenuOpen
-                  ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                  : 'bg-white/[0.06] text-slate-100 hover:bg-[#1f5c59]/35'
-              }`}
+ activeTab === 'schedule' ||
+ activeTab === 'cv' ||
+ activeTab === 'complaints' ||
+ activeTab === 'inquiries' ||
+ isTopMenuOpen
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-white/[0.06] text-slate-100 hover:bg-[#1f5c59]/35'
+ }`}
             >
               <Menu className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">القائمة</span>
               <ChevronDown
                 className={`hidden sm:inline h-3.5 w-3.5 transition-transform ${
-                  isTopMenuOpen ? 'rotate-180' : ''
-                }`}
+ isTopMenuOpen ? 'rotate-180' : ''
+ }`}
               />
               {supportUnreadCount > 0 && (
                 <span className="absolute -top-1 -left-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-500 text-[10px] font-extrabold text-white flex items-center justify-center font-mono tabular-nums ring-2 ring-[#d4a373]">
@@ -705,13 +735,13 @@ export const StudentShell: React.FC = () => {
             {isTopMenuOpen && (
               <>
                 <div
-                  className="fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-[2px]"
+                  className="fixed inset-0 z-40 bg-slate-950/50 ]"
                   onClick={() => setIsTopMenuOpen(false)}
                   aria-hidden="true"
                 />
                 <aside
                   aria-label="القائمة الجانبية"
-                  className="fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] max-w-[calc(100vw-24px)] h-[100dvh] bg-[#132a2e]/95 backdrop-blur-2xl text-white shadow-2xl border-r border-[#d4a373]/20 flex flex-col overflow-hidden"
+                  className="fixed inset-y-0 left-0 z-50 w-[min(88vw,360px)] max-w-[calc(100vw-24px)] h-[100dvh] bg-[#132a2e] text-white border-r border-[#d4a373]/20 flex flex-col overflow-hidden"
                 >
                   <div className="px-4 py-3.5 pt-safe bg-[#132a2e] text-white flex items-center justify-between gap-2 shrink-0">
                     <div className="flex items-center gap-2.5 min-w-0">
@@ -745,17 +775,17 @@ export const StudentShell: React.FC = () => {
                       type="button"
                       onClick={handleOpenSchedule}
                       className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
-                        activeTab === 'schedule'
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
-                      }`}
+ activeTab === 'schedule'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+ }`}
                     >
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
-                          activeTab === 'schedule'
-                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                            : 'bg-amber-500/15 text-[#d4a373]'
-                        }`}
+ activeTab === 'schedule'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-amber-500/15 text-[#d4a373]'
+ }`}
                       >
                         <CalendarClock className="h-4 w-4" />
                       </span>
@@ -772,8 +802,8 @@ export const StudentShell: React.FC = () => {
                         </span>
                         <span
                           className={`block text-xs mt-1 leading-relaxed whitespace-normal break-words ${
-                            activeTab === 'schedule' ? 'text-slate-300' : 'text-slate-300'
-                          }`}
+ activeTab === 'schedule' ? 'text-slate-300' : 'text-slate-300'
+ }`}
                         >
                           مواعيد وأوقات البث المباشر الخاصة بمرحلتك الدراسية فقط
                         </span>
@@ -784,17 +814,17 @@ export const StudentShell: React.FC = () => {
                       type="button"
                       onClick={handleOpenTeacherCV}
                       className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
-                        activeTab === 'cv'
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
-                      }`}
+ activeTab === 'cv'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+ }`}
                     >
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
-                          activeTab === 'cv'
-                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                            : 'bg-amber-500/15 text-[#d4a373]'
-                        }`}
+ activeTab === 'cv'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-amber-500/15 text-[#d4a373]'
+ }`}
                       >
                         <FileBadge className="h-4 w-4" />
                       </span>
@@ -804,8 +834,8 @@ export const StudentShell: React.FC = () => {
                         </span>
                         <span
                           className={`block text-xs mt-1 leading-relaxed whitespace-normal break-words ${
-                            activeTab === 'cv' ? 'text-slate-300' : 'text-slate-300'
-                          }`}
+ activeTab === 'cv' ? 'text-slate-300' : 'text-slate-300'
+ }`}
                         >
                           عن الأستاذة أنسام الشريفي، المؤهلات العلمية، الإنجازات والعنوان
                         </span>
@@ -816,17 +846,17 @@ export const StudentShell: React.FC = () => {
                       type="button"
                       onClick={handleOpenComplaints}
                       className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
-                        activeTab === 'complaints'
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
-                      }`}
+ activeTab === 'complaints'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+ }`}
                     >
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
-                          activeTab === 'complaints'
-                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                            : 'bg-amber-500/15 text-[#d4a373]'
-                        }`}
+ activeTab === 'complaints'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-amber-500/15 text-[#d4a373]'
+ }`}
                       >
                         <MessageSquareWarning className="h-4 w-4" />
                       </span>
@@ -843,8 +873,8 @@ export const StudentShell: React.FC = () => {
                         </span>
                         <span
                           className={`block text-xs mt-1 leading-relaxed whitespace-normal break-words ${
-                            activeTab === 'complaints' ? 'text-slate-300' : 'text-slate-300'
-                          }`}
+ activeTab === 'complaints' ? 'text-slate-300' : 'text-slate-300'
+ }`}
                         >
                           تقديم شكوى تقنية أو دراسية ومتابعة الحل مباشرة مع الإدارة
                         </span>
@@ -855,17 +885,17 @@ export const StudentShell: React.FC = () => {
                       type="button"
                       onClick={handleOpenInquiries}
                       className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
-                        activeTab === 'inquiries'
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
-                      }`}
+ activeTab === 'inquiries'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+ }`}
                     >
                       <span
                         className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
-                          activeTab === 'inquiries'
-                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                            : 'bg-amber-500/15 text-[#d4a373]'
-                        }`}
+ activeTab === 'inquiries'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-amber-500/15 text-[#d4a373]'
+ }`}
                       >
                         <MessageCircleQuestion className="h-4 w-4" />
                       </span>
@@ -882,8 +912,8 @@ export const StudentShell: React.FC = () => {
                         </span>
                         <span
                           className={`block text-xs mt-1 leading-relaxed whitespace-normal break-words ${
-                            activeTab === 'inquiries' ? 'text-slate-300' : 'text-slate-300'
-                          }`}
+ activeTab === 'inquiries' ? 'text-slate-300' : 'text-slate-300'
+ }`}
                         >
                           أرسل استفسارك الدراسي أو العام واستلم رد الأستاذة مباشرة
                         </span>
@@ -943,7 +973,7 @@ export const StudentShell: React.FC = () => {
                   onClick={() => setIsNotificationsOpen(false)}
                   aria-hidden="true"
                 />
-                <div className="fixed top-[calc(3.75rem+env(safe-area-inset-top))] left-3 right-3 sm:right-auto sm:left-6 sm:w-[380px] max-w-[calc(100vw-24px)] z-50 rounded-2xl bg-[#132a2e]/95 backdrop-blur-2xl text-white border border-[#d4a373]/20 shadow-2xl overflow-hidden">
+                <div className="fixed top-[calc(3.75rem+env(safe-area-inset-top))] left-3 right-3 sm:right-auto sm:left-6 sm:w-[380px] max-w-[calc(100vw-24px)] z-50 rounded-2xl bg-[#132a2e] text-white border border-[#d4a373]/20 overflow-hidden">
                   <div className="px-4 py-3.5 bg-[#132a2e] text-white flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <BackButton
@@ -1055,22 +1085,22 @@ export const StudentShell: React.FC = () => {
                         type="button"
                         onClick={handleOpenPayment}
                         className={`w-full p-3.5 text-right transition-colors block ${
-                          subscription.isLocked
-                            ? 'bg-rose-500/15 hover:bg-rose-500/25'
-                            : subscription.status === 'grace_period'
-                              ? 'bg-amber-500/15 hover:bg-amber-500/25'
-                              : 'bg-[#1f5c59]/25 hover:bg-[#1f5c59]/35'
-                        }`}
+ subscription.isLocked
+ ? 'bg-rose-500/15 hover:bg-rose-500/25'
+ : subscription.status === 'grace_period'
+ ? 'bg-amber-500/15 hover:bg-amber-500/25'
+ : 'bg-[#1f5c59]/25 hover:bg-[#1f5c59]/35'
+ }`}
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span
                             className={`font-extrabold ${
-                              subscription.isLocked
-                                ? 'text-rose-300'
-                                : subscription.status === 'grace_period'
-                                  ? 'text-amber-200'
-                                  : 'text-amber-200'
-                            }`}
+ subscription.isLocked
+ ? 'text-rose-300'
+ : subscription.status === 'grace_period'
+ ? 'text-amber-200'
+ : 'text-amber-200'
+ }`}
                           >
                             {subscription.isLocked
                               ? 'قفل تلقائي للاشتراك الشهري'
@@ -1102,8 +1132,8 @@ export const StudentShell: React.FC = () => {
                         type="button"
                         onClick={handleOpenMyResults}
                         className={`w-full p-3.5 text-right transition-colors hover:bg-white/[0.08] block ${
-                          !res.isRead ? 'bg-emerald-500/12' : 'bg-white/[0.045] backdrop-blur-xl'
-                        }`}
+ !res.isRead ? 'bg-emerald-500/12' : 'bg-[#132a2e]'
+ }`}
                       >
                         <div className="flex items-center justify-between gap-2 text-[11px]">
                           <span className="font-extrabold text-emerald-300">
@@ -1148,16 +1178,16 @@ export const StudentShell: React.FC = () => {
                             type="button"
                             onClick={handleOpenAssignments}
                             className={`w-full p-3.5 text-right transition-colors hover:bg-white/[0.08] block ${
-                              isUnread ? 'bg-amber-500/12' : 'bg-white/[0.045] backdrop-blur-xl'
-                            }`}
+ isUnread ? 'bg-amber-500/12' : 'bg-[#132a2e]'
+ }`}
                           >
                             <div className="flex items-center justify-between gap-2 text-[11px]">
                               <span
                                 className={`font-extrabold ${
-                                  asg.priority === 'urgent'
-                                    ? 'text-rose-300'
-                                    : 'text-[#d4a373]'
-                                }`}
+ asg.priority === 'urgent'
+ ? 'text-rose-300'
+ : 'text-[#d4a373]'
+ }`}
                               >
                                 {asg.priority === 'urgent' ? 'مهم وعاجل' : 'تحضير يومي'} ·{' '}
                                 {dateLabel}
@@ -1182,7 +1212,7 @@ export const StudentShell: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleOpenAssignments}
-                      className="w-full min-h-[40px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] text-xs font-extrabold text-white hover:brightness-110 transition-colors"
+                      className="w-full min-h-[40px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-xs font-extrabold text-white hover:brightness-110 transition-colors"
                     >
                       عرض جدول التحاضير والواجبات الكامل
                     </button>
@@ -1220,42 +1250,62 @@ export const StudentShell: React.FC = () => {
           subscription.isLocked ? (
             renderSubscriptionLockScreen('غرفة محادثة الكوزات المباشرة')
           ) : (
-            <StudentLiveQuizChat onLeave={handleGoBack} />
+            <Suspense fallback={<StudentSectionFallback />}>
+              <StudentLiveQuizChat onLeave={handleGoBack} />
+            </Suspense>
           )
         ) : selectedCourse ? (
           subscription.isLocked ? (
             renderSubscriptionLockScreen(`دورة ${selectedCourse.title}`)
           ) : (
-            <CourseDetailView
-              course={selectedCourse}
-              isEnrolled={currentUser.enrolledCourseIds.includes(selectedCourse.id)}
-              initialTab={initialCourseTab}
-              onBack={handleGoBack}
-              onOpenActivation={() => setIsActivationOpen(true)}
-            />
+            <Suspense fallback={<StudentSectionFallback />}>
+              <CourseDetailView
+                course={selectedCourse}
+                isEnrolled={currentUser.enrolledCourseIds.includes(selectedCourse.id)}
+                initialTab={initialCourseTab}
+                onBack={handleGoBack}
+                onOpenActivation={() => setIsActivationOpen(true)}
+              />
+            </Suspense>
           )
         ) : activeTab === 'schedule' ? (
-          <StudentScheduleView
-            onBack={handleGoBack}
-            onJoinLive={() => navigateToTab('live')}
-          />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentScheduleView
+              onBack={handleGoBack}
+              onJoinLive={() => navigateToTab('live')}
+            />
+          </Suspense>
         ) : activeTab === 'cv' ? (
-          <StudentTeacherCVView onBack={handleGoBack} onOpenInquiries={handleOpenInquiries} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentTeacherCVView onBack={handleGoBack} onOpenInquiries={handleOpenInquiries} />
+          </Suspense>
         ) : activeTab === 'complaints' ? (
-          <StudentComplaintsView onBack={handleGoBack} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentComplaintsView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'inquiries' ? (
-          <StudentInquiriesView onBack={handleGoBack} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentInquiriesView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'store' ? (
-          <StudentStoreView onBack={handleGoBack} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentStoreView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'payment' ? (
-          <StudentPaymentView onBack={handleGoBack} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentPaymentView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'assignments' ? (
-          <StudentAssignmentsView onBack={handleGoBack} />
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentAssignmentsView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'live' ? (
           subscription.isLocked ? (
             renderSubscriptionLockScreen('البث المباشر التفاعلي')
           ) : (
-            <LiveClassroom onLeave={handleGoBack} onOpenSchedule={handleOpenSchedule} />
+            <Suspense fallback={<StudentSectionFallback />}>
+              <LiveClassroom onLeave={handleGoBack} onOpenSchedule={handleOpenSchedule} />
+            </Suspense>
           )
         ) : activeTab === 'profile' ? (
           /* Student Profile Screen */
@@ -1281,7 +1331,7 @@ export const StudentShell: React.FC = () => {
               </button>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 divide-y divide-[#d4a373]/15">
+            <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 divide-y divide-[#d4a373]/15">
               <div className="p-5 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <Smartphone className="h-5 w-5 text-slate-400" />
@@ -1315,14 +1365,14 @@ export const StudentShell: React.FC = () => {
                     <p className="text-xs text-slate-400">حالة الاشتراك الشهري</p>
                     <p
                       className={`text-sm font-extrabold mt-0.5 ${
-                        subscription.isLocked
-                          ? 'text-rose-300'
-                          : subscription.status === 'grace_period'
-                            ? 'text-[#d4a373]'
-                            : subscription.status === 'expiring_soon'
-                              ? 'text-[#d4a373]'
-                              : 'text-emerald-300'
-                      }`}
+ subscription.isLocked
+ ? 'text-rose-300'
+ : subscription.status === 'grace_period'
+ ? 'text-[#d4a373]'
+ : subscription.status === 'expiring_soon'
+ ? 'text-[#d4a373]'
+ : 'text-emerald-300'
+ }`}
                     >
                       {subscription.label} · الاستحقاق{' '}
                       <span className="font-mono" dir="ltr">
@@ -1409,7 +1459,7 @@ export const StudentShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActivationOpen(true)}
-                  className="min-h-[42px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
+                  className="min-h-[42px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
                 >
                   تفعيل كود جديد
                 </button>
@@ -1418,7 +1468,7 @@ export const StudentShell: React.FC = () => {
 
             {/* Automatic Attendance & Academic Performance Summary */}
             {myPerformance && (
-              <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-4">
+              <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-extrabold text-white">
@@ -1458,7 +1508,7 @@ export const StudentShell: React.FC = () => {
             )}
 
             {/* Personal Live Quiz Chat Results History ("نتائجي") */}
-            <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+            <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
               <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Award className="h-4 w-4 text-[#d4a373]" />
@@ -1466,13 +1516,15 @@ export const StudentShell: React.FC = () => {
                     نتائجي وإحصائيات محادثات الكوزات المباشرة ({myLiveQuizResults.length})
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLaunchDemoLiveQuiz}
-                  className="text-xs font-bold text-[#d4a373] hover:underline whitespace-nowrap"
-                >
-                  معاينة كوز مباشر
-                </button>
+                {liveQuizRoom.status === 'active' && (
+                  <button
+                    type="button"
+                    onClick={handleOpenLiveQuizRoom}
+                    className="text-xs font-bold text-[#d4a373] hover:underline whitespace-nowrap"
+                  >
+                    دخول الكوز المباشر الآن
+                  </button>
+                )}
               </div>
 
               {myLiveQuizResults.length === 0 ? (
@@ -1510,12 +1562,12 @@ export const StudentShell: React.FC = () => {
                       </div>
                       <span
                         className={`font-mono text-xl font-extrabold tabular-nums shrink-0 ${
-                          res.percentage >= 80
-                            ? 'text-emerald-300'
-                            : res.percentage >= 50
-                              ? 'text-[#d4a373]'
-                              : 'text-rose-300'
-                        }`}
+ res.percentage >= 80
+ ? 'text-emerald-300'
+ : res.percentage >= 50
+ ? 'text-[#d4a373]'
+ : 'text-rose-300'
+ }`}
                       >
                         {res.percentage}%
                       </span>
@@ -1588,7 +1640,7 @@ export const StudentShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenPayment}
-                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
                 >
                   <CreditCard className="h-4 w-4" />
                   <span>الانتقال للدفع الشهري</span>
@@ -1684,12 +1736,12 @@ export const StudentShell: React.FC = () => {
             {activeTab === 'home' && canJoinLiveQuizRoom && (
               <section
                 aria-label="دعوة للانضمام إلى محادثة الكوزات المباشرة"
-                className="rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/70 p-5 sm:p-6 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+                className="rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/70 p-5 sm:p-6 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                     <span className="inline-flex items-center gap-1.5 text-red-400">
-                      <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
                       <span>غرفة محادثة كوز مباشر مفتوحة الآن!</span>
                     </span>
                     <span className="text-slate-400">·</span>
@@ -1722,13 +1774,13 @@ export const StudentShell: React.FC = () => {
             {activeTab === 'home' && liveSession.isLive && (
               <section
                 aria-label="إعلان البث المباشر"
-                className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/50 p-5 sm:p-7 text-white shadow-lg shadow-slate-900/15"
+                className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/50 p-5 sm:p-7 text-white shadow-slate-900/15"
               >
                 <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
                   <div className="space-y-2 max-w-2xl">
                     <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
                       <span className="inline-flex items-center gap-1.5 text-red-400">
-                        <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse" />
+                        <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
                         <span>بث مباشر جاري الآن</span>
                       </span>
                       <span className="text-slate-400">·</span>
@@ -1812,7 +1864,7 @@ export const StudentShell: React.FC = () => {
                         urgentTodayAssignments[0].title
                       )
                     }
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
                   >
                     <CheckCircle2 className="h-4 w-4 text-[#d4a373]" />
                     <span>تم إكمال التحضير</span>
@@ -1820,7 +1872,7 @@ export const StudentShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleOpenAssignments}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-white/[0.045] backdrop-blur-xl px-4 text-xs font-extrabold text-white hover:bg-amber-100/60 whitespace-nowrap"
+                    className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400 bg-[#132a2e] px-4 text-xs font-extrabold text-white hover:bg-amber-100/60 whitespace-nowrap"
                   >
                     <ClipboardList className="h-4 w-4 text-[#d4a373]" />
                     <span>جدول التحاضير ({stageAssignments.length})</span>
@@ -1852,7 +1904,7 @@ export const StudentShell: React.FC = () => {
                   href={whatsappSupportUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/25 hover:border-emerald-300/60 shadow-[0_0_20px_-6px_rgba(16,185,129,0.45)] transition-all whitespace-nowrap"
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs sm:text-sm font-extrabold text-emerald-100 hover:bg-emerald-500/25 hover:border-emerald-300/60 transition-all whitespace-nowrap"
                 >
                   <MessageCircle className="h-4 w-4 text-emerald-400 shrink-0" />
                   <span>تواصل مع الدعم (واتساب)</span>
@@ -1868,7 +1920,7 @@ export const StudentShell: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsActivationOpen(true)}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 transition-colors whitespace-nowrap"
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 transition-colors whitespace-nowrap"
                 >
                   <KeyRound className="h-4 w-4 text-[#d4a373]" />
                   <span>تفعيل كود دورة</span>
@@ -1878,7 +1930,7 @@ export const StudentShell: React.FC = () => {
 
             {/* Ready-to-Take Timed Quiz & Live Quiz Chat Spotlight */}
             {activeTab === 'home' && (
-              <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-[#d4a373] shrink-0">
                     <Trophy className="h-5 w-5" />
@@ -1921,19 +1973,21 @@ export const StudentShell: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleLaunchDemoLiveQuiz}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs sm:text-sm font-extrabold text-white hover:brightness-105 transition-all whitespace-nowrap"
-                  >
-                    <Sparkles className="h-4 w-4" />
-                    <span>معاينة محادثة كوز مباشر</span>
-                  </button>
+                  {liveQuizRoom.status === 'active' && (
+                    <button
+                      type="button"
+                      onClick={handleOpenLiveQuizRoom}
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs sm:text-sm font-extrabold text-white hover:brightness-105 transition-all whitespace-nowrap"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      <span>دخول محادثة الكوز المباشر</span>
+                    </button>
+                  )}
                   {featuredQuizItem && (
                     <button
                       type="button"
                       onClick={() => handleOpenCourse(featuredQuizItem.course.id, 'quizzes')}
-                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs sm:text-sm font-bold text-white hover:brightness-110 transition-colors whitespace-nowrap"
+                      className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs sm:text-sm font-bold text-white hover:brightness-110 transition-colors whitespace-nowrap"
                     >
                       <ClipboardCheck className="h-4 w-4 text-[#d4a373]" />
                       <span>دخول الكوز</span>
@@ -1963,10 +2017,10 @@ export const StudentShell: React.FC = () => {
                       type="button"
                       onClick={() => setBranchFilter('all')}
                       className={`min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap ${
-                        branchFilter === 'all'
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-                      }`}
+ branchFilter === 'all'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                     >
                       الكل
                     </button>
@@ -1976,10 +2030,10 @@ export const StudentShell: React.FC = () => {
                         type="button"
                         onClick={() => setBranchFilter(br)}
                         className={`min-h-[38px] rounded-xl px-3 text-xs font-bold transition-colors whitespace-nowrap ${
-                          branchFilter === br
-                            ? 'bg-[#132a2e] text-white'
-                            : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-                        }`}
+ branchFilter === br
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                       >
                         {br}
                       </button>
@@ -1989,7 +2043,7 @@ export const StudentShell: React.FC = () => {
               </div>
 
               {(activeTab === 'courses' ? enrolledCourses : trackCourses).length === 0 ? (
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center">
                   <p className="text-sm font-bold text-slate-100">
                     لم تقم بتفعيل أي دورة بعد في هذا المسار.
                   </p>
@@ -1999,7 +2053,7 @@ export const StudentShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsActivationOpen(true)}
-                    className="mt-4 min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-xs font-bold text-white"
+                    className="mt-4 min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs font-bold text-white"
                   >
                     <KeyRound className="h-4 w-4 text-[#d4a373]" />
                     <span>تفعيل كود دورة أو محاضرة</span>
@@ -2025,7 +2079,7 @@ export const StudentShell: React.FC = () => {
                     return (
                       <article
                         key={course.id}
-                        className="group rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden flex flex-col transition-all hover:border-[#d4a373]/55 hover:shadow-[0_14px_38px_-14px_rgba(31,92,89,0.45)]"
+                        className="group rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden flex flex-col transition-all hover:border-[#d4a373]/55"
                       >
                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#132a2e]">
                           <SafeImage
@@ -2040,10 +2094,10 @@ export const StudentShell: React.FC = () => {
                           <div className="absolute top-3 left-3">
                             <span
                               className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-extrabold shadow-sm ${
-                                isFreeCourse
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-[#132a2e]/95 text-[#d4a373] border border-[#d4a373]/40'
-                              }`}
+ isFreeCourse
+ ? 'bg-emerald-600 text-white'
+ : 'bg-[#132a2e]/95 text-[#d4a373] border border-[#d4a373]/40'
+ }`}
                             >
                               {isFreeCourse ? 'مجانية' : formatIqd(coursePrice)}
                             </span>
@@ -2064,14 +2118,14 @@ export const StudentShell: React.FC = () => {
                             <div className="flex items-center justify-between gap-2 text-xs">
                               <span
                                 className={`inline-flex items-center gap-1 font-bold ${
-                                  subscription.isLocked && isFullAccess
-                                    ? 'text-rose-300'
-                                    : isFullAccess
-                                      ? 'text-emerald-300'
-                                      : individualUnlockedCount > 0
-                                        ? 'text-sky-300'
-                                        : 'text-[#d4a373]'
-                                }`}
+ subscription.isLocked && isFullAccess
+ ? 'text-rose-300'
+ : isFullAccess
+ ? 'text-emerald-300'
+ : individualUnlockedCount > 0
+ ? 'text-sky-300'
+ : 'text-[#d4a373]'
+ }`}
                               >
                                 {subscription.isLocked && isFullAccess ? (
                                   <>
@@ -2127,10 +2181,10 @@ export const StudentShell: React.FC = () => {
                                 type="button"
                                 onClick={() => handleOpenCourse(course.id)}
                                 className={`w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors ${
-                                  subscription.isLocked
-                                    ? 'bg-rose-500/15 text-rose-200 border border-rose-400/40 hover:bg-rose-500/25'
-                                    : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] text-white hover:brightness-110'
-                                }`}
+ subscription.isLocked
+ ? 'bg-rose-500/15 text-rose-200 border border-rose-400/40 hover:bg-rose-500/25'
+ : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white hover:brightness-110'
+ }`}
                               >
                                 <span>
                                   {subscription.isLocked
@@ -2148,7 +2202,7 @@ export const StudentShell: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleOpenCourse(course.id)}
-                                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-white hover:border-[#d4a373]/60 transition-colors"
+                                  className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs font-bold text-white hover:border-[#d4a373]/60 transition-colors"
                                 >
                                   <span>عرض المحاضرات</span>
                                 </button>
@@ -2177,7 +2231,7 @@ export const StudentShell: React.FC = () => {
       {/* Mobile & Tablet Fixed Bottom Navigation Bar (iPhone Safari + Android APK Safe Area) */}
       <nav
         aria-label="التنقل السفلي"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#132a2e]/95 backdrop-blur-md border-t border-[#d4a373]/20 pb-safe px-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#132a2e] border-t border-[#d4a373]/20 pb-safe px-safe"
       >
         <div className="grid grid-cols-6 h-16 items-center">
           {mobileNavItems.map((item) => {
@@ -2196,8 +2250,8 @@ export const StudentShell: React.FC = () => {
                   }
                 }}
                 className={`relative min-h-[48px] flex flex-col items-center justify-center gap-1 transition-colors px-0.5 ${
-                  isActive ? 'text-white' : 'text-slate-400'
-                }`}
+ isActive ? 'text-white' : 'text-slate-400'
+ }`}
               >
                 <div className="relative">
                   <Icon
@@ -2227,11 +2281,17 @@ export const StudentShell: React.FC = () => {
       </nav>
 
       {/* Activation Code Bottom Sheet / Modal */}
-      <ActivationCodeModal
-        isOpen={isActivationOpen}
-        onClose={() => setIsActivationOpen(false)}
-        onActivated={handleActivated}
-      />
+      {isActivationOpen && (
+        <Suspense fallback={null}>
+          <ActivationCodeModal
+            isOpen={isActivationOpen}
+            onClose={() => setIsActivationOpen(false)}
+            onActivated={handleActivated}
+          />
+        </Suspense>
+      )}
     </div>
   );
-};
+});
+
+StudentShell.displayName = 'StudentShell';

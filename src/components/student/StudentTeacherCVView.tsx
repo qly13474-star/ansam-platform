@@ -40,10 +40,10 @@ export const StudentTeacherCVView: React.FC<{
         <PlatformSubPageBar onBack={onBack} sectionLabel="السيرة الذاتية للأستاذة (CV)" />
       )}
       {/* Royal Navy & Gold Editorial Header Card */}
-      <section className="rounded-3xl bg-[#132a2e] text-white overflow-hidden border border-[#d4a373]/20 shadow-lg">
+      <section className="rounded-3xl bg-[#132a2e] text-white overflow-hidden border border-[#d4a373]/20">
         <div className="p-6 sm:p-8 lg:p-10 relative">
           <div className="flex flex-col sm:flex-row sm:items-center gap-6">
-            <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shrink-0 shadow-lg">
+            <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shrink-0">
               <GraduationCap className="h-10 w-10 sm:h-12 sm:w-12" />
             </div>
 
@@ -98,7 +98,7 @@ export const StudentTeacherCVView: React.FC<{
 
       {/* Bio & Teaching Philosophy */}
       {cv.bio && (
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-7 space-y-3">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-7 space-y-3">
           <div className="flex items-center gap-2.5">
             <Sparkles className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-base sm:text-lg font-extrabold text-white">
@@ -113,7 +113,7 @@ export const StudentTeacherCVView: React.FC<{
 
       {/* Academic Credentials & Specialization */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <Award className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-base font-extrabold text-white">
@@ -134,7 +134,7 @@ export const StudentTeacherCVView: React.FC<{
           )}
         </section>
 
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <BookOpen className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-base font-extrabold text-white">
@@ -167,7 +167,7 @@ export const StudentTeacherCVView: React.FC<{
 
       {/* Achievements & Top Student Results */}
       {cv.achievements.length > 0 && (
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-7 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-7 space-y-4">
           <div className="flex items-center gap-2.5">
             <Trophy className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-base sm:text-lg font-extrabold text-white">
@@ -181,7 +181,7 @@ export const StudentTeacherCVView: React.FC<{
                 key={`${achievement}-${idx}`}
                 className="rounded-xl bg-white/[0.04] border border-[#d4a373]/20 p-4 flex items-start gap-3"
               >
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] text-xs font-extrabold text-white font-mono shrink-0">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-xs font-extrabold text-white font-mono shrink-0">
                   {idx + 1}
                 </span>
                 <p className="text-sm text-slate-200 font-reading leading-relaxed">
@@ -194,7 +194,7 @@ export const StudentTeacherCVView: React.FC<{
       )}
 
       {/* Residence, Institute Address & Official Contact Channels */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-7 space-y-5">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-7 space-y-5">
         <div className="flex items-center gap-2.5">
           <MapPin className="h-5 w-5 text-[#d4a373]" />
           <h2 className="text-base sm:text-lg font-extrabold text-white">
@@ -222,7 +222,7 @@ export const StudentTeacherCVView: React.FC<{
           {cv.phone && (
             <a
               href={`tel:${cv.phone}`}
-              className="min-h-[48px] rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-4 py-3 flex items-center justify-between gap-3 hover:border-[#d4a373]/60 transition-colors"
+              className="min-h-[48px] rounded-xl border border-[#d4a373]/20 bg-[#132a2e] px-4 py-3 flex items-center justify-between gap-3 hover:border-[#d4a373]/60 transition-colors"
             >
               <span className="flex items-center gap-2.5 text-xs font-bold text-slate-200">
                 <Phone className="h-4 w-4 text-[#d4a373]" />
@@ -254,7 +254,7 @@ export const StudentTeacherCVView: React.FC<{
               href={cv.telegram}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[48px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 py-3 flex items-center justify-between gap-3 text-white hover:brightness-110 transition-colors"
+              className="min-h-[48px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 py-3 flex items-center justify-between gap-3 text-white hover:brightness-110 transition-colors"
             >
               <span className="flex items-center gap-2.5 text-xs font-extrabold">
                 <Send className="h-4 w-4 text-[#d4a373]" />

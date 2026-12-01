@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ActivationCode,
   AdminPermissionKey,
@@ -12,6 +12,8 @@ import {
   ComplaintStatus,
   Course,
   DailyAssignment,
+  LiveChatMessage,
+  LiveParticipant,
   LiveQuizQuestionCard,
   LiveQuizRoomSession,
   LiveShareMode,
@@ -52,19 +54,13 @@ import {
 import { computeNextMonthDueDate } from '../utils/subscription';
 import { getDeliveryFeeForGovernorate } from '../utils/store';
 import {
+  buildInitialLiveSession,
   formatCurrentTimeHHMM,
-  loadLiveSession,
-  saveLiveSession,
 } from '../services/livekit';
 import {
-  buildSimulatedParticipants,
   computeLiveQuizLeaderboard,
   createIdleLiveQuizRoom,
-  DEMO_LIVE_QUIZ_QUESTIONS,
-  getAudienceForStudent,
   isLiveQuizRoomForStudent,
-  loadLiveQuizRoom,
-  saveLiveQuizRoom,
 } from '../services/liveQuizChat';
 import { getCurrentDeviceId, simulateNewDeviceId, validateIraqiPhone } from '../services/deviceLock';
 import {
@@ -82,6 +78,7 @@ import {
 } from '../utils/adminPermissions';
 import {
   clearDeviceLockInFirestore,
+  clearLiveParticipantsInFirestore,
   deleteActivationCodeFromFirestore,
   deleteAssignmentFromFirestore,
   deleteComplaintFromFirestore,
@@ -96,6 +93,8 @@ import {
   firebaseAuth,
   isFirebaseLiveConfigured,
   registerStudentInFirebase,
+  removeLiveParticipantFromFirestore,
+  sendLiveChatMessageToFirestore,
   signInSuperAdminViaServer,
   signInWithPhonePassword,
   signOutFromFirebase,
@@ -115,7 +114,9 @@ import {
   syncTrackToFirestore,
   syncUserProfileToFirestore,
   syncWeeklySlotToFirestore,
+  updateLiveParticipantInFirestore,
   updateStoreOrderStatusInFirestore,
+  upsertLiveParticipantInFirestore,
   verifySuperAdminPinOnServer,
 } from '../lib/firebase';
 
@@ -176,7 +177,9 @@ interface PlatformContextValue {
     title: string;
   }) => void;
 
-  // Live Classroom Actions (Shared between Student & Teacher Studio)
+  // Live Classroom Actions (Real-Time Cloud Firestore Sync between Teacher & Students)
+  joinLiveBroadcast: () => void;
+  leaveLiveBroadcast: () => void;
   toggleMyRaiseHand: () => void;
   sendLiveChatMessage: (text: string) => void;
   startLiveBroadcast: (payload: {
@@ -192,7 +195,6 @@ interface PlatformContextValue {
   setLiveSlideIndex: (index: number) => void;
   toggleParticipantMic: (participantId: string) => void;
   muteAllParticipants: () => void;
-  simulateIncomingRaiseHand: () => void;
 
   // Admin Management & Sub-Admins (Moderators) Actions
   isSuperAdmin: boolean;
@@ -369,9 +371,7 @@ interface PlatformContextValue {
     courseId?: string;
     durationMinutes: number;
     defaultQuestionSeconds: number;
-    isDemoPreview?: boolean;
   }) => void;
-  startDemoLiveQuizPreview: () => void;
   sendLiveQuizQuestion: (input: {
     question: string;
     options: string[];
@@ -478,9 +478,12 @@ const PlatformContext = createContext<PlatformContextValue | null>(null);
 
 export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<PlatformDatabase>(() => loadDatabase());
-  const [liveSession, setLiveSession] = useState<LiveSession>(() => loadLiveSession());
-  const [liveQuizRoom, setLiveQuizRoom] = useState<LiveQuizRoomSession>(() => loadLiveQuizRoom());
-  const simTimeoutsRef = useRef<number[]>([]);
+  const [liveSession, setLiveSession] = useState<LiveSession>(() => buildInitialLiveSession());
+  const [liveChatMessages, setLiveChatMessages] = useState<LiveChatMessage[]>([]);
+  const [liveParticipants, setLiveParticipants] = useState<LiveParticipant[]>([]);
+  const [liveQuizRoom, setLiveQuizRoom] = useState<LiveQuizRoomSession>(() =>
+    createIdleLiveQuizRoom()
+  );
   const [currentDeviceId, setCurrentDeviceId] = useState<string>(() => getCurrentDeviceId());
   const [activeAppMode, setActiveAppMode] = useState<ActiveAppMode>(() =>
     resolveActiveAppModeFromLocation()
@@ -643,32 +646,21 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         onLiveSession: (session) => {
           setLiveSession(session);
         },
+        onLiveChatMessages: (messages) => {
+          setLiveChatMessages(messages);
+        },
+        onLiveParticipants: (participants) => {
+          setLiveParticipants(participants);
+        },
       },
     });
 
     return () => unsubscribe();
   }, [isFirebaseLive, firebaseAuthUid, currentUserId, activeAppMode, activeUserRecord]);
 
-  const clearSimulatedAnswerTimers = useCallback(() => {
-    simTimeoutsRef.current.forEach((id) => window.clearTimeout(id));
-    simTimeoutsRef.current = [];
-  }, []);
-
-  useEffect(() => {
-    return () => clearSimulatedAnswerTimers();
-  }, [clearSimulatedAnswerTimers]);
-
   useEffect(() => {
     saveDatabase(db);
   }, [db]);
-
-  useEffect(() => {
-    saveLiveSession(liveSession);
-  }, [liveSession]);
-
-  useEffect(() => {
-    saveLiveQuizRoom(liveQuizRoom);
-  }, [liveQuizRoom]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -714,40 +706,14 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
   }, []);
 
-  // Keep current student synced inside LiveSession participants list when live
-  useEffect(() => {
-    if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) return;
-    setLiveSession((prev) => {
-      const exists = prev.participants.some((p) => p.id === currentUser.id);
-      if (exists) return prev;
-      const nextParticipants = [
-        {
-          id: currentUser.id,
-          name: currentUser.fullName,
-          phone: currentUser.phone,
-          handRaised: false,
-          micAllowed: false,
-          joinedAt: formatCurrentTimeHHMM(),
-          isCurrentUser: true,
-        },
-        ...prev.participants,
-      ];
-      return {
-        ...prev,
-        participants: nextParticipants,
-        connectedCount: Math.min(prev.maxCapacity || 200, nextParticipants.length),
-      };
-    });
-  }, [currentUser, liveSession.isLive]);
-
-  // Keep current student registered inside Live Quiz Chat Room when active
+  // Keep current student registered inside Live Quiz Chat Room in Firestore when active
   useEffect(() => {
     if (!currentUser || currentUser.role !== 'student' || liveQuizRoom.status !== 'active') return;
     if (!isLiveQuizRoomForStudent(liveQuizRoom, currentUser)) return;
     setLiveQuizRoom((prev) => {
       if (prev.status !== 'active') return prev;
       if (prev.participants.some((p) => p.id === currentUser.id)) return prev;
-      return {
+      const nextRoom: LiveQuizRoomSession = {
         ...prev,
         participants: [
           {
@@ -760,6 +726,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...prev.participants,
         ],
       };
+      if (isFirebaseLiveConfigured()) {
+        void syncLiveQuizRoomToFirestore(nextRoom);
+      }
+      return nextRoom;
     });
   }, [currentUser, liveQuizRoom.status, liveQuizRoom.id]);
 
@@ -1316,65 +1286,101 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  // Live Classroom handlers
-  const persistLiveSessionIfAdmin = (next: LiveSession) => {
-    if (isFirebaseLiveConfigured() && (currentUser?.role === 'admin' || currentUser?.isSuperAdmin)) {
-      void syncLiveSessionToFirestore(next);
-    }
-  };
-
-  const toggleMyRaiseHand = () => {
-    if (!currentUser) return;
-    setLiveSession((prev) => {
-      const found = prev.participants.find((p) => p.id === currentUser.id);
-      if (found) {
-        return {
-          ...prev,
-          participants: prev.participants.map((p) =>
-            p.id === currentUser.id ? { ...p, handRaised: !p.handRaised } : p
-          ),
-        };
+  // Live Classroom handlers (100% Real-Time Cloud Firestore Sync)
+  const persistLiveSessionIfAdmin = useCallback(
+    (next: LiveSession) => {
+      if (isFirebaseLiveConfigured() && (currentUser?.role === 'admin' || currentUser?.isSuperAdmin)) {
+        void syncLiveSessionToFirestore(next);
       }
-      const nextParticipants = [
-        {
-          id: currentUser.id,
-          name: currentUser.fullName,
-          phone: currentUser.phone,
-          handRaised: true,
-          micAllowed: false,
-          joinedAt: formatCurrentTimeHHMM(),
-          isCurrentUser: true,
-        },
-        ...prev.participants,
-      ];
-      return {
-        ...prev,
-        participants: nextParticipants,
-        connectedCount: Math.min(prev.maxCapacity || 200, nextParticipants.length),
-      };
-    });
-  };
+    },
+    [currentUser?.role, currentUser?.isSuperAdmin]
+  );
 
-  const sendLiveChatMessage = (text: string) => {
-    if (!currentUser || !text.trim()) return;
-    setLiveSession((prev) => {
-      const next: LiveSession = {
-        ...prev,
-        chatMessages: [
-          ...prev.chatMessages,
-          {
-            id: `msg-${Date.now()}`,
-            senderName: currentUser.fullName,
-            senderRole: currentUser.role,
-            text: text.trim(),
-            timestamp: formatCurrentTimeHHMM(),
-          },
-        ],
-      };
-      persistLiveSessionIfAdmin(next);
-      return next;
+  const joinLiveBroadcast = useCallback(() => {
+    if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) return;
+    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+    const existing = liveParticipants.find(
+      (p) => p.id === uid && p.sessionId === liveSession.id
+    );
+    const participantDoc: LiveParticipant = {
+      id: uid,
+      sessionId: liveSession.id,
+      name: currentUser.fullName,
+      phone: currentUser.phone,
+      handRaised: existing ? existing.handRaised : false,
+      micAllowed: existing ? existing.micAllowed : false,
+      joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
+      updatedAtMs: Date.now(),
+    };
+    setLiveParticipants((prev) => {
+      const others = prev.filter((p) => p.id !== uid);
+      return [participantDoc, ...others];
     });
-  };
+    if (isFirebaseLiveConfigured()) {
+      void upsertLiveParticipantInFirestore(participantDoc);
+    }
+  }, [currentUser, liveSession.isLive, liveSession.id, liveParticipants]);
+
+  const leaveLiveBroadcast = useCallback(() => {
+    if (!currentUser || currentUser.role !== 'student') return;
+    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+    setLiveParticipants((prev) => prev.filter((p) => p.id !== uid));
+    if (isFirebaseLiveConfigured()) {
+      void removeLiveParticipantFromFirestore(uid);
+    }
+  }, [currentUser]);
+
+  const toggleMyRaiseHand = useCallback(() => {
+    if (!currentUser || !liveSession.isLive) return;
+    const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+    const existing = liveParticipants.find(
+      (p) => p.id === uid && p.sessionId === liveSession.id
+    );
+    const nextHandRaised = existing ? !existing.handRaised : true;
+    const participantDoc: LiveParticipant = {
+      id: uid,
+      sessionId: liveSession.id,
+      name: currentUser.fullName,
+      phone: currentUser.phone,
+      handRaised: nextHandRaised,
+      micAllowed: existing ? existing.micAllowed : false,
+      joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
+      updatedAtMs: Date.now(),
+    };
+    setLiveParticipants((prev) => {
+      const others = prev.filter((p) => p.id !== uid);
+      return [participantDoc, ...others];
+    });
+    if (isFirebaseLiveConfigured()) {
+      void upsertLiveParticipantInFirestore(participantDoc);
+    }
+  }, [currentUser, liveSession.isLive, liveSession.id, liveParticipants]);
+
+  const sendLiveChatMessage = useCallback(
+    (text: string) => {
+      const cleanText = text.trim();
+      if (!currentUser || !cleanText || !liveSession.isLive) return;
+      const uid = firebaseAuth.currentUser?.uid || currentUser.id;
+      const nowMs = Date.now();
+      const newMessage: LiveChatMessage = {
+        id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
+        sessionId: liveSession.id,
+        senderId: uid,
+        senderName: currentUser.fullName,
+        senderRole: currentUser.role === 'admin' || currentUser.isSuperAdmin ? 'admin' : 'student',
+        text: cleanText,
+        timestamp: formatCurrentTimeHHMM(),
+        createdAtMs: nowMs,
+      };
+      setLiveChatMessages((prev) =>
+        prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage]
+      );
+      if (isFirebaseLiveConfigured()) {
+        void sendLiveChatMessageToFirestore(newMessage);
+      }
+    },
+    [currentUser, liveSession.isLive, liveSession.id]
+  );
 
   const startLiveBroadcast = (payload: {
     title: string;
@@ -1384,46 +1390,60 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     subject?: string;
     courseId: string;
   }) => {
+    const nowMs = Date.now();
     const nowTime = formatCurrentTimeHHMM();
-    setLiveSession((prev) => {
-      const next: LiveSession = {
-        ...prev,
-        id: `live-${Date.now()}`,
-        isLive: true,
-        title: payload.title.trim() || 'محاضرة بث مباشر تفاعلية',
-        track: payload.track,
-        subStage: payload.subStage,
-        branch: payload.branch || undefined,
-        subject: payload.subject || undefined,
-        courseId: payload.courseId,
-        startedAt: nowTime,
-        connectedCount: 0,
-        maxCapacity: prev.maxCapacity || 200,
-        shareMode: 'slides',
-        activeSlideIndex: 0,
-        allMuted: true,
-        participants: [],
-        lastAnnouncement: {
-          id: `ann-${Date.now()}`,
-          message: `إشعار فوري: بدأت الأستاذة أنسام الشريفي بثاً مباشراً بعنوان «${payload.title.trim() || 'محاضرة بث مباشر'}»`,
-          timestamp: nowTime,
-        },
-        chatMessages: [
-          {
-            id: `msg-sys-${Date.now()}`,
-            senderName: 'الأستاذة أنسام الشريفي',
-            senderRole: 'admin',
-            text: `تم بدء البث المباشر الآن (${payload.title.trim() || 'محاضرة جديدة'}). أهلاً بالجميع!`,
-            timestamp: nowTime,
-          },
-        ],
+    const newSessionId = `live-${nowMs}`;
+    const resolvedTitle = payload.title.trim() || 'محاضرة بث مباشر تفاعلية';
+
+    const next: LiveSession = {
+      id: newSessionId,
+      isLive: true,
+      title: resolvedTitle,
+      track: payload.track,
+      subStage: payload.subStage,
+      branch: payload.branch || undefined,
+      subject: payload.subject || undefined,
+      courseId: payload.courseId,
+      startedAt: nowTime,
+      connectedCount: 0,
+      maxCapacity: liveSession.maxCapacity || 200,
+      shareMode: 'slides',
+      activeSlideIndex: 0,
+      allMuted: true,
+      participants: [],
+      chatMessages: [],
+      lastAnnouncement: {
+        id: `ann-${nowMs}`,
+        message: `إشعار فوري: بدأت الأستاذة أنسام الشريفي بثاً مباشراً بعنوان «${resolvedTitle}»`,
+        timestamp: nowTime,
+      },
+    };
+
+    const staleParticipantIds = liveParticipants.map((p) => p.id);
+    setLiveParticipants([]);
+    setLiveSession(next);
+    persistLiveSessionIfAdmin(next);
+
+    if (isFirebaseLiveConfigured()) {
+      if (staleParticipantIds.length > 0) {
+        void clearLiveParticipantsInFirestore(staleParticipantIds);
+      }
+      const welcomeMsg: LiveChatMessage = {
+        id: `msg-sys-${nowMs}`,
+        sessionId: newSessionId,
+        senderId: firebaseAuth.currentUser?.uid || currentUser?.id || 'admin-ansam',
+        senderName: 'الأستاذة أنسام الشريفي',
+        senderRole: 'admin',
+        text: `تم بدء البث المباشر الآن (${resolvedTitle}). أهلاً بالجميع!`,
+        timestamp: nowTime,
+        createdAtMs: nowMs,
       };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
+      void sendLiveChatMessageToFirestore(welcomeMsg);
+    }
   };
 
   const endLiveBroadcast = () => {
+    const activeParticipantIds = liveParticipants.map((p) => p.id);
     setLiveSession((prev) => {
       const next: LiveSession = {
         ...prev,
@@ -1435,6 +1455,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       persistLiveSessionIfAdmin(next);
       return next;
     });
+    setLiveParticipants([]);
+    if (isFirebaseLiveConfigured() && activeParticipantIds.length > 0) {
+      void clearLiveParticipantsInFirestore(activeParticipantIds);
+    }
   };
 
   const setLiveShareMode = (mode: LiveShareMode) => {
@@ -1454,53 +1478,38 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const toggleParticipantMic = (participantId: string) => {
+    const target = liveParticipants.find((p) => p.id === participantId);
+    const nextMicAllowed = target ? !target.micAllowed : true;
+
+    setLiveParticipants((prev) =>
+      prev.map((p) => (p.id === participantId ? { ...p, micAllowed: nextMicAllowed } : p))
+    );
     setLiveSession((prev) => {
-      const next: LiveSession = {
-        ...prev,
-        allMuted: false,
-        participants: prev.participants.map((p) =>
-          p.id === participantId ? { ...p, micAllowed: !p.micAllowed } : p
-        ),
-      };
+      const next: LiveSession = { ...prev, allMuted: false };
       persistLiveSessionIfAdmin(next);
       return next;
     });
+    if (isFirebaseLiveConfigured()) {
+      void updateLiveParticipantInFirestore(participantId, { micAllowed: nextMicAllowed });
+    }
   };
 
   const muteAllParticipants = () => {
+    const activeIds = liveParticipants
+      .filter((p) => p.sessionId === liveSession.id && p.micAllowed)
+      .map((p) => p.id);
+
+    setLiveParticipants((prev) => prev.map((p) => ({ ...p, micAllowed: false })));
     setLiveSession((prev) => {
-      const next: LiveSession = {
-        ...prev,
-        allMuted: true,
-        participants: prev.participants.map((p) => ({ ...p, micAllowed: false })),
-      };
+      const next: LiveSession = { ...prev, allMuted: true };
       persistLiveSessionIfAdmin(next);
       return next;
     });
-  };
-
-  const simulateIncomingRaiseHand = () => {
-    const names = [
-      { name: 'رقية عباس الموسوي', phone: '07716629011' },
-      { name: 'حسين فلاح الشمري', phone: '07823309145' },
-      { name: 'شهد محمود العاني', phone: '07705412890' },
-    ];
-    const picked = names[Math.floor(Math.random() * names.length)];
-    setLiveSession((prev) => ({
-      ...prev,
-      connectedCount: Math.min(prev.maxCapacity, prev.connectedCount + 1),
-      participants: [
-        {
-          id: `p-sim-${Date.now()}`,
-          name: picked.name,
-          phone: picked.phone,
-          handRaised: true,
-          micAllowed: false,
-          joinedAt: formatCurrentTimeHHMM(),
-        },
-        ...prev.participants,
-      ],
-    }));
+    if (isFirebaseLiveConfigured() && activeIds.length > 0) {
+      activeIds.forEach((pid) => {
+        void updateLiveParticipantInFirestore(pid, { micAllowed: false });
+      });
+    }
   };
 
   // Admin management handlers
@@ -2415,66 +2424,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  // --- Live Quiz Chat Room Handlers ---
-  const scheduleSimulatedResponses = useCallback(
-    (
-      sessionId: string,
-      questionCard: LiveQuizQuestionCard,
-      participants: LiveQuizRoomSession['participants']
-    ) => {
-      const simStudents = participants.filter((p) => p.isSimulated);
-      const maxWindowMs = Math.max(2200, (questionCard.durationSeconds - 1) * 1000);
-
-      simStudents.forEach((student, idx) => {
-        // Stagger realistic response times between 1.6s and 85% of question duration
-        const delayMs = Math.min(
-          maxWindowMs - 300,
-          Math.round(1600 + ((idx + 1) / (simStudents.length + 1)) * (maxWindowMs - 1800) + Math.random() * 900)
-        );
-        // Realistic accuracy distribution: top students ~85%, others ~65%
-        const accuracyRate = idx === 0 ? 0.88 : idx === 1 ? 0.8 : 0.65;
-        const willBeCorrect = Math.random() < accuracyRate;
-        const wrongIndices = questionCard.options
-          .map((_, i) => i)
-          .filter((i) => i !== questionCard.correctIndex);
-        const chosenIndex = willBeCorrect
-          ? questionCard.correctIndex
-          : wrongIndices[Math.floor(Math.random() * wrongIndices.length)] ?? 0;
-
-        const timerId = window.setTimeout(() => {
-          setLiveQuizRoom((prev) => {
-            if (prev.id !== sessionId || prev.status !== 'active') return prev;
-            const now = Date.now();
-            return {
-              ...prev,
-              questions: prev.questions.map((q) => {
-                if (q.id !== questionCard.id) return q;
-                if (now > q.expiresAt + 500 || q.answers[student.id]) return q;
-                return {
-                  ...q,
-                  answers: {
-                    ...q.answers,
-                    [student.id]: {
-                      studentId: student.id,
-                      studentName: student.name,
-                      selectedIndex: chosenIndex,
-                      isCorrect: chosenIndex === q.correctIndex,
-                      responseTimeMs: Math.min(q.durationSeconds * 1000, Math.max(800, now - q.sentAt)),
-                      answeredAt: now,
-                    },
-                  },
-                };
-              }),
-            };
-          });
-        }, Math.max(1200, delayMs));
-
-        simTimeoutsRef.current.push(timerId);
-      });
-    },
-    []
-  );
-
+  // --- Live Quiz Chat Room Handlers (100% Real-Time Cloud Firestore Sync) ---
   const startLiveQuizRoom = (input: {
     title: string;
     audience: AssignmentAudience;
@@ -2485,32 +2435,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     courseId?: string;
     durationMinutes: number;
     defaultQuestionSeconds: number;
-    isDemoPreview?: boolean;
   }) => {
-    clearSimulatedAnswerTimers();
     const now = Date.now();
     const safeMinutes = Math.max(1, Math.min(180, input.durationMinutes || 15));
     const safeSeconds = Math.max(5, Math.min(120, input.defaultQuestionSeconds || 15));
     const course = input.courseId ? db.courses.find((c) => c.id === input.courseId) : undefined;
     const resolvedTrack = input.track || getTrackForAudience(input.audience, db.tracks);
-    const simParticipants = buildSimulatedParticipants(
-      input.audience,
-      currentUser?.role === 'student' ? currentUser.id : undefined
-    );
-
-    const participants =
-      currentUser && currentUser.role === 'student'
-        ? [
-            {
-              id: currentUser.id,
-              name: currentUser.fullName,
-              phone: currentUser.phone,
-              joinedAt: formatCurrentTimeHHMM(),
-              isSimulated: false,
-            },
-            ...simParticipants,
-          ]
-        : simParticipants;
 
     const sessionId = `lq-${now}`;
     const resolvedTitle =
@@ -2535,8 +2465,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       defaultQuestionSeconds: safeSeconds,
       startedAt: now,
       endsAt: now + safeMinutes * 60 * 1000,
-      isDemoPreview: Boolean(input.isDemoPreview),
-      participants,
+      participants: [],
       questions: [],
       finalLeaderboard: [],
       systemMessages: [
@@ -2568,14 +2497,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const now = Date.now();
       const safeCorrect = Math.max(0, Math.min(cleanOptions.length - 1, input.correctIndex));
 
-      let createdCard: LiveQuizQuestionCard | null = null;
-      let activeSessionId = '';
-      let activeParticipants: LiveQuizRoomSession['participants'] = [];
-
       setLiveQuizRoom((prev) => {
         if (prev.status !== 'active') return prev;
-        activeSessionId = prev.id;
-        activeParticipants = prev.participants;
         const card: LiveQuizQuestionCard = {
           id: `lqq-${now}-${Math.floor(Math.random() * 1000)}`,
           order: prev.questions.length + 1,
@@ -2587,7 +2510,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           expiresAt: now + safeDuration * 1000,
           answers: {},
         };
-        createdCard = card;
         const nextRoom: LiveQuizRoomSession = {
           ...prev,
           questions: [...prev.questions, card],
@@ -2597,90 +2519,9 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
         return nextRoom;
       });
-
-      // Trigger simulated classmates' real-time responses on the next tick
-      window.setTimeout(() => {
-        if (createdCard && activeSessionId) {
-          scheduleSimulatedResponses(activeSessionId, createdCard, activeParticipants);
-        }
-      }, 50);
     },
-    [scheduleSimulatedResponses]
+    []
   );
-
-  const startDemoLiveQuizPreview = () => {
-    clearSimulatedAnswerTimers();
-    const audience: AssignmentAudience =
-      currentUser && currentUser.role === 'student'
-        ? getAudienceForStudent(currentUser)
-        : (db.tracks[0]?.id ?? 'nutrition');
-    const targetTrack = getTrackForAudience(audience, db.tracks);
-    const matchingCourse = db.courses.find((c) => c.track === targetTrack);
-    const now = Date.now();
-    const sessionId = `lq-demo-${now}`;
-
-    const simParticipants = buildSimulatedParticipants(
-      audience,
-      currentUser?.role === 'student' ? currentUser.id : undefined
-    );
-    const participants =
-      currentUser && currentUser.role === 'student'
-        ? [
-            {
-              id: currentUser.id,
-              name: currentUser.fullName,
-              phone: currentUser.phone,
-              joinedAt: formatCurrentTimeHHMM(),
-              isSimulated: false,
-            },
-            ...simParticipants,
-          ]
-        : simParticipants;
-
-    const presetsList =
-      DEMO_LIVE_QUIZ_QUESTIONS[audience] ?? DEMO_LIVE_QUIZ_QUESTIONS.nutrition;
-    const firstPreset = presetsList[0];
-    const firstQuestion: LiveQuizQuestionCard = {
-      id: `lqq-demo-${now}`,
-      order: 1,
-      question: firstPreset.question,
-      options: firstPreset.options,
-      correctIndex: firstPreset.correctIndex,
-      durationSeconds: firstPreset.durationSeconds,
-      sentAt: now,
-      expiresAt: now + firstPreset.durationSeconds * 1000,
-      answers: {},
-    };
-
-    const demoRoom: LiveQuizRoomSession = {
-      id: sessionId,
-      status: 'active',
-      title: `كوز مباشر تجريبي — ${getAudienceLabel(audience, db.tracks)}`,
-      audience,
-      track: targetTrack,
-      branch: currentUser?.branch || undefined,
-      courseId: matchingCourse?.id,
-      courseTitle: matchingCourse?.title,
-      durationMinutes: 15,
-      defaultQuestionSeconds: 15,
-      startedAt: now,
-      endsAt: now + 15 * 60 * 1000,
-      isDemoPreview: true,
-      participants,
-      questions: [firstQuestion],
-      finalLeaderboard: [],
-      systemMessages: [
-        {
-          id: `sys-demo-${now}`,
-          text: `مرحباً بكم في معاينة محادثة الكوز المباشر! انضم ${participants.length} طلاب الآن وبدأ السؤال الأول.`,
-          timestamp: formatCurrentTimeHHMM(),
-        },
-      ],
-    };
-
-    setLiveQuizRoom(demoRoom);
-    scheduleSimulatedResponses(sessionId, firstQuestion, participants);
-  };
 
   const submitLiveQuizAnswer = (questionId: string, selectedIndex: number) => {
     if (!currentUser || currentUser.role !== 'student') return;
@@ -2724,7 +2565,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const endLiveQuizRoom = useCallback(() => {
-    clearSimulatedAnswerTimers();
     const now = Date.now();
     const completedAt = `${new Date(now).toISOString().slice(0, 10)} ${formatCurrentTimeHHMM()}`;
 
@@ -2780,7 +2620,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       return endedRoom;
     });
-  }, [clearSimulatedAnswerTimers]);
+  }, []);
 
   // Automatically end the Live Quiz Chat Room when session duration expires
   useEffect(() => {
@@ -2797,7 +2637,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [liveQuizRoom.status, liveQuizRoom.endsAt, liveQuizRoom.id, endLiveQuizRoom]);
 
   const resetLiveQuizRoom = () => {
-    clearSimulatedAnswerTimers();
     const idleRoom = createIdleLiveQuizRoom();
     setLiveQuizRoom(idleRoom);
     if (isFirebaseLiveConfigured()) {
@@ -3408,7 +3247,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const resetDemoPlatform = () => {
-    clearSimulatedAnswerTimers();
     const fresh = resetDatabase();
     setDb(fresh);
     setLiveQuizRoom(createIdleLiveQuizRoom());
@@ -3422,24 +3260,31 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return {
         ...liveSession,
         maxCapacity: capacity,
+        participants: [],
+        chatMessages: [],
         connectedCount: 0,
       };
     }
-    const uniqueConnectedIds = new Set<string>();
-    liveSession.participants.forEach((p) => {
-      if (p.id) uniqueConnectedIds.add(p.id);
-    });
-    db.attendanceRecords.forEach((rec) => {
-      if (rec.source === 'live_broadcast' && rec.sessionKey === liveSession.id && rec.studentId) {
-        uniqueConnectedIds.add(rec.studentId);
-      }
-    });
+
+    const activeParticipants = liveParticipants
+      .filter((p) => p.sessionId === liveSession.id)
+      .map((p) => ({
+        ...p,
+        isCurrentUser: p.id === (firebaseAuthUid || currentUser?.id),
+      }));
+
+    const activeMessages = liveChatMessages
+      .filter((m) => m.sessionId === liveSession.id)
+      .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
+
     return {
       ...liveSession,
       maxCapacity: capacity,
-      connectedCount: Math.min(capacity, Math.max(uniqueConnectedIds.size, liveSession.participants.length)),
+      participants: activeParticipants,
+      chatMessages: activeMessages,
+      connectedCount: Math.min(capacity, activeParticipants.length),
     };
-  }, [liveSession, db.attendanceRecords]);
+  }, [liveSession, liveParticipants, liveChatMessages, firebaseAuthUid, currentUser?.id]);
 
   return (
     <PlatformContext.Provider
@@ -3465,6 +3310,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         markLessonWatched,
         saveQuizAttempt,
         recordStudentAttendance,
+        joinLiveBroadcast,
+        leaveLiveBroadcast,
         toggleMyRaiseHand,
         sendLiveChatMessage,
         startLiveBroadcast,
@@ -3473,7 +3320,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setLiveSlideIndex,
         toggleParticipantMic,
         muteAllParticipants,
-        simulateIncomingRaiseHand,
         isSuperAdmin,
         canDelete,
         hasPermission,
@@ -3511,7 +3357,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         markAssignmentNotificationsRead,
         liveQuizRoom,
         startLiveQuizRoom,
-        startDemoLiveQuizPreview,
         sendLiveQuizQuestion,
         submitLiveQuizAnswer,
         endLiveQuizRoom,

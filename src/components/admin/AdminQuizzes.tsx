@@ -238,25 +238,25 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
             type="button"
             onClick={() => setViewMode('live_chat')}
             className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-              viewMode === 'live_chat'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ viewMode === 'live_chat'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <MessageSquare className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>محادثة الكوزات المباشرة</span>
             {liveQuizRoom.status === 'active' && (
-              <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-red-500" />
             )}
           </button>
           <button
             type="button"
             onClick={() => setViewMode('results')}
             className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-              viewMode === 'results'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ viewMode === 'results'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <Trophy className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>نتائج الكوزات</span>
@@ -271,10 +271,10 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
               setViewMode('create');
             }}
             className={`min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-              viewMode === 'create'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ viewMode === 'create'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <Plus className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>{editingQuizTarget ? 'تعديل الكوز' : 'إنشاء كوز جديد'}</span>
@@ -299,7 +299,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
       {viewMode === 'results' && (
         <div className="space-y-5">
           {/* Quiz Picker & Quick Metrics */}
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div className="flex-1 max-w-2xl">
               <label htmlFor="admin-quiz-select" className="block text-xs font-bold text-slate-200 mb-1.5">
                 اختر الكوز لعرض نتائجه ولوحة المستويات
@@ -308,7 +308,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                 id="admin-quiz-select"
                 value={activeQuizEntry?.quiz.id ?? ''}
                 onChange={(e) => setSelectedQuizId(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-sm font-bold text-white"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-sm font-bold text-white"
               >
                 {allQuizzes.map(({ quiz, course }) => {
                   const count = db.quizAttempts.filter((a) => a.quizId === quiz.id).length;
@@ -372,7 +372,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
           </div>
 
           {/* Sorted Results Table (Highest -> Lowest) */}
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
             <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ClipboardCheck className="h-4 w-4 text-[#d4a373]" />
@@ -439,12 +439,12 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                           <td className="py-3.5 px-4 whitespace-nowrap">
                             <span
                               className={`font-mono text-sm font-extrabold tabular-nums ${
-                                entry.percentage >= 80
-                                  ? 'text-emerald-300'
-                                  : entry.percentage >= 50
-                                    ? 'text-[#d4a373]'
-                                    : 'text-rose-300'
-                              }`}
+ entry.percentage >= 80
+ ? 'text-emerald-300'
+ : entry.percentage >= 50
+ ? 'text-[#d4a373]'
+ : 'text-rose-300'
+ }`}
                             >
                               {entry.percentage}%
                             </span>
@@ -491,7 +491,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
           )}
 
           {/* Quiz Metadata Card */}
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
             <h2 className="text-base font-extrabold text-white">
               1. إعدادات الكوز والمرحلة المستهدفة
             </h2>
@@ -519,7 +519,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                   id="new-quiz-track"
                   value={targetTrack}
                   onChange={(e) => handleTrackChange(e.target.value as TrackId)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-medium"
+                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium"
                 >
                   {db.tracks.map((t) => (
                     <option key={t.id} value={t.id}>
@@ -537,7 +537,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                   id="new-quiz-course"
                   value={targetCourseId}
                   onChange={(e) => setTargetCourseId(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-medium"
+                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium"
                 >
                   {coursesInTrack.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -558,10 +558,10 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                       type="button"
                       onClick={() => setDurationMinutes(mins)}
                       className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border px-4 text-xs font-bold tabular-nums transition-colors ${
-                        durationMinutes === mins
-                          ? 'bg-[#132a2e] text-white border-[#d4a373]'
-                          : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
-                      }`}
+ durationMinutes === mins
+ ? 'bg-[#132a2e] text-white border-[#d4a373]'
+ : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
+ }`}
                     >
                       <Clock className="h-3.5 w-3.5 text-[#d4a373]" />
                       <span>{mins} دقائق</span>
@@ -603,7 +603,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
             {draftQuestions.map((draft, qIdx) => (
               <div
                 key={qIdx}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold text-[#d4a373] tabular-nums">
@@ -647,20 +647,20 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                         <div
                           key={optIdx}
                           className={`flex items-center gap-2 rounded-xl border p-2 transition-colors ${
-                            isCorrect
-                              ? 'border-emerald-500 bg-emerald-500/12'
-                              : 'border-[#d4a373]/20 bg-white/[0.04]'
-                          }`}
+ isCorrect
+ ? 'border-emerald-500 bg-emerald-500/12'
+ : 'border-[#d4a373]/20 bg-white/[0.04]'
+ }`}
                         >
                           <button
                             type="button"
                             onClick={() => updateQuestionField(qIdx, 'correctIndex', optIdx)}
                             title="تحديد كإجابة صحيحة"
                             className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold shrink-0 transition-colors ${
-                              isCorrect
-                                ? 'bg-emerald-600 text-white'
-                                : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/25 text-slate-300 hover:border-slate-900'
-                            }`}
+ isCorrect
+ ? 'bg-emerald-600 text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/25 text-slate-300 hover:border-slate-900'
+ }`}
                           >
                             {['أ', 'ب', 'ج', 'د'][optIdx]}
                           </button>
@@ -696,7 +696,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <button
               type="submit"
-              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-7 py-3 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-7 py-3 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
             >
               <ClipboardCheck className="h-4 w-4 text-[#d4a373]" />
               <span>{editingQuizTarget ? 'حفظ تعديلات الكوز' : 'نشر الكوز للطلاب فوراً'}</span>
@@ -707,7 +707,7 @@ export const AdminQuizzes: React.FC<{ initialMode?: 'live_chat' | 'results' | 'c
                 setEditingQuizTarget(null);
                 setViewMode('results');
               }}
-              className="min-h-[48px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
+              className="min-h-[48px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
             >
               إلغاء
             </button>

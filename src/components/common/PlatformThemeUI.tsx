@@ -11,7 +11,7 @@ interface DynamicThemedCoverProps {
   className?: string;
 }
 
-export const DynamicThemedCover: React.FC<DynamicThemedCoverProps> = ({
+export const DynamicThemedCover: React.FC<DynamicThemedCoverProps> = React.memo(({
   title,
   badgeText,
   category = 'default',
@@ -28,18 +28,8 @@ export const DynamicThemedCover: React.FC<DynamicThemedCoverProps> = ({
     <div
       className={`relative overflow-hidden bg-gradient-to-br from-[#1f5c59] via-[#132a2e] to-[#0d1f22] text-white flex flex-col items-center justify-center p-5 text-center select-none ${className}`}
     >
-      {/* Ambient petrol emerald & gold radial glow */}
-      <div
-        className="pointer-events-none absolute -top-12 -right-12 h-36 w-36 rounded-full bg-[#1f5c59]/45 blur-2xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-12 -left-12 h-32 w-32 rounded-full bg-[#d4a373]/20 blur-2xl"
-        aria-hidden="true"
-      />
-
       <div className="relative z-10 flex flex-col items-center gap-2.5 max-w-full">
-        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#0d1f22] text-[#d4a373] shadow-[0_0_24px_-6px_rgba(212,163,115,0.45)] border border-[#d4a373]/45">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#0d1f22] text-[#d4a373] border border-[#d4a373]/45">
           <Icon className="h-6 w-6" />
         </div>
         {badgeText && (
@@ -57,7 +47,7 @@ export const DynamicThemedCover: React.FC<DynamicThemedCoverProps> = ({
       </div>
     </div>
   );
-};
+});
 
 interface PlatformSubPageBarProps {
   onBack: () => void;
@@ -72,7 +62,7 @@ export const PlatformSubPageBar: React.FC<PlatformSubPageBarProps> = ({
   backLabel = 'العودة للرئيسية',
   rightSlot,
 }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#132a2e]/80 backdrop-blur-xl border border-[#d4a373]/25 px-4 py-3 shadow-[0_10px_30px_-14px_rgba(5,14,16,0.85)]">
+  <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 px-4 py-3">
     <div className="flex items-center gap-3 min-w-0">
       <BackButton onClick={onBack} label={backLabel} variant="subtle" size="sm" />
       <div className="h-5 w-px bg-[#d4a373]/25 shrink-0" />
@@ -101,15 +91,11 @@ export const PageSectionHeader: React.FC<PageSectionHeaderProps> = ({
 }) => {
   if (variant === 'dark') {
     return (
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#1f5c59]/55 via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/30 p-5 sm:p-6 text-white shadow-[0_16px_44px_-16px_rgba(5,14,16,0.8)]">
-        <div
-          className="pointer-events-none absolute -top-16 -left-16 h-48 w-48 rounded-full bg-[#1f5c59]/30 blur-3xl"
-          aria-hidden="true"
-        />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#1f5c59]/55 via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/30 p-5 sm:p-6 text-white">
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
             {icon && (
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] shadow-[0_0_24px_-6px_rgba(212,163,115,0.45)] border border-[#d4a373]/40">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] border border-[#d4a373]/40">
                 {icon}
               </div>
             )}
@@ -135,15 +121,11 @@ export const PageSectionHeader: React.FC<PageSectionHeaderProps> = ({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[#132a2e]/80 backdrop-blur-xl border border-[#d4a373]/25 p-5 sm:p-6 shadow-[0_12px_36px_-14px_rgba(5,14,16,0.8)]">
-      <div
-        className="pointer-events-none absolute -top-14 -left-10 h-36 w-36 rounded-full bg-[#1f5c59]/25 blur-3xl"
-        aria-hidden="true"
-      />
+    <div className="relative overflow-hidden rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 p-5 sm:p-6">
       <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
           {icon && (
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] shadow-[0_0_20px_-6px_rgba(212,163,115,0.4)] border border-[#d4a373]/35">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] border border-[#d4a373]/35">
               {icon}
             </div>
           )}
@@ -256,11 +238,11 @@ export const StatCard: React.FC<StatCardProps> = ({
     <Wrapper
       type={onClick ? 'button' : undefined}
       onClick={onClick}
-      className={`text-right w-full rounded-2xl bg-[#132a2e]/80 backdrop-blur-xl border ${styles.border} p-4 sm:p-5 transition-all shadow-[0_10px_30px_-14px_rgba(5,14,16,0.85)] ${
-        onClick
-          ? 'hover:bg-[#173439] hover:shadow-[0_14px_34px_-12px_rgba(31,92,89,0.45)] active:scale-[0.99] cursor-pointer'
-          : ''
-      }`}
+      className={`text-right w-full rounded-2xl bg-[#132a2e] border ${styles.border} p-4 sm:p-5 transition-all ${
+ onClick
+ ? 'hover:bg-[#173439] active:scale-[0.99] cursor-pointer'
+ : ''
+ }`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -347,7 +329,7 @@ export const EmptyStateCard: React.FC<EmptyStateCardProps> = ({
   description,
   action,
 }) => (
-  <div className="rounded-2xl bg-[#132a2e]/70 backdrop-blur-xl border border-dashed border-[#d4a373]/35 p-8 sm:p-10 text-center">
+  <div className="rounded-2xl bg-[#132a2e]/70 border border-dashed border-[#d4a373]/35 p-8 sm:p-10 text-center">
     <div className="mx-auto mb-3.5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1f5c59]/30 border border-[#d4a373]/35 text-[#d4a373]">
       {icon}
     </div>
@@ -378,7 +360,7 @@ export const InfoCallout: React.FC<InfoCalloutProps> = ({
         : 'bg-[#1f5c59]/20 border-[#d4a373]/35 text-[#f3d8b8]';
 
   return (
-    <div className={`rounded-2xl border backdrop-blur-xl p-4 text-xs sm:text-sm leading-relaxed ${styles}`}>
+    <div className={`rounded-2xl border p-4 text-xs sm:text-sm leading-relaxed ${styles}`}>
       <div className="flex items-start gap-2.5">
         <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#d4a373]" />
         <div className="min-w-0">

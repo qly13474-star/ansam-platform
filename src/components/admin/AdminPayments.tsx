@@ -137,10 +137,10 @@ export const AdminPayments: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('requests')}
             className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
-              activeTab === 'requests'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ activeTab === 'requests'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <FileImage className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>طلبات التجديد</span>
@@ -155,10 +155,10 @@ export const AdminPayments: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('settings')}
             className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
-              activeTab === 'settings'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ activeTab === 'settings'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <CreditCard className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>إعدادات البطاقة والواتساب</span>
@@ -168,10 +168,10 @@ export const AdminPayments: React.FC = () => {
             type="button"
             onClick={() => setActiveTab('subscriptions')}
             className={`min-h-[42px] inline-flex items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold whitespace-nowrap transition-colors ${
-              activeTab === 'subscriptions'
-                ? 'bg-[#132a2e] text-white'
-                : 'text-slate-200 hover:text-white'
-            }`}
+ activeTab === 'subscriptions'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-200 hover:text-white'
+ }`}
           >
             <Calendar className="h-3.5 w-3.5 text-[#d4a373]" />
             <span>متابعة الاشتراكات ({statusCounts.locked + statusCounts.grace_period} تنبيه)</span>
@@ -202,7 +202,7 @@ export const AdminPayments: React.FC = () => {
       {activeTab === 'requests' && (
         <div className="space-y-4">
           {db.renewalRequests.length === 0 ? (
-            <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
+            <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
               لا توجد طلبات تجديد أو وصولات تحويل مرفوعة حتى الآن.
             </div>
           ) : (
@@ -214,7 +214,7 @@ export const AdminPayments: React.FC = () => {
               return (
                 <article
                   key={req.id}
-                  className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 flex flex-col lg:flex-row gap-5"
+                  className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 flex flex-col lg:flex-row gap-5"
                 >
                   {/* Receipt Thumbnail */}
                   <button
@@ -223,7 +223,7 @@ export const AdminPayments: React.FC = () => {
                     className="w-full lg:w-64 aspect-[16/10] rounded-xl overflow-hidden border border-[#d4a373]/20 bg-[#132a2e] shrink-0 hover:opacity-95 transition-opacity text-right"
                     title="اضغطي لتكبير صورة الوصل"
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={req.receiptImageDataUrl}
                       alt={`وصل تحويل ${req.studentName}`}
                       className="h-full w-full object-cover"
@@ -291,7 +291,7 @@ export const AdminPayments: React.FC = () => {
                                 [req.id]: e.target.value,
                               }))
                             }
-                            className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 font-mono text-xs font-bold text-white tabular-nums"
+                            className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 font-mono text-xs font-bold text-white tabular-nums"
                           />
                         </div>
 
@@ -330,7 +330,7 @@ export const AdminPayments: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleSaveSettings}
-            className="lg:col-span-7 rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
+            className="lg:col-span-7 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
           >
             <h2 className="text-base font-extrabold text-white border-b border-[#d4a373]/15 pb-3">
               بيانات استلام الدفع الشهري (تظهر في تطبيق الطالب)
@@ -426,7 +426,7 @@ export const AdminPayments: React.FC = () => {
 
           {/* Live Card Preview */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="rounded-2xl bg-gradient-to-br from-[#173439] via-[#173439] to-[#0d1f22] text-white p-6 border border-[#d4a373]/50 shadow-lg space-y-6">
+            <div className="rounded-2xl bg-gradient-to-br from-[#173439] via-[#173439] to-[#0d1f22] text-white p-6 border border-[#d4a373]/50 space-y-6">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <p className="text-[11px] font-bold text-[#d4a373]">معاينة بطاقة التحويل للطالب</p>
@@ -458,7 +458,7 @@ export const AdminPayments: React.FC = () => {
               </div>
             </div>
 
-            <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 flex items-center justify-between gap-3 text-xs">
+            <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 flex items-center justify-between gap-3 text-xs">
               <div className="flex items-center gap-2.5">
                 <Smartphone className="h-4 w-4 text-emerald-400 shrink-0" />
                 <div>
@@ -476,7 +476,7 @@ export const AdminPayments: React.FC = () => {
 
       {/* TAB 3: Quick Subscription Dates & Statuses Overview */}
       {activeTab === 'subscriptions' && (
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
           <div className="p-4 border-b border-[#d4a373]/15 flex flex-wrap items-center gap-1.5">
             {(
               [
@@ -492,10 +492,10 @@ export const AdminPayments: React.FC = () => {
                 type="button"
                 onClick={() => setStatusFilter(f.id)}
                 className={`min-h-[38px] rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
-                  statusFilter === f.id
-                    ? 'bg-[#132a2e] text-white'
-                    : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                }`}
+ statusFilter === f.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
               >
                 {f.label}
               </button>
@@ -539,7 +539,7 @@ export const AdminPayments: React.FC = () => {
                             `تم تحديث تاريخ استحقاق «${student.fullName}» إلى ${e.target.value}.`
                           );
                         }}
-                        className="min-h-[38px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 font-mono text-xs font-bold text-white tabular-nums"
+                        className="min-h-[38px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 font-mono text-xs font-bold text-white tabular-nums"
                       />
                     </td>
 
@@ -561,7 +561,7 @@ export const AdminPayments: React.FC = () => {
                           const next = renewStudentSubscription(student.id);
                           showToast(`تم تجديد اشتراك «${student.fullName}» حتى ${next} (+شهر).`);
                         }}
-                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
+                        className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
                       >
                         <RefreshCw className="h-3.5 w-3.5 text-[#d4a373]" />
                         <span>تجديد (+شهر)</span>
@@ -582,10 +582,10 @@ export const AdminPayments: React.FC = () => {
           onClick={() => setExpandedReceiptUrl(null)}
         >
           <div
-            className="max-w-xl w-full rounded-2xl bg-white/[0.045] backdrop-blur-xl p-3 space-y-3"
+            className="max-w-xl w-full rounded-2xl bg-[#132a2e] p-3 space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={expandedReceiptUrl}
               alt="معاينة وصل التحويل"
               className="w-full rounded-xl max-h-[70vh] object-contain bg-[#0d1f22]"

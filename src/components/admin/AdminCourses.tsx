@@ -283,7 +283,7 @@ export const AdminCourses: React.FC = () => {
                 ? setActiveForm('none')
                 : openCreateCourseForm()
             }
-            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
+            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
           >
             <Plus className="h-4 w-4 text-[#d4a373]" />
             <span>دورة جديدة</span>
@@ -295,7 +295,7 @@ export const AdminCourses: React.FC = () => {
                 ? setActiveForm('none')
                 : openCreateLessonForm()
             }
-            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-slate-100 hover:bg-white/[0.08] whitespace-nowrap"
+            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-xs font-bold text-slate-100 hover:bg-white/[0.08] whitespace-nowrap"
           >
             <Video className="h-4 w-4 text-[#d4a373]" />
             <span>إضافة محاضرة</span>
@@ -307,7 +307,7 @@ export const AdminCourses: React.FC = () => {
                 ? setActiveForm('none')
                 : openCreatePdfForm()
             }
-            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-slate-100 hover:bg-white/[0.08] whitespace-nowrap"
+            className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-xs font-bold text-slate-100 hover:bg-white/[0.08] whitespace-nowrap"
           >
             <FileText className="h-4 w-4 text-[#d4a373]" />
             <span>رفع ملزمة PDF</span>
@@ -329,7 +329,7 @@ export const AdminCourses: React.FC = () => {
       {activeForm === 'course' && (
         <form
           onSubmit={handleSaveCourse}
-          className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border-2 border-[#d4a373]/25 p-6 space-y-4"
+          className="rounded-2xl bg-[#132a2e] border-2 border-[#d4a373]/25 p-6 space-y-4"
         >
           <h2 className="text-base font-extrabold text-white">
             {editingCourseId ? 'تعديل بيانات وسعر الدورة' : 'إضافة دورة تعليمية جديدة'}
@@ -370,7 +370,7 @@ export const AdminCourses: React.FC = () => {
                     setCourseBranch(specs[0] ?? '');
                   }
                 }}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm"
               >
                 {db.tracks.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -384,7 +384,7 @@ export const AdminCourses: React.FC = () => {
               <select
                 value={courseSubStage}
                 onChange={(e) => setCourseSubStage(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm"
               >
                 {(selectedTrackOption?.subStages ?? []).map((s) => (
                   <option key={s} value={s}>
@@ -401,7 +401,7 @@ export const AdminCourses: React.FC = () => {
                 <select
                   value={courseBranch}
                   onChange={(e) => setCourseBranch(e.target.value)}
-                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm"
+                  className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm"
                 >
                   {selectedTrackSpecs.map((br) => (
                     <option key={br} value={br}>
@@ -422,7 +422,7 @@ export const AdminCourses: React.FC = () => {
                 value={courseSubject}
                 onChange={(e) => setCourseSubject(e.target.value)}
                 placeholder="مثال: مادة التغذية، مادة الخياطة، مادة الأناقة، مادة تربية الطفل..."
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-sm"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-sm"
               />
               <datalist id="admin-course-subjects-list">
                 {(selectedTrackOption?.subjects ?? []).map((subj) => (
@@ -450,10 +450,10 @@ export const AdminCourses: React.FC = () => {
                   type="button"
                   onClick={() => setCoursePriceIqd(0)}
                   className={`min-h-[44px] rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap ${
-                    coursePriceIqd === 0
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/25 hover:border-slate-500'
-                  }`}
+ coursePriceIqd === 0
+ ? 'bg-emerald-600 text-white border-emerald-600'
+ : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/25 hover:border-slate-500'
+ }`}
                 >
                   مجانية
                 </button>
@@ -483,7 +483,7 @@ export const AdminCourses: React.FC = () => {
           <div className="flex items-center gap-2 pt-2">
             <button
               type="submit"
-              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-sm font-bold text-white hover:brightness-110"
+              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-sm font-bold text-white hover:brightness-110"
             >
               {editingCourseId ? 'حفظ التعديلات' : 'حفظ الدورة الجديدة'}
             </button>
@@ -505,7 +505,7 @@ export const AdminCourses: React.FC = () => {
       {activeForm === 'lesson' && (
         <form
           onSubmit={handleSaveLesson}
-          className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border-2 border-[#d4a373]/25 p-6 space-y-4"
+          className="rounded-2xl bg-[#132a2e] border-2 border-[#d4a373]/25 p-6 space-y-4"
         >
           <h2 className="text-base font-extrabold text-white">
             {editingLessonId ? 'تعديل المحاضرة وسعرها الفردي' : 'إضافة محاضرة مسجّلة جديدة'}
@@ -557,10 +557,10 @@ export const AdminCourses: React.FC = () => {
                   type="button"
                   onClick={() => setLessonPriceIqd(0)}
                   className={`min-h-[44px] rounded-xl border px-3 text-xs font-extrabold whitespace-nowrap ${
-                    lessonPriceIqd === 0
-                      ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/25 hover:border-slate-500'
-                  }`}
+ lessonPriceIqd === 0
+ ? 'bg-emerald-600 text-white border-emerald-600'
+ : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/25 hover:border-slate-500'
+ }`}
                 >
                   مجانية
                 </button>
@@ -609,7 +609,7 @@ export const AdminCourses: React.FC = () => {
           <div className="flex items-center gap-2 pt-2">
             <button
               type="submit"
-              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-sm font-bold text-white hover:brightness-110"
+              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-sm font-bold text-white hover:brightness-110"
             >
               {editingLessonId ? 'حفظ تعديلات المحاضرة' : 'إضافة المحاضرة إلى الدورة'}
             </button>
@@ -630,7 +630,7 @@ export const AdminCourses: React.FC = () => {
       {activeForm === 'pdf' && (
         <form
           onSubmit={handleAddPdf}
-          className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 space-y-4"
+          className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 space-y-4"
         >
           <h2 className="text-base font-extrabold text-white">
             {editingPdfId ? 'تعديل بيانات الملزمة (PDF)' : 'رفع رابط ملزمة PDF محمية'}
@@ -690,7 +690,7 @@ export const AdminCourses: React.FC = () => {
           <div className="flex items-center gap-2 pt-2">
             <button
               type="submit"
-              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-sm font-bold text-white hover:brightness-110"
+              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-sm font-bold text-white hover:brightness-110"
             >
               {editingPdfId ? 'حفظ تعديلات الملزمة' : 'رفع وإضافة الملزمة'}
             </button>
@@ -720,10 +720,10 @@ export const AdminCourses: React.FC = () => {
               type="button"
               onClick={() => setTrackFilter(item.id)}
               className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                trackFilter === item.id
-                  ? 'bg-[#132a2e] text-white'
-                  : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-              }`}
+ trackFilter === item.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
             >
               {item.label}
             </button>
@@ -738,7 +738,7 @@ export const AdminCourses: React.FC = () => {
             return (
               <div
                 key={course.id}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
               >
                 <div className="p-5 flex flex-col gap-4">
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -763,8 +763,8 @@ export const AdminCourses: React.FC = () => {
                       <span className="block text-[11px] text-slate-400">سعر الدورة الكاملة</span>
                       <strong
                         className={`inline-flex items-center gap-1 font-mono text-base font-extrabold tabular-nums ${
-                          coursePrice === 0 ? 'text-emerald-300' : 'text-white'
-                        }`}
+ coursePrice === 0 ? 'text-emerald-300' : 'text-white'
+ }`}
                       >
                         <Tag className="h-3.5 w-3.5 text-[#d4a373]" />
                         {coursePrice === 0 ? 'مجانية' : formatIqd(coursePrice)}
@@ -808,7 +808,7 @@ export const AdminCourses: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openEditCourseForm(course)}
-                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
+                        className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-[#132a2e] px-2.5 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>تعديل السعر/الدورة</span>
@@ -858,7 +858,7 @@ export const AdminCourses: React.FC = () => {
                         لا توجد محاضرات مضافة بعد داخل هذه الدورة.
                       </p>
                     ) : (
-                      <div className="divide-y divide-slate-200/80 rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl overflow-hidden">
+                      <div className="divide-y divide-slate-200/80 rounded-xl border border-[#d4a373]/20 bg-[#132a2e] overflow-hidden">
                         {course.lessons.map((lesson) => {
                           const lp = lesson.priceIqd ?? 0;
                           return (
@@ -936,7 +936,7 @@ export const AdminCourses: React.FC = () => {
                           لا توجد ملازم PDF مرفوعة داخل هذه الدورة بعد.
                         </p>
                       ) : (
-                        <div className="divide-y divide-[#d4a373]/15 rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl overflow-hidden">
+                        <div className="divide-y divide-[#d4a373]/15 rounded-xl border border-[#d4a373]/20 bg-[#132a2e] overflow-hidden">
                           {course.notes.map((note) => (
                             <div
                               key={note.id}

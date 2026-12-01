@@ -117,14 +117,14 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
       {/* Status Header Banner */}
       <section
         className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${
-          sub.status === 'locked'
-            ? 'bg-rose-500/15 border-rose-400/40'
-            : sub.status === 'grace_period'
-              ? 'bg-amber-500/15 border-amber-400/35'
-              : sub.status === 'expiring_soon'
-                ? 'bg-amber-500/15 border-amber-400/40'
-                : 'bg-white/[0.045] backdrop-blur-xl border-[#d4a373]/20'
-        }`}
+ sub.status === 'locked'
+ ? 'bg-rose-500/15 border-rose-400/40'
+ : sub.status === 'grace_period'
+ ? 'bg-amber-500/15 border-amber-400/35'
+ : sub.status === 'expiring_soon'
+ ? 'bg-amber-500/15 border-amber-400/40'
+ : 'bg-[#132a2e] border-[#d4a373]/20'
+ }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -191,14 +191,14 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
             <span className="block text-slate-400">الأيام المتبقية</span>
             <strong
               className={`mt-1 block text-sm font-extrabold tabular-nums ${
-                sub.isLocked
-                  ? 'text-rose-300'
-                  : sub.status === 'grace_period'
-                    ? 'text-[#d4a373]'
-                    : sub.status === 'expiring_soon'
-                      ? 'text-[#d4a373]'
-                      : 'text-emerald-300'
-              }`}
+ sub.isLocked
+ ? 'text-rose-300'
+ : sub.status === 'grace_period'
+ ? 'text-[#d4a373]'
+ : sub.status === 'expiring_soon'
+ ? 'text-[#d4a373]'
+ : 'text-emerald-300'
+ }`}
             >
               {sub.isLocked
                 ? '0 أيام (مقفول تلقائياً)'
@@ -213,7 +213,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
       {/* MasterCard Card + One-Tap Copy + WhatsApp CTA */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Royal Navy & Gold MasterCard Box */}
-        <section className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#173439] via-[#132a2e] to-[#0d1f22] text-white p-6 border border-[#d4a373]/50 shadow-lg flex flex-col justify-between gap-6">
+        <section className="lg:col-span-7 rounded-2xl bg-gradient-to-br from-[#173439] via-[#132a2e] to-[#0d1f22] text-white p-6 border border-[#d4a373]/50 flex flex-col justify-between gap-6">
           <div className="flex items-start justify-between gap-3">
             <div>
               <p className="text-xs font-bold text-[#d4a373]">بيانات التحويل الرسمية</p>
@@ -266,7 +266,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
         </section>
 
         {/* Direct WhatsApp Verification Card */}
-        <section className="lg:col-span-5 rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 flex flex-col justify-between gap-5">
+        <section className="lg:col-span-5 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 flex flex-col justify-between gap-5">
           <div className="space-y-2">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
               <MessageCircle className="h-6 w-6" />
@@ -292,7 +292,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
       </div>
 
       {/* In-App Receipt Upload Form */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-white">
@@ -346,7 +346,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
 
             {receiptPreview ? (
               <div className="rounded-2xl overflow-hidden border border-[#d4a373]/20 bg-[#132a2e]">
-                <img
+                <img loading="lazy" decoding="async"
                   src={receiptPreview}
                   alt="معاينة صورة الوصل"
                   className="w-full h-[150px] object-cover"
@@ -373,7 +373,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
             <button
               type="submit"
               disabled={!receiptPreview}
-              className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
+              className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
             >
               <Send className="h-4 w-4 text-[#d4a373]" />
               <span>رفع وصل التحويل للأستاذة</span>
@@ -384,7 +384,7 @@ export const StudentPaymentView: React.FC<StudentPaymentViewProps> = ({ onBack }
 
       {/* Student Renewal Request History */}
       {myRequests.length > 0 && (
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
           <div className="px-5 py-3.5 border-b border-[#d4a373]/15 bg-white/[0.04] text-xs font-extrabold text-white">
             سجل طلبات التجديد الخاصة بك ({myRequests.length})
           </div>

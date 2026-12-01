@@ -66,7 +66,7 @@ export const AdminModerators: React.FC = () => {
   // Hard security guard — strictly Super Admin only
   if (!isSuperAdmin) {
     return (
-      <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-rose-400/35 p-8 text-center space-y-2">
+      <div className="rounded-2xl bg-[#132a2e] border border-rose-400/35 p-8 text-center space-y-2">
         <Lock className="h-8 w-8 text-rose-400 mx-auto" />
         <h1 className="text-lg font-extrabold text-white">صلاحية محصورة بالسوبر أدمن</h1>
         <p className="text-sm text-slate-300">
@@ -193,7 +193,7 @@ export const AdminModerators: React.FC = () => {
       {/* Add / Edit Moderator Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden shadow-sm"
+        className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden shadow-sm"
       >
         <div className="bg-[#132a2e] px-5 py-4 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -329,7 +329,7 @@ export const AdminModerators: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedPermissions([...ALL_ADMIN_PERMISSIONS])}
-                  className="min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
+                  className="min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
                 >
                   تحديد الكل
                 </button>
@@ -351,12 +351,12 @@ export const AdminModerators: React.FC = () => {
                   <label
                     key={perm.key}
                     className={`cursor-pointer rounded-xl border p-3.5 flex items-start gap-3 transition-colors select-none ${
-                      checked
-                        ? isDeletePerm
-                          ? 'border-red-400 bg-rose-500/12'
-                          : 'border-[#d4a373] bg-amber-500/12'
-                        : 'border-[#d4a373]/20 bg-white/[0.035] hover:border-[#d4a373]/50'
-                    }`}
+ checked
+ ? isDeletePerm
+ ? 'border-red-400 bg-rose-500/12'
+ : 'border-[#d4a373] bg-amber-500/12'
+ : 'border-[#d4a373]/20 bg-white/[0.035] hover:border-[#d4a373]/50'
+ }`}
                   >
                     <input
                       type="checkbox"
@@ -399,7 +399,7 @@ export const AdminModerators: React.FC = () => {
               <button
                 type="button"
                 onClick={resetForm}
-                className="min-h-[46px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
+                className="min-h-[46px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
               >
                 إلغاء
               </button>
@@ -409,7 +409,7 @@ export const AdminModerators: React.FC = () => {
       </form>
 
       {/* Current Moderators Table */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden shadow-sm">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-[#d4a373]/20 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-base font-extrabold text-white">
@@ -465,7 +465,7 @@ export const AdminModerators: React.FC = () => {
                       </td>
 
                       <td className="py-4 px-4">
-                        <span className="inline-flex items-center rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-2.5 py-1 text-xs font-bold text-white">
+                        <span className="inline-flex items-center rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-2.5 py-1 text-xs font-bold text-white">
                           {mod.adminRoleTitle || 'مشرف عام'}
                         </span>
                       </td>
@@ -478,10 +478,10 @@ export const AdminModerators: React.FC = () => {
                               <span
                                 key={pKey}
                                 className={`inline-flex items-center rounded-lg px-2 py-0.5 text-[11px] font-bold border ${
-                                  pKey === 'can_delete'
-                                    ? 'bg-rose-500/15 text-rose-300 border-rose-400/35'
-                                    : 'bg-white/[0.06] text-slate-100 border-[#d4a373]/20'
-                                }`}
+ pKey === 'can_delete'
+ ? 'bg-rose-500/15 text-rose-300 border-rose-400/35'
+ : 'bg-white/[0.06] text-slate-100 border-[#d4a373]/20'
+ }`}
                               >
                                 {meta?.shortLabel ?? pKey}
                               </span>
@@ -493,15 +493,15 @@ export const AdminModerators: React.FC = () => {
                       <td className="py-4 px-4 whitespace-nowrap">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-extrabold ${
-                            mod.isActive
-                              ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
-                              : 'bg-rose-500/15 text-rose-300 border border-rose-400/35'
-                          }`}
+ mod.isActive
+ ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
+ : 'bg-rose-500/15 text-rose-300 border border-rose-400/35'
+ }`}
                         >
                           <span
                             className={`h-2 w-2 rounded-full ${
-                              mod.isActive ? 'bg-emerald-500' : 'bg-red-500'
-                            }`}
+ mod.isActive ? 'bg-emerald-500' : 'bg-red-500'
+ }`}
                           />
                           <span>{mod.isActive ? 'نشط' : 'موقوف مؤقتاً'}</span>
                         </span>
@@ -512,7 +512,7 @@ export const AdminModerators: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleEditModerator(mod)}
-                            className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
+                            className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
                           >
                             <Pencil className="h-3.5 w-3.5 text-[#d4a373]" />
                             <span>تعديل الصلاحيات والدور</span>
@@ -522,10 +522,10 @@ export const AdminModerators: React.FC = () => {
                             type="button"
                             onClick={() => handleToggleStatus(mod)}
                             className={`min-h-[36px] inline-flex items-center gap-1 rounded-lg px-2.5 text-xs font-bold border ${
-                              mod.isActive
-                                ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
-                                : 'border-emerald-300 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-100'
-                            }`}
+ mod.isActive
+ ? 'border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+ : 'border-emerald-300 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-100'
+ }`}
                           >
                             {mod.isActive ? (
                               <>

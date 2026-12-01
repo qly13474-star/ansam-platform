@@ -98,8 +98,8 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
               <span className="block text-slate-400">سعر الدورة الكاملة</span>
               <strong
                 className={`font-mono text-base tabular-nums ${
-                  coursePrice === 0 ? 'text-emerald-400' : 'text-[#d4a373]'
-                }`}
+ coursePrice === 0 ? 'text-emerald-400' : 'text-[#d4a373]'
+ }`}
               >
                 {coursePrice === 0 ? 'مجانية' : formatIqd(coursePrice)}
               </strong>
@@ -135,10 +135,10 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
           type="button"
           onClick={() => setActiveTab('lessons')}
           className={`min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'lessons'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'lessons'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <PlayCircle className="h-4 w-4 shrink-0" />
           <span>المحاضرات المسجلة</span>
@@ -148,10 +148,10 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
           type="button"
           onClick={() => setActiveTab('notes')}
           className={`min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'notes'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'notes'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <FileText className="h-4 w-4 shrink-0" />
           <span>الملازم (PDF)</span>
@@ -161,10 +161,10 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
           type="button"
           onClick={() => setActiveTab('quizzes')}
           className={`min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'quizzes'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'quizzes'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <ClipboardCheck className="h-4 w-4 shrink-0" />
           <span>الاختبارات</span>
@@ -186,7 +186,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                     onMarkWatched={markLessonWatched}
                     onBack={onBack}
                   />
-                  <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-3">
+                  <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <h2 className="text-base sm:text-lg font-extrabold text-white">
                         {activeLesson.title}
@@ -222,7 +222,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                   </div>
                 </>
               ) : (
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-8 text-center space-y-4">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-8 text-center space-y-4">
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-[#d4a373]">
                     <Lock className="h-7 w-7" />
                   </div>
@@ -254,7 +254,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                   <button
                     type="button"
                     onClick={onOpenActivation}
-                    className="mt-2 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
+                    className="mt-2 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
                   >
                     <KeyRound className="h-4 w-4 text-[#d4a373]" />
                     <span>تفعيل كود دورة أو محاضرة الآن</span>
@@ -262,14 +262,14 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                 </div>
               )
             ) : (
-              <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center text-sm text-slate-400">
+              <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center text-sm text-slate-400">
                 لا توجد محاضرات مسجلة مضافة لهذه الدورة بعد.
               </div>
             )}
           </div>
 
           {/* Lessons Playlist */}
-          <div className="lg:col-span-4 rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+          <div className="lg:col-span-4 rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
             <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-white">قائمة المحاضرات</h3>
               <span className="text-xs text-slate-400 tabular-nums">
@@ -289,8 +289,8 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                     type="button"
                     onClick={() => setSelectedLessonId(lesson.id)}
                     className={`w-full min-h-[68px] px-4 py-3.5 text-right flex items-start gap-3 transition-colors ${
-                      isSelected ? 'bg-[#132a2e] text-white' : 'hover:bg-white/[0.08] text-white'
-                    }`}
+ isSelected ? 'bg-[#132a2e] text-white' : 'hover:bg-white/[0.08] text-white'
+ }`}
                   >
                     <div className="mt-0.5 shrink-0">
                       {!unlocked ? (
@@ -313,8 +313,8 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                       </p>
                       <div
                         className={`mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] tabular-nums ${
-                          isSelected ? 'text-slate-300' : 'text-slate-400'
-                        }`}
+ isSelected ? 'text-slate-300' : 'text-slate-400'
+ }`}
                       >
                         <span className="inline-flex items-center gap-1.5">
                           <Clock className="h-3 w-3" />
@@ -323,18 +323,18 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                         </span>
                         <span
                           className={`font-extrabold ${
-                            lessonPrice === 0
-                              ? isSelected
-                                ? 'text-emerald-400'
-                                : 'text-emerald-300'
-                              : unlocked
-                                ? isSelected
-                                  ? 'text-[#d4a373]'
-                                  : 'text-sky-300'
-                                : isSelected
-                                  ? 'text-[#d4a373]'
-                                  : 'text-[#d4a373]'
-                          }`}
+ lessonPrice === 0
+ ? isSelected
+ ? 'text-emerald-400'
+ : 'text-emerald-300'
+ : unlocked
+ ? isSelected
+ ? 'text-[#d4a373]'
+ : 'text-sky-300'
+ : isSelected
+ ? 'text-[#d4a373]'
+ : 'text-[#d4a373]'
+ }`}
                         >
                           {lessonPrice === 0
                             ? 'مجانية'
@@ -355,7 +355,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
       {/* Tab 2: Protected PDF Notes */}
       {activeTab === 'notes' && (
         !isCourseUnlocked ? (
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-10 text-center max-w-2xl mx-auto">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-10 text-center max-w-2xl mx-auto">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-[#d4a373]">
               <Lock className="h-7 w-7" />
             </div>
@@ -369,7 +369,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
             <button
               type="button"
               onClick={onOpenActivation}
-              className="mt-6 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
+              className="mt-6 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
             >
               <KeyRound className="h-4 w-4 text-[#d4a373]" />
               <span>تفعيل كود الدورة الآن</span>
@@ -385,10 +385,10 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                     type="button"
                     onClick={() => setSelectedNoteId(n.id)}
                     className={`min-h-[42px] rounded-xl px-4 text-xs font-bold border transition-colors ${
-                      activeNote?.id === n.id
-                        ? 'bg-[#132a2e] text-white border-[#d4a373]'
-                        : 'bg-white/[0.045] backdrop-blur-xl text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
-                    }`}
+ activeNote?.id === n.id
+ ? 'bg-[#132a2e] text-white border-[#d4a373]'
+ : 'bg-[#132a2e] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
+ }`}
                   >
                     {n.title}
                   </button>
@@ -404,7 +404,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                 onBack={() => setActiveTab('lessons')}
               />
             ) : (
-              <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
+              <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
                 لم يتم رفع ملازم PDF لهذه الدورة بعد.
               </div>
             )}
@@ -415,7 +415,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
       {/* Tab 3: Interactive Quizzes */}
       {activeTab === 'quizzes' && (
         !isCourseUnlocked ? (
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-6 sm:p-10 text-center max-w-2xl mx-auto">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-6 sm:p-10 text-center max-w-2xl mx-auto">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-500/15 text-[#d4a373]">
               <Lock className="h-7 w-7" />
             </div>
@@ -429,7 +429,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
             <button
               type="button"
               onClick={onOpenActivation}
-              className="mt-6 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
+              className="mt-6 min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
             >
               <KeyRound className="h-4 w-4 text-[#d4a373]" />
               <span>تفعيل كود الدورة الآن</span>
@@ -445,10 +445,10 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                     type="button"
                     onClick={() => setSelectedQuizId(q.id)}
                     className={`min-h-[42px] rounded-xl px-4 text-xs font-bold border transition-colors ${
-                      activeQuiz?.id === q.id
-                        ? 'bg-[#132a2e] text-white border-[#d4a373]'
-                        : 'bg-white/[0.045] backdrop-blur-xl text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
-                    }`}
+ activeQuiz?.id === q.id
+ ? 'bg-[#132a2e] text-white border-[#d4a373]'
+ : 'bg-[#132a2e] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
+ }`}
                   >
                     {q.title}
                   </button>
@@ -466,7 +466,7 @@ export const CourseDetailView: React.FC<CourseDetailViewProps> = ({
                 onBack={() => setActiveTab('lessons')}
               />
             ) : (
-              <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
+              <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center text-sm text-slate-400">
                 لا توجد اختبارات مضافة لهذه الدورة حالياً.
               </div>
             )}

@@ -277,7 +277,7 @@ export const AdminStages: React.FC = () => {
         <button
           type="button"
           onClick={() => setShowCreateForm((v) => !v)}
-          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
+          className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
         >
           <Plus className="h-4 w-4 text-[#d4a373]" />
           <span>{showCreateForm ? 'إغلاق النموذج' : 'إضافة مرحلة دراسية جديدة'}</span>
@@ -298,7 +298,7 @@ export const AdminStages: React.FC = () => {
       {showCreateForm && (
         <form
           onSubmit={handleCreateTrack}
-          className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border-2 border-[#d4a373]/25 p-5 sm:p-6 space-y-4"
+          className="rounded-2xl bg-[#132a2e] border-2 border-[#d4a373]/25 p-5 sm:p-6 space-y-4"
         >
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-[#d4a373]" />
@@ -394,7 +394,7 @@ export const AdminStages: React.FC = () => {
           <div className="flex items-center gap-2 pt-2">
             <button
               type="submit"
-              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-sm font-extrabold text-white hover:brightness-110"
+              className="min-h-[44px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-sm font-extrabold text-white hover:brightness-110"
             >
               حفظ وإضافة المرحلة
             </button>
@@ -422,7 +422,7 @@ export const AdminStages: React.FC = () => {
           return (
             <section
               key={track.id}
-              className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+              className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
             >
               {/* Stage Header */}
               <div className="bg-white/[0.04] border-b border-[#d4a373]/20 px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -432,13 +432,13 @@ export const AdminStages: React.FC = () => {
                       type="text"
                       value={editTrackLabel}
                       onChange={(e) => setEditTrackLabel(e.target.value)}
-                      className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-bold text-white"
+                      className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-bold text-white"
                     />
                     <input
                       type="text"
                       value={editTrackDesc}
                       onChange={(e) => setEditTrackDesc(e.target.value)}
-                      className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs text-slate-200"
+                      className="min-h-[40px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs text-slate-200"
                     />
                   </div>
                 ) : (
@@ -468,7 +468,7 @@ export const AdminStages: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setEditingTrackId(null)}
-                        className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-slate-300"
+                        className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs font-bold text-slate-300"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>إلغاء</span>
@@ -483,7 +483,7 @@ export const AdminStages: React.FC = () => {
                           setEditTrackLabel(track.label);
                           setEditTrackDesc(track.description);
                         }}
-                        className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
+                        className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-[#132a2e] px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
                       >
                         <Pencil className="h-3.5 w-3.5 text-[#d4a373]" />
                         <span>تعديل الاسم</span>
@@ -532,7 +532,7 @@ export const AdminStages: React.FC = () => {
                                 onChange={(e) =>
                                   setEditingItem({ ...editingItem, value: e.target.value })
                                 }
-                                className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-white"
+                                className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 text-xs font-bold text-white"
                               />
                               <button
                                 type="button"
@@ -545,7 +545,7 @@ export const AdminStages: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setEditingItem(null)}
-                                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl text-slate-300"
+                                className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-[#132a2e] text-slate-300"
                                 aria-label="إلغاء"
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -608,7 +608,7 @@ export const AdminStages: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleAddClass(track)}
-                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3.5 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3.5 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5 text-[#d4a373]" />
                       <span>إضافة صف</span>
@@ -652,7 +652,7 @@ export const AdminStages: React.FC = () => {
                                   onChange={(e) =>
                                     setEditingItem({ ...editingItem, value: e.target.value })
                                   }
-                                  className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-white"
+                                  className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 text-xs font-bold text-white"
                                 />
                                 <button
                                   type="button"
@@ -665,7 +665,7 @@ export const AdminStages: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setEditingItem(null)}
-                                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl text-slate-300"
+                                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-[#132a2e] text-slate-300"
                                   aria-label="إلغاء"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -729,7 +729,7 @@ export const AdminStages: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleAddSpec(track)}
-                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-[#d4a373] bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-white hover:bg-white/[0.08] whitespace-nowrap"
+                      className="min-h-[40px] inline-flex items-center gap-1 rounded-xl border border-[#d4a373] bg-[#132a2e] px-3.5 text-xs font-bold text-white hover:bg-white/[0.08] whitespace-nowrap"
                     >
                       <Plus className="h-3.5 w-3.5 text-[#d4a373]" />
                       <span>إضافة قسم/فرع</span>
@@ -771,7 +771,7 @@ export const AdminStages: React.FC = () => {
                                   onChange={(e) =>
                                     setEditingItem({ ...editingItem, value: e.target.value })
                                   }
-                                  className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-white"
+                                  className="flex-1 min-h-[34px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 text-xs font-bold text-white"
                                 />
                                 <button
                                   type="button"
@@ -784,7 +784,7 @@ export const AdminStages: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setEditingItem(null)}
-                                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl text-slate-300"
+                                  className="h-8 w-8 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-[#132a2e] text-slate-300"
                                   aria-label="إلغاء"
                                 >
                                   <X className="h-3.5 w-3.5" />

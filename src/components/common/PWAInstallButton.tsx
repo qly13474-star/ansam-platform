@@ -59,7 +59,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleClick}
-          className={`w-full flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-extrabold text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 shadow-[0_8px_24px_-6px_rgba(212,163,115,0.45)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer ${className}`}
+          className={`w-full flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-xs font-extrabold text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer ${className}`}
         >
           <span className="flex items-center gap-2.5">
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#0d1f22]/15 border border-[#0d1f22]/15">
@@ -78,7 +78,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         <button
           type="button"
           onClick={handleClick}
-          className={`inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-black text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 shadow-[0_8px_24px_-6px_rgba(212,163,115,0.45)] hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap ${className}`}
+          className={`inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-black text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap ${className}`}
         >
           <Download className="h-4 w-4 shrink-0" />
           <span>تثبيت التطبيق</span>
@@ -88,7 +88,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
           type="button"
           onClick={handleClick}
           aria-label="تثبيت التطبيق على جهازك"
-          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 shadow-[0_6px_18px_-4px_rgba(212,163,115,0.45)] hover:brightness-105 active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap ${className}`}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-black text-[#0d1f22] bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] border border-[#f3d8b8]/45 hover:brightness-105 active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap ${className}`}
         >
           <Download className="h-3.5 w-3.5 shrink-0" />
           <span>تثبيت التطبيق</span>
@@ -100,29 +100,29 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
         typeof document !== 'undefined' &&
         createPortal(
           <div
-            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
             onClick={() => setShowGuideModal(false)}
             role="dialog"
             aria-modal="true"
             aria-label="تثبيت تطبيق منصة الأستاذة أنسام الشريفي"
           >
             <div
-              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#132a2e] border border-[#d4a373]/40 shadow-[0_24px_80px_-16px_rgba(5,14,16,0.9)] relative"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-3xl bg-[#132a2e] border border-[#d4a373]/40 relative"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Ambient emerald top glow */}
               <div
-                className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-72 rounded-full bg-[#1f5c59]/40 blur-3xl"
+                className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-48 w-72 rounded-full bg-[#1f5c59]/40"
                 aria-hidden="true"
               />
 
               {/* Header */}
               <div className="relative px-5 pt-5 pb-4 border-b border-[#d4a373]/20 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={logoImg}
                     alt="أيقونة تطبيق الأستاذة أنسام الشريفي"
-                    className="h-12 w-12 rounded-2xl border border-[#d4a373]/55 shadow-[0_0_20px_-4px_rgba(212,163,115,0.45)] object-cover shrink-0"
+                    className="h-12 w-12 rounded-2xl border border-[#d4a373]/55 object-cover shrink-0"
                   />
                   <div>
                     <h3 className="text-sm sm:text-base font-black text-white">
@@ -252,7 +252,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowGuideModal(false)}
-                  className="w-full mt-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] py-3 text-sm font-black text-[#0d1f22] shadow-[0_8px_24px_-6px_rgba(212,163,115,0.45)] hover:brightness-105 transition-all cursor-pointer"
+                  className="w-full mt-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] py-3 text-sm font-black text-[#0d1f22] hover:brightness-105 transition-all cursor-pointer"
                 >
                   فهمت، شكراً
                 </button>

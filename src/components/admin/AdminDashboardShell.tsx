@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { lazy, memo, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   LayoutDashboard,
   Radio,
@@ -30,21 +30,6 @@ import {
   Phone,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
-import { TeacherLiveStudio } from './TeacherLiveStudio';
-import { AdminCodes } from './AdminCodes';
-import { AdminStudents } from './AdminStudents';
-import { AdminCourses } from './AdminCourses';
-import { AdminQuizzes } from './AdminQuizzes';
-import { AdminAssignments } from './AdminAssignments';
-import { AdminPayments } from './AdminPayments';
-import { AdminStages } from './AdminStages';
-import { AdminStore } from './AdminStore';
-import { AdminTeacherCV } from './AdminTeacherCV';
-import { AdminComplaints } from './AdminComplaints';
-import { AdminInquiries } from './AdminInquiries';
-import { AdminLiveSchedule } from './AdminLiveSchedule';
-import { AdminModerators } from './AdminModerators';
-import { SecurityPinModal } from './SecurityPinModal';
 import { BackButton } from '../common/BackButton';
 import { useHardwareBackButton } from '../../hooks/useHardwareBackButton';
 import { TrackId } from '../../types';
@@ -56,7 +41,56 @@ import {
 import { formatWhatsappCleanNumber } from '../../utils/whatsapp';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
 
-export const AdminDashboardShell: React.FC = () => {
+const TeacherLiveStudio = lazy(() =>
+  import('./TeacherLiveStudio').then((m) => ({ default: m.TeacherLiveStudio }))
+);
+const AdminCodes = lazy(() => import('./AdminCodes').then((m) => ({ default: m.AdminCodes })));
+const AdminStudents = lazy(() =>
+  import('./AdminStudents').then((m) => ({ default: m.AdminStudents }))
+);
+const AdminCourses = lazy(() =>
+  import('./AdminCourses').then((m) => ({ default: m.AdminCourses }))
+);
+const AdminQuizzes = lazy(() =>
+  import('./AdminQuizzes').then((m) => ({ default: m.AdminQuizzes }))
+);
+const AdminAssignments = lazy(() =>
+  import('./AdminAssignments').then((m) => ({ default: m.AdminAssignments }))
+);
+const AdminPayments = lazy(() =>
+  import('./AdminPayments').then((m) => ({ default: m.AdminPayments }))
+);
+const AdminStages = lazy(() => import('./AdminStages').then((m) => ({ default: m.AdminStages })));
+const AdminStore = lazy(() => import('./AdminStore').then((m) => ({ default: m.AdminStore })));
+const AdminTeacherCV = lazy(() =>
+  import('./AdminTeacherCV').then((m) => ({ default: m.AdminTeacherCV }))
+);
+const AdminComplaints = lazy(() =>
+  import('./AdminComplaints').then((m) => ({ default: m.AdminComplaints }))
+);
+const AdminInquiries = lazy(() =>
+  import('./AdminInquiries').then((m) => ({ default: m.AdminInquiries }))
+);
+const AdminLiveSchedule = lazy(() =>
+  import('./AdminLiveSchedule').then((m) => ({ default: m.AdminLiveSchedule }))
+);
+const AdminModerators = lazy(() =>
+  import('./AdminModerators').then((m) => ({ default: m.AdminModerators }))
+);
+const SecurityPinModal = lazy(() =>
+  import('./SecurityPinModal').then((m) => ({ default: m.SecurityPinModal }))
+);
+
+const AdminSectionFallback: React.FC = () => (
+  <div className="flex items-center justify-center py-16">
+    <div className="flex items-center gap-2.5 rounded-xl bg-[#132a2e] border border-[#d4a373]/25 px-4 py-3 text-xs font-bold text-slate-200">
+      <span className="h-4 w-4 rounded-full border-2 border-[#d4a373]/30 border-t-[#d4a373] animate-spin" />
+      <span>جاري تحميل القسم...</span>
+    </div>
+  </div>
+);
+
+export const AdminDashboardShell: React.FC = memo(() => {
   const {
     db,
     liveSession,
@@ -66,7 +100,6 @@ export const AdminDashboardShell: React.FC = () => {
     hasPermission,
     logout,
     resetDemoPlatform,
-    startDemoLiveQuizPreview,
     getTrackName,
     updateBreakingAnnouncement,
     toggleBreakingAnnouncement,
@@ -138,21 +171,41 @@ export const AdminDashboardShell: React.FC = () => {
 
   useHardwareBackButton(handleAdminBack, true);
 
+  const {
+    moderatorsCount,
+    activeModeratorsCount,
+    students,
+    unusedCodesCount,
+    pendingRenewalsCount,
+    preparingStoreOrdersCount,
+    pendingComplaintsCount,
+    pendingInquiriesCount,
+  } = useMemo(() => {
+    const mods = db.users.filter((u) => u.role === 'admin' && !u.isSuperAdmin);
+    return {
+      moderatorsCount: mods.length,
+      activeModeratorsCount: mods.filter((u) => u.isActive).length,
+      students: db.users.filter((u) => u.role === 'student'),
+      unusedCodesCount: db.activationCodes.filter((c) => !c.isUsed).length,
+      pendingRenewalsCount: db.renewalRequests.filter((r) => r.status === 'pending').length,
+      preparingStoreOrdersCount: db.storeOrders.filter((o) => o.status === 'preparing').length,
+      pendingComplaintsCount: db.complaints.filter((c) => c.status === 'pending').length,
+      pendingInquiriesCount: db.inquiries.filter((i) => i.status === 'pending').length,
+    };
+  }, [
+    db.users,
+    db.activationCodes,
+    db.renewalRequests,
+    db.storeOrders,
+    db.complaints,
+    db.inquiries,
+  ]);
+
   if (!currentUser) return null;
 
   const roleSubtitle =
     currentUser.adminRoleTitle?.trim() ||
     (isSuperAdmin ? 'السوبر أدمن — صاحبة المنصة' : 'مشرف بالمنصة');
-  const moderatorsCount = db.users.filter((u) => u.role === 'admin' && !u.isSuperAdmin).length;
-  const activeModeratorsCount = db.users.filter(
-    (u) => u.role === 'admin' && !u.isSuperAdmin && u.isActive
-  ).length;
-  const students = db.users.filter((u) => u.role === 'student');
-  const unusedCodesCount = db.activationCodes.filter((c) => !c.isUsed).length;
-  const pendingRenewalsCount = db.renewalRequests.filter((r) => r.status === 'pending').length;
-  const preparingStoreOrdersCount = db.storeOrders.filter((o) => o.status === 'preparing').length;
-  const pendingComplaintsCount = db.complaints.filter((c) => c.status === 'pending').length;
-  const pendingInquiriesCount = db.inquiries.filter((i) => i.status === 'pending').length;
 
   const allNavItems: {
     id: AdminSectionKey;
@@ -219,17 +272,17 @@ export const AdminDashboardShell: React.FC = () => {
   return (
     <div className="min-h-[100dvh] bg-[#0d1f22] text-white flex flex-col lg:flex-row overflow-x-hidden">
       {/* Desktop Sidebar (260px Dark Luxury Obsidian Glass) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#132a2e]/95 backdrop-blur-2xl text-white shrink-0 border-l border-[#d4a373]/20">
+      <aside className="hidden lg:flex lg:w-64 lg:flex-col bg-[#132a2e] text-white shrink-0 border-l border-[#d4a373]/20">
         <div className="p-5 border-b border-[#d4a373]/20">
           <div className="flex items-center gap-3">
             {isSuperAdmin ? (
-              <img
+              <img loading="lazy" decoding="async"
                 src={logoImg}
                 alt="منصة الأستاذة أنسام الشريفي"
-                className="h-11 w-11 rounded-2xl border border-[#d4a373]/50 shadow-[0_0_20px_-4px_rgba(212,163,115,0.75)] object-cover shrink-0"
+                className="h-11 w-11 rounded-2xl border border-[#d4a373]/50 object-cover shrink-0"
               />
             ) : (
-              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shrink-0 shadow-[0_0_20px_-4px_rgba(212,163,115,0.7)]">
+              <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shrink-0">
                 <UserCog className="h-5 w-5" />
               </div>
             )}
@@ -250,20 +303,20 @@ export const AdminDashboardShell: React.FC = () => {
                 type="button"
                 onClick={() => navigateToSection(item.id)}
                 className={`w-full min-h-[46px] flex items-center justify-between gap-3 rounded-xl px-3.5 text-sm font-bold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-gradient-to-l from-[#1f5c59]/45 via-[#132a2e]/40 to-[#d4a373]/25 text-white border border-[#d4a373]/45 shadow-[0_0_20px_-8px_rgba(212,163,115,0.75)]'
-                    : 'text-slate-300 border border-transparent hover:bg-white/[0.06] hover:text-white'
-                }`}
+ active
+ ? 'bg-gradient-to-l from-[#1f5c59]/45 via-[#132a2e]/40 to-[#d4a373]/25 text-white border border-[#d4a373]/45 '
+ : 'text-slate-300 border border-transparent hover:bg-white/[0.06] hover:text-white'
+ }`}
               >
                 <span className="flex items-center gap-3">
                   <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#d4a373]' : ''}`} />
                   <span>{item.label}</span>
                 </span>
                 {item.id === 'live' && liveSession.isLive && (
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
                 )}
                 {item.id === 'quizzes' && liveQuizRoom.status === 'active' && (
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  <span className="h-2 w-2 rounded-full bg-red-500" />
                 )}
                 {item.id === 'payments' && pendingRenewalsCount > 0 && (
                   <span className="min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-[10px] font-extrabold text-white flex items-center justify-center font-mono tabular-nums">
@@ -310,7 +363,7 @@ export const AdminDashboardShell: React.FC = () => {
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Workspace Header */}
-        <header className="sticky top-0 z-30 bg-[#132a2e]/95 backdrop-blur-2xl border-b border-[#d4a373]/20 px-3 sm:px-6 pt-safe">
+        <header className="sticky top-0 z-30 bg-[#132a2e] border-b border-[#d4a373]/20 px-3 sm:px-6 pt-safe">
           <div className="h-14 flex items-center justify-between gap-2 sm:gap-4 w-full">
           <div className="flex items-center gap-2.5 text-sm min-w-0">
             {section !== 'overview' && (
@@ -336,19 +389,14 @@ export const AdminDashboardShell: React.FC = () => {
             {hasPermission('quizzes_live_chat') && (
               <button
                 type="button"
-                onClick={() => {
-                  if (liveQuizRoom.status === 'idle') {
-                    startDemoLiveQuizPreview();
-                  }
-                  navigateToSection('quizzes');
-                }}
+                onClick={() => navigateToSection('quizzes')}
                 className="min-h-[38px] hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 px-3 text-xs font-extrabold text-white hover:bg-amber-500/25 whitespace-nowrap"
               >
                 <ClipboardCheck className="h-3.5 w-3.5 text-[#d4a373]" />
                 <span>
                   {liveQuizRoom.status === 'active'
                     ? 'فتح محادثة الكوز المباشر'
-                    : 'معاينة محادثة كوز مباشر'}
+                    : 'غرفة الكوزات المباشرة'}
                 </span>
               </button>
             )}
@@ -356,7 +404,7 @@ export const AdminDashboardShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigateToSection('live')}
-                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3.5 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
+                className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3.5 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
               >
                 <Radio className="h-3.5 w-3.5 text-[#d4a373]" />
                 <span>{liveSession.isLive ? 'إدارة البث' : 'بدء بث مباشر'}</span>
@@ -375,7 +423,7 @@ export const AdminDashboardShell: React.FC = () => {
         </header>
 
         {/* Mobile Section Switcher */}
-        <div className="lg:hidden bg-white/[0.045] backdrop-blur-xl border-b border-[#d4a373]/20 px-3 py-2 overflow-x-auto">
+        <div className="lg:hidden bg-[#132a2e] border-b border-[#d4a373]/20 px-3 py-2 overflow-x-auto">
           <div className="flex items-center gap-1.5 min-w-max">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -386,10 +434,10 @@ export const AdminDashboardShell: React.FC = () => {
                   type="button"
                   onClick={() => navigateToSection(item.id)}
                   className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold whitespace-nowrap transition-all ${
-                    active
-                      ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shadow-[0_6px_18px_-6px_rgba(31,92,89,0.75)]'
-                      : 'bg-white/[0.06] text-slate-200 hover:bg-white/10'
-                  }`}
+ active
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white '
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/10'
+ }`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span>{item.label}</span>
@@ -409,7 +457,7 @@ export const AdminDashboardShell: React.FC = () => {
                     <p className="text-xs font-bold text-[#d4a373]">
                       أهلاً بك، {currentUser.fullName}
                     </p>
-                    <span className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-2.5 py-0.5 text-[11px] font-extrabold text-white">
                       {roleSubtitle}
                     </span>
                   </div>
@@ -474,7 +522,7 @@ export const AdminDashboardShell: React.FC = () => {
 
               {/* 4-Column KPI Strip (Tabular Numerals, Flat Single Elevation) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-2">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>إجمالي الطلاب المسجّلين</span>
                     <Users className="h-4 w-4 text-[#d4a373]" />
@@ -488,7 +536,7 @@ export const AdminDashboardShell: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-2">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>الطلاب حسب المرحلة ({db.tracks.length})</span>
                     <GraduationCap className="h-4 w-4 text-[#d4a373]" />
@@ -510,7 +558,7 @@ export const AdminDashboardShell: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-2">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-400">
                     <span>الدورات النشطة والأكواد</span>
                     <BookOpen className="h-4 w-4 text-[#d4a373]" />
@@ -523,9 +571,9 @@ export const AdminDashboardShell: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="rounded-2xl bg-[#132a2e] text-white p-5 space-y-2">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 text-white p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span>حالة سيرفر البث (LiveKit)</span>
+                    <span>حالة قاعة البث المباشر (Jitsi Meet)</span>
                     <Server className="h-4 w-4 text-[#d4a373]" />
                   </div>
                   <p className="text-2xl font-extrabold text-white font-mono tabular-nums text-right" dir="ltr">
@@ -545,7 +593,7 @@ export const AdminDashboardShell: React.FC = () => {
               {isSuperAdmin && (
                 <section
                   aria-label="إعدادات الدعم الفني (واتساب)"
-                  className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-emerald-500/25 overflow-hidden shadow-[0_12px_32px_-16px_rgba(16,185,129,0.3)]"
+                  className="rounded-2xl bg-[#132a2e] border border-emerald-500/25 overflow-hidden"
                 >
                   <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3 border-b border-[#d4a373]/20">
                     <div className="flex items-center gap-2.5">
@@ -614,7 +662,7 @@ export const AdminDashboardShell: React.FC = () => {
                         <button
                           type="submit"
                           disabled={supportWaSaving}
-                          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white shadow-[0_8px_22px_-6px_rgba(31,92,89,0.7)] hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap cursor-pointer"
+                          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap cursor-pointer"
                         >
                           <Save className="h-4 w-4" />
                           <span>{supportWaSaving ? 'جاري الحفظ...' : 'حفظ الرقم'}</span>
@@ -627,7 +675,7 @@ export const AdminDashboardShell: React.FC = () => {
 
               {/* Breaking Announcement Banner Control Card */}
               {hasPermission('live_announcements') && (
-                <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+                <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
                   <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
                       <Megaphone className="h-4 w-4 text-[#d4a373]" />
@@ -640,10 +688,10 @@ export const AdminDashboardShell: React.FC = () => {
                       type="button"
                       onClick={toggleBreakingAnnouncement}
                       className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
-                        db.breakingAnnouncement.isActive
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30'
-                          : 'bg-white/[0.06] text-slate-300 border border-[#d4a373]/20 hover:bg-[#1f5c59]/35'
-                      }`}
+ db.breakingAnnouncement.isActive
+ ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30'
+ : 'bg-white/[0.06] text-slate-300 border border-[#d4a373]/20 hover:bg-[#1f5c59]/35'
+ }`}
                     >
                       {db.breakingAnnouncement.isActive ? (
                         <>
@@ -691,7 +739,7 @@ export const AdminDashboardShell: React.FC = () => {
                         <select
                           value={bannerTarget}
                           onChange={(e) => setBannerTarget(e.target.value)}
-                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs sm:text-sm font-bold text-white"
+                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs sm:text-sm font-bold text-white"
                         >
                           <option value="all">جميع الطلاب والمراحل</option>
                           {db.tracks.map((trk) => (
@@ -744,7 +792,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('live')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <Radio className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -766,7 +814,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('schedule')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <CalendarClock className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -788,7 +836,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('assignments')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <ClipboardList className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -810,7 +858,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('quizzes')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <ClipboardCheck className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -832,7 +880,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('payments')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <CreditCard className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -854,7 +902,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('codes')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <KeyRound className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -876,7 +924,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('students')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <Users className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -898,7 +946,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('stages')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <Layers className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -920,7 +968,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('courses')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <BookOpen className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -942,7 +990,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('store')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <ShoppingBag className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -964,7 +1012,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('cv')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <FileBadge className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -986,7 +1034,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('complaints')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <MessageSquareWarning className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -1008,7 +1056,7 @@ export const AdminDashboardShell: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateToSection('inquiries')}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
                       <MessageCircleQuestion className="h-5 w-5 text-[#d4a373] mb-3" />
@@ -1029,7 +1077,7 @@ export const AdminDashboardShell: React.FC = () => {
 
               {/* Recent Student Registrations Summary Table */}
               {hasPermission('students_attendance') && (
-                <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+                <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
                   <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between">
                     <h2 className="text-sm font-extrabold text-white">
                       أحدث الطلاب المسجّلين في المنصة
@@ -1082,53 +1130,61 @@ export const AdminDashboardShell: React.FC = () => {
             </div>
           )}
 
-          {section === 'moderators' && isSuperAdmin && <AdminModerators />}
-          {section === 'live' && canAccessAdminSection(currentUser, 'live') && (
-            <TeacherLiveStudio />
-          )}
-          {section === 'schedule' && canAccessAdminSection(currentUser, 'schedule') && (
-            <AdminLiveSchedule />
-          )}
-          {section === 'assignments' && canAccessAdminSection(currentUser, 'assignments') && (
-            <AdminAssignments />
-          )}
-          {section === 'quizzes' && canAccessAdminSection(currentUser, 'quizzes') && (
-            <AdminQuizzes />
-          )}
-          {section === 'payments' && canAccessAdminSection(currentUser, 'payments') && (
-            <AdminPayments />
-          )}
-          {section === 'store' && canAccessAdminSection(currentUser, 'store') && <AdminStore />}
-          {section === 'codes' && canAccessAdminSection(currentUser, 'codes') && <AdminCodes />}
-          {section === 'students' && canAccessAdminSection(currentUser, 'students') && (
-            <AdminStudents />
-          )}
-          {section === 'courses' && canAccessAdminSection(currentUser, 'courses') && (
-            <AdminCourses />
-          )}
-          {section === 'stages' && canAccessAdminSection(currentUser, 'stages') && <AdminStages />}
-          {section === 'cv' && isSuperAdmin && <AdminTeacherCV />}
-          {section === 'complaints' && canAccessAdminSection(currentUser, 'complaints') && (
-            <AdminComplaints />
-          )}
-          {section === 'inquiries' && canAccessAdminSection(currentUser, 'inquiries') && (
-            <AdminInquiries />
-          )}
+          <Suspense fallback={<AdminSectionFallback />}>
+            {section === 'moderators' && isSuperAdmin && <AdminModerators />}
+            {section === 'live' && canAccessAdminSection(currentUser, 'live') && (
+              <TeacherLiveStudio />
+            )}
+            {section === 'schedule' && canAccessAdminSection(currentUser, 'schedule') && (
+              <AdminLiveSchedule />
+            )}
+            {section === 'assignments' && canAccessAdminSection(currentUser, 'assignments') && (
+              <AdminAssignments />
+            )}
+            {section === 'quizzes' && canAccessAdminSection(currentUser, 'quizzes') && (
+              <AdminQuizzes />
+            )}
+            {section === 'payments' && canAccessAdminSection(currentUser, 'payments') && (
+              <AdminPayments />
+            )}
+            {section === 'store' && canAccessAdminSection(currentUser, 'store') && <AdminStore />}
+            {section === 'codes' && canAccessAdminSection(currentUser, 'codes') && <AdminCodes />}
+            {section === 'students' && canAccessAdminSection(currentUser, 'students') && (
+              <AdminStudents />
+            )}
+            {section === 'courses' && canAccessAdminSection(currentUser, 'courses') && (
+              <AdminCourses />
+            )}
+            {section === 'stages' && canAccessAdminSection(currentUser, 'stages') && <AdminStages />}
+            {section === 'cv' && isSuperAdmin && <AdminTeacherCV />}
+            {section === 'complaints' && canAccessAdminSection(currentUser, 'complaints') && (
+              <AdminComplaints />
+            )}
+            {section === 'inquiries' && canAccessAdminSection(currentUser, 'inquiries') && (
+              <AdminInquiries />
+            )}
+          </Suspense>
         </main>
       </div>
 
-      <SecurityPinModal
-        isOpen={showResetPinModal}
-        requireSuperAdmin
-        title="تأكيد إعادة ضبط البيانات التجريبية"
-        itemLabel="إعادة ضبط الذاكرة المحلية للمنصة"
-        warningDetail="سيؤدي هذا الإجراء إلى إعادة البيانات المحلية للوضع الافتراضي. يتطلب كلمة مرور السوبر أدمن (الأستاذة أنسام الشريفي) للمتابعة."
-        onConfirm={() => {
-          setShowResetPinModal(false);
-          resetDemoPlatform();
-        }}
-        onCancel={() => setShowResetPinModal(false)}
-      />
+      {showResetPinModal && (
+        <Suspense fallback={null}>
+          <SecurityPinModal
+            isOpen={showResetPinModal}
+            requireSuperAdmin
+            title="تأكيد إعادة ضبط البيانات التجريبية"
+            itemLabel="إعادة ضبط الذاكرة المحلية للمنصة"
+            warningDetail="سيؤدي هذا الإجراء إلى إعادة البيانات المحلية للوضع الافتراضي. يتطلب كلمة مرور السوبر أدمن (الأستاذة أنسام الشريفي) للمتابعة."
+            onConfirm={() => {
+              setShowResetPinModal(false);
+              resetDemoPlatform();
+            }}
+            onCancel={() => setShowResetPinModal(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
-};
+});
+
+AdminDashboardShell.displayName = 'AdminDashboardShell';

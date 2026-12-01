@@ -80,9 +80,9 @@ export const SecurityPinModal: React.FC<SecurityPinModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="security-pin-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
     >
-      <div className="w-full max-w-md rounded-2xl bg-[#132a2e]/95 backdrop-blur-2xl border border-[#d4a373]/35 shadow-[0_24px_80px_-16px_rgba(31,92,89,0.55)] overflow-hidden">
+      <div className="w-full max-w-md rounded-2xl bg-[#132a2e] border border-[#d4a373]/35 overflow-hidden">
         {/* Top Security Header */}
         <div className="bg-gradient-to-l from-[#132a2e]/85 via-[#173439] to-[#132a2e] px-5 py-4 text-white flex items-center justify-between gap-3 border-b border-[#d4a373]/25">
           <div className="flex items-center gap-2.5">
@@ -175,7 +175,7 @@ export const SecurityPinModal: React.FC<SecurityPinModalProps> = ({
               <button
                 type="submit"
                 disabled={isVerifying}
-                className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-rose-600 via-red-600 to-[#9a6b3d] px-4 text-sm font-black text-white shadow-[0_8px_22px_-6px_rgba(225,29,72,0.75)] hover:brightness-110 transition-all cursor-pointer disabled:opacity-60"
+                className="flex-1 min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-rose-600 via-red-600 to-[#9a6b3d] px-4 text-sm font-black text-white hover:brightness-110 transition-all cursor-pointer disabled:opacity-60"
               >
                 {isVerifying ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -190,8 +190,8 @@ export const SecurityPinModal: React.FC<SecurityPinModalProps> = ({
               onClick={onCancel}
               disabled={isVerifying}
               className={`${
-                isDeleteAllowed ? '' : 'flex-1'
-              } min-h-[46px] rounded-xl border border-[#d4a373]/25 bg-white/5 px-4 text-sm font-bold text-slate-200 hover:bg-white/10 hover:text-white cursor-pointer disabled:opacity-50`}
+ isDeleteAllowed ? '' : 'flex-1'
+ } min-h-[46px] rounded-xl border border-[#d4a373]/25 bg-white/5 px-4 text-sm font-bold text-slate-200 hover:bg-white/10 hover:text-white cursor-pointer disabled:opacity-50`}
             >
               {isDeleteAllowed ? 'إلغاء' : 'إغلاق'}
             </button>

@@ -40,18 +40,16 @@ service cloud.firestore {
     // plus verified owner email fallback
     function isSuperAdminEmail() {
       return isSignedIn() &&
-        'email' in request.auth.token &&
-        request.auth.token.email is string &&
+        request.auth.token.get('email', '') is string &&
         (
-          request.auth.token.email.lower() == '07819881629@ansam.edu.iq' ||
-          request.auth.token.email.lower() == 'ansam@ansam.edu.iq' ||
-          request.auth.token.email.lower() == '07819881629@admin.ansam.edu.iq' ||
-          request.auth.token.email.lower() == '07819881629@student.ansam.edu.iq' ||
-          request.auth.token.email.lower() == '07819881629@tabarak.edu.iq' ||
+          request.auth.token.get('email', '').lower() == '07819881629@ansam.edu.iq' ||
+          request.auth.token.get('email', '').lower() == 'ansam@ansam.edu.iq' ||
+          request.auth.token.get('email', '').lower() == '07819881629@admin.ansam.edu.iq' ||
+          request.auth.token.get('email', '').lower() == '07819881629@student.ansam.edu.iq' ||
+          request.auth.token.get('email', '').lower() == '07819881629@tabarak.edu.iq' ||
           (
-            request.auth.token.email.lower() == 'qly13474@gmail.com' &&
-            'email_verified' in request.auth.token &&
-            request.auth.token.email_verified == true
+            request.auth.token.get('email', '').lower() == 'qly13474@gmail.com' &&
+            request.auth.token.get('email_verified', false) == true
           )
         );
     }
@@ -61,9 +59,9 @@ service cloud.firestore {
       return isSuperAdminEmail() || (
         isSignedIn() &&
         exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSuperAdmin == true &&
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isActive == true
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', '') == 'admin' &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isSuperAdmin', false) == true &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isActive', false) == true
       );
     }
 
@@ -72,8 +70,8 @@ service cloud.firestore {
     // =========================================================================
     function isOptionalStringOrNull(field, maxLen) {
       return !(field in incoming()) ||
-        incoming()[field] == null ||
-        (incoming()[field] is string && incoming()[field].size() <= maxLen);
+        incoming().get(field, null) == null ||
+        (incoming().get(field, null) is string && incoming().get(field, '').size() <= maxLen);
     }
 
     function isValidUserPayload() {
@@ -91,7 +89,7 @@ service cloud.firestore {
         (incoming().role == 'student' || incoming().role == 'admin') &&
         incoming().isActive is bool &&
         incoming().track is string && incoming().track.size() > 0 && incoming().track.size() <= 80 &&
-        incoming().subStage is string && incoming().subStage.size() > 0 && incoming().subStage.size() <= 120 &&
+        incoming().subStage is string && incoming().subStage.size() <= 120 &&
         isOptionalStringOrNull('authUid', 128) &&
         isOptionalStringOrNull('name', 140) &&
         isOptionalStringOrNull('username', 80) &&
@@ -113,19 +111,20 @@ service cloud.firestore {
     function isValidStudentSelfCreate(userId) {
       return isValidUserPayload() &&
         incoming().id == userId &&
-        (!('authUid' in incoming()) || incoming().authUid == request.auth.uid) &&
-        incoming().phone.size() >= 10 && incoming().phone.size() <= 15 &&
+        (!('authUid' in incoming()) || incoming().authUid == null || incoming().authUid == request.auth.uid) &&
+        incoming().phone.size() >= 9 && incoming().phone.size() <= 20 &&
         incoming().role == 'student' &&
         incoming().isActive == true &&
         (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false) &&
-        (!('adminRoleTitle' in incoming()) || incoming().adminRoleTitle == null) &&
-        (!('username' in incoming()) || incoming().username == null) &&
+        (!('adminRoleTitle' in incoming()) || incoming().adminRoleTitle == null || incoming().adminRoleTitle == '') &&
+        (!('username' in incoming()) || incoming().username == null || incoming().username == '') &&
         (!('permissions' in incoming()) || (incoming().permissions is list && incoming().permissions.size() == 0)) &&
         (!('enrolledCourseIds' in incoming()) || (incoming().enrolledCourseIds is list && incoming().enrolledCourseIds.size() == 0)) &&
         (!('unlockedLessonIds' in incoming()) || (incoming().unlockedLessonIds is list && incoming().unlockedLessonIds.size() == 0)) &&
         (
           !('subscriptionDueDate' in incoming()) ||
           incoming().subscriptionDueDate == null ||
+          incoming().subscriptionDueDate == '' ||
           (incoming().subscriptionDueDate is string && incoming().subscriptionDueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'))
         );
     }
@@ -201,15 +200,67 @@ service cloud.firestore {
     }
 
     function isValidDeviceLockPayload(studentId) {
-      return incoming().studentId == studentId &&
+      return incoming().keys().hasAll(['studentId', 'deviceId']) &&
+        incoming().keys().hasOnly(['studentId', 'deviceId', 'phone', 'updatedAt']) &&
+        incoming().studentId == studentId &&
         incoming().deviceId is string &&
         incoming().deviceId.size() > 0 &&
-        incoming().deviceId.size() <= 160;
+        incoming().deviceId.size() <= 160 &&
+        isOptionalStringOrNull('phone', 25) &&
+        isOptionalStringOrNull('updatedAt', 50);
     }
 
     function isValidLiveQuizRoomPayload() {
       return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
         (incoming().status == 'idle' || incoming().status == 'active' || incoming().status == 'ended');
+    }
+
+    function isValidLiveSessionPayload() {
+      return incoming().keys().hasAll(['id', 'isLive', 'track', 'shareMode', 'activeSlideIndex', 'allMuted', 'maxCapacity']) &&
+        incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().isLive is bool &&
+        incoming().track is string && incoming().track.size() > 0 && incoming().track.size() <= 80 &&
+        (incoming().shareMode == 'slides' || incoming().shareMode == 'whiteboard' || incoming().shareMode == 'screen') &&
+        incoming().activeSlideIndex is number && incoming().activeSlideIndex >= 0 && incoming().activeSlideIndex <= 100 &&
+        incoming().allMuted is bool &&
+        incoming().maxCapacity is number && incoming().maxCapacity >= 1 && incoming().maxCapacity <= 1000;
+    }
+
+    function isValidLiveChatMessageCreate(messageId) {
+      return incoming().keys().hasAll([
+          'id', 'sessionId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp', 'createdAtMs'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'sessionId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp', 'createdAtMs'
+        ]) &&
+        incoming().id == messageId &&
+        incoming().sessionId is string && incoming().sessionId.size() > 0 && incoming().sessionId.size() <= 128 &&
+        incoming().senderId == request.auth.uid &&
+        incoming().senderName is string && incoming().senderName.size() > 0 && incoming().senderName.size() <= 140 &&
+        (
+          incoming().senderRole == 'student' ||
+          (incoming().senderRole == 'admin' && isSuperAdmin())
+        ) &&
+        incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 1000 &&
+        incoming().timestamp is string && incoming().timestamp.size() > 0 && incoming().timestamp.size() <= 20 &&
+        incoming().createdAtMs is number && incoming().createdAtMs > 0;
+    }
+
+    function isValidLiveParticipantPayload(participantId) {
+      return incoming().keys().hasAll([
+          'id', 'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
+        ]) &&
+        incoming().keys().hasOnly([
+          'id', 'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
+        ]) &&
+        incoming().id == participantId &&
+        incoming().sessionId is string && incoming().sessionId.size() > 0 && incoming().sessionId.size() <= 128 &&
+        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 140 &&
+        incoming().phone is string && incoming().phone.size() <= 40 &&
+        incoming().handRaised is bool &&
+        incoming().micAllowed is bool &&
+        incoming().joinedAt is string && incoming().joinedAt.size() <= 20 &&
+        incoming().updatedAtMs is number && incoming().updatedAtMs > 0;
     }
 
     function isValidComplaintCreate() {
@@ -243,8 +294,8 @@ service cloud.firestore {
       allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isSuperAdmin());
       allow list: if isSignedIn() && isSuperAdmin();
       allow create: if isSignedIn() && isValidId(userId) && (
-        (isSuperAdmin() && isValidUserPayload()) ||
-        (isOwner(userId) && isValidStudentSelfCreate(userId))
+        (isOwner(userId) && isValidStudentSelfCreate(userId)) ||
+        (isSuperAdmin() && isValidUserPayload())
       );
       allow update: if isSignedIn() && isValidId(userId) && isValidUserPayload() && (
         isSuperAdmin() ||
@@ -344,6 +395,43 @@ service cloud.firestore {
         )
       );
       allow delete: if isSignedIn() && isValidId(roomId) && isSuperAdmin();
+    }
+
+    // Live Broadcast Room State (Signed-in read; ONLY Super Admin can start/end/control slides)
+    match /live_sessions/{sessionId} {
+      allow get: if isSignedIn() && isValidId(sessionId);
+      allow list: if isSignedIn();
+      allow create, update: if isSignedIn() && isValidId(sessionId) && isValidLiveSessionPayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(sessionId) && isSuperAdmin();
+    }
+
+    // Real-Time Live Broadcast Chat (Signed-in read; students create own 'student' messages only; Super Admin creates 'admin' & moderates)
+    match /live_chat_messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(messageId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(messageId) && isValidLiveChatMessageCreate(messageId);
+      allow update, delete: if isSignedIn() && isValidId(messageId) && isSuperAdmin();
+    }
+
+    // Real-Time Live Broadcast Participants (Student manages own presence & handRaised ONLY; NEVER self-grants micAllowed; Super Admin controls mics)
+    match /live_participants/{participantId} {
+      allow get: if isSignedIn() && isValidId(participantId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(participantId) && isValidLiveParticipantPayload(participantId) && (
+        (isOwner(participantId) && incoming().micAllowed == false) ||
+        isSuperAdmin()
+      );
+      allow update: if isSignedIn() && isValidId(participantId) && isValidLiveParticipantPayload(participantId) && (
+        isSuperAdmin() ||
+        (
+          isOwner(participantId) &&
+          (incoming().micAllowed == false || incoming().micAllowed == existing().micAllowed) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
+          ])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(participantId) && (isOwner(participantId) || isSuperAdmin());
     }
 
     // Platform Settings (WhatsApp support, payment info — signed-in read; Super Admin only write)

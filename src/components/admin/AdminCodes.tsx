@@ -186,7 +186,7 @@ export const AdminCodes: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-1.5">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-1.5">
           <span className="block text-xs font-bold text-slate-400">
             قيمة الأكواد المتاحة للتوزيع
           </span>
@@ -198,7 +198,7 @@ export const AdminCodes: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-1.5">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-1.5">
           <span className="block text-xs font-bold text-slate-400">
             القيمة الإجمالية لجميع الأكواد
           </span>
@@ -214,7 +214,7 @@ export const AdminCodes: React.FC = () => {
       {/* Generator Panel */}
       <form
         onSubmit={handleGenerate}
-        className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
+        className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -227,10 +227,10 @@ export const AdminCodes: React.FC = () => {
               type="button"
               onClick={() => handleSwitchTargetType('course')}
               className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${
-                targetType === 'course'
-                  ? 'bg-[#132a2e] text-white'
-                  : 'text-slate-300 hover:text-white'
-              }`}
+ targetType === 'course'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-300 hover:text-white'
+ }`}
             >
               <BookOpen className="h-3.5 w-3.5 text-[#d4a373]" />
               <span>كود لدورة كاملة</span>
@@ -239,10 +239,10 @@ export const AdminCodes: React.FC = () => {
               type="button"
               onClick={() => handleSwitchTargetType('lesson')}
               className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${
-                targetType === 'lesson'
-                  ? 'bg-[#132a2e] text-white'
-                  : 'text-slate-300 hover:text-white'
-              }`}
+ targetType === 'lesson'
+ ? 'bg-[#132a2e] text-white'
+ : 'text-slate-300 hover:text-white'
+ }`}
             >
               <Video className="h-3.5 w-3.5 text-[#d4a373]" />
               <span>كود لمحاضرة محددة</span>
@@ -259,7 +259,7 @@ export const AdminCodes: React.FC = () => {
               id="code-course"
               value={selectedCourse?.id ?? ''}
               onChange={(e) => handleSelectCourse(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-medium text-white"
+              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium text-white"
             >
               {db.courses.map((course) => (
                 <option key={course.id} value={course.id}>
@@ -279,7 +279,7 @@ export const AdminCodes: React.FC = () => {
                 id="code-lesson"
                 value={selectedLessonId}
                 onChange={(e) => handleSelectLesson(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-medium text-white"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium text-white"
               >
                 {availableLessons.length === 0 ? (
                   <option value="">لا توجد محاضرات في هذه الدورة بعد</option>
@@ -307,7 +307,7 @@ export const AdminCodes: React.FC = () => {
               dir="ltr"
               value={codePriceIqd}
               onChange={(e) => setCodePriceIqd(Math.max(0, Number(e.target.value)))}
-              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-left font-mono text-sm font-bold text-white tabular-nums"
+              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-left font-mono text-sm font-bold text-white tabular-nums"
             />
           </div>
 
@@ -320,10 +320,10 @@ export const AdminCodes: React.FC = () => {
                   type="button"
                   onClick={() => setQuantity(preset)}
                   className={`flex-1 min-h-[44px] rounded-xl border font-mono text-xs font-bold tabular-nums transition-colors ${
-                    quantity === preset
-                      ? 'bg-[#132a2e] text-white border-[#d4a373]'
-                      : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
-                  }`}
+ quantity === preset
+ ? 'bg-[#132a2e] text-white border-[#d4a373]'
+ : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
+ }`}
                 >
                   {preset}
                 </button>
@@ -335,7 +335,7 @@ export const AdminCodes: React.FC = () => {
             <button
               type="submit"
               disabled={targetType === 'lesson' && availableLessons.length === 0}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3 text-xs sm:text-sm font-bold text-white hover:brightness-110 disabled:opacity-40 transition-colors whitespace-nowrap"
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3 text-xs sm:text-sm font-bold text-white hover:brightness-110 disabled:opacity-40 transition-colors whitespace-nowrap"
             >
               <PlusCircle className="h-4 w-4 text-[#d4a373]" />
               <span>توليد {quantity} كود</span>
@@ -354,7 +354,7 @@ export const AdminCodes: React.FC = () => {
       </form>
 
       {/* Filters & Search */}
-      <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         <div className="p-4 border-b border-[#d4a373]/20 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
@@ -369,10 +369,10 @@ export const AdminCodes: React.FC = () => {
                 type="button"
                 onClick={() => setStatusFilter(tab.id)}
                 className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold transition-colors tabular-nums whitespace-nowrap ${
-                  statusFilter === tab.id
-                    ? 'bg-[#132a2e] text-white'
-                    : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                }`}
+ statusFilter === tab.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
               >
                 {tab.label}
               </button>
@@ -394,7 +394,7 @@ export const AdminCodes: React.FC = () => {
             <button
               type="button"
               onClick={handleCopyAllUnused}
-              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-slate-200 hover:bg-white/[0.08] whitespace-nowrap"
+              className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3.5 text-xs font-bold text-slate-200 hover:bg-white/[0.08] whitespace-nowrap"
             >
               {copiedId === 'bulk-unused' ? (
                 <>
@@ -497,7 +497,7 @@ export const AdminCodes: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleCopy(entry.code, entry.id)}
-                            className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-2.5 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60 hover:text-white"
+                            className="min-h-[34px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-[#132a2e] px-2.5 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60 hover:text-white"
                           >
                             {copiedId === entry.id ? (
                               <>

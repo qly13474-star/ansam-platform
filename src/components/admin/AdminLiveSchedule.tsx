@@ -147,7 +147,7 @@ export const AdminLiveSchedule: React.FC = () => {
       {/* Add / Edit Schedule Slot Form */}
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
+        className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
       >
         <div className="flex items-center justify-between gap-2 border-b border-[#d4a373]/15 pb-3">
           <div className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export const AdminLiveSchedule: React.FC = () => {
         <div className="flex items-center gap-2 pt-1">
           <button
             type="submit"
-            className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-sm font-extrabold text-white hover:brightness-110"
+            className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-sm font-extrabold text-white hover:brightness-110"
           >
             <Plus className="h-4 w-4 text-[#d4a373]" />
             <span>{editingSlotId ? 'حفظ التعديلات' : 'إضافة إلى جدول البث'}</span>
@@ -316,10 +316,10 @@ export const AdminLiveSchedule: React.FC = () => {
               type="button"
               onClick={() => setFilterTrack('all')}
               className={`min-h-[38px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                filterTrack === 'all'
-                  ? 'bg-[#132a2e] text-[#d4a373]'
-                  : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-              }`}
+ filterTrack === 'all'
+ ? 'bg-[#132a2e] text-[#d4a373]'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
             >
               جميع المراحل
             </button>
@@ -329,10 +329,10 @@ export const AdminLiveSchedule: React.FC = () => {
                 type="button"
                 onClick={() => setFilterTrack(t.id)}
                 className={`min-h-[38px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                  filterTrack === t.id
-                    ? 'bg-[#132a2e] text-[#d4a373]'
-                    : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-                }`}
+ filterTrack === t.id
+ ? 'bg-[#132a2e] text-[#d4a373]'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
               >
                 {t.shortLabel || t.label}
               </button>
@@ -341,7 +341,7 @@ export const AdminLiveSchedule: React.FC = () => {
         </div>
 
         {groupedByDay.length === 0 ? (
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center text-xs text-slate-400">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center text-xs text-slate-400">
             لا توجد مواعيد بث مجدولة لهذه المرحلة حالياً. يمكنكِ إضافة أول موعد من النموذج أعلاه.
           </div>
         ) : (
@@ -349,7 +349,7 @@ export const AdminLiveSchedule: React.FC = () => {
             {groupedByDay.map(({ day, slots }) => (
               <section
                 key={day}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
               >
                 <div className="bg-[#132a2e] text-white px-5 py-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -397,7 +397,7 @@ export const AdminLiveSchedule: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleEditSlot(slot)}
-                          className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
+                          className="min-h-[36px] inline-flex items-center gap-1 rounded-lg border border-[#d4a373]/20 bg-[#132a2e] px-3 text-xs font-bold text-slate-200 hover:border-[#d4a373]/60"
                         >
                           <Pencil className="h-3.5 w-3.5 text-[#d4a373]" />
                           <span>تعديل</span>

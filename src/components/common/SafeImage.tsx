@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { DynamicCoverCategory, DynamicThemedCover } from './PlatformThemeUI';
 
 interface SafeImageProps {
@@ -12,46 +12,45 @@ interface SafeImageProps {
 
 /**
  * Unified Resilient Image Component
- * Automatically generates a Royal Navy (#0F172A/#1E293B) & Gold (#D4AF37/#F59E0B)
- * cover whenever `src` is empty, set to 'auto', or fails to load — ensuring dynamically
- * added courses, stages, and booklets never appear broken or off-brand.
+ * Automatically generates a Petrol-Green (#0d1f22/#132a2e) & Gold (#d4a373)
+ * cover whenever `src` is empty, set to 'auto', or fails to load.
+ * Uses native lazy loading and async decoding for smooth mobile scrolling.
  */
-export const SafeImage: React.FC<SafeImageProps> = ({
-  src,
-  alt,
-  className = '',
-  fallbackTitle,
-  badgeText,
-  category = 'default',
-}) => {
-  const [hasError, setHasError] = useState(false);
+export const SafeImage: React.FC<SafeImageProps> = memo(
+  ({ src, alt, className = '', fallbackTitle, badgeText, category = 'default' }) => {
+    const [hasError, setHasError] = useState(false);
 
-  useEffect(() => {
-    setHasError(false);
-  }, [src]);
+    useEffect(() => {
+      setHasError(false);
+    }, [src]);
 
-  const cleanSrc = src?.trim() ?? '';
-  const shouldUseGeneratedCover =
-    hasError || !cleanSrc || cleanSrc.toLowerCase() === 'auto';
+    const cleanSrc = src?.trim() ?? '';
+    const shouldUseGeneratedCover =
+      hasError || !cleanSrc || cleanSrc.toLowerCase() === 'auto';
 
-  if (shouldUseGeneratedCover) {
+    if (shouldUseGeneratedCover) {
+      return (
+        <DynamicThemedCover
+          title={fallbackTitle || alt}
+          badgeText={badgeText}
+          category={category}
+          className={className}
+        />
+      );
+    }
+
     return (
-      <DynamicThemedCover
-        title={fallbackTitle || alt}
-        badgeText={badgeText}
-        category={category}
+      <img
+        src={cleanSrc}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onError={() => setHasError(true)}
         className={className}
       />
     );
   }
+);
 
-  return (
-    <img
-      src={cleanSrc}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setHasError(true)}
-      className={className}
-    />
-  );
-};
+SafeImage.displayName = 'SafeImage';

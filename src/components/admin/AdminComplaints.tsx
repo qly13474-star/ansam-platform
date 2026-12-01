@@ -82,7 +82,7 @@ export const AdminComplaints: React.FC = () => {
       )}
 
       {/* Filters Bar */}
-      <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {(
             [
@@ -96,10 +96,10 @@ export const AdminComplaints: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter(tab.id)}
               className={`min-h-[38px] rounded-xl px-3.5 text-xs font-extrabold transition-colors ${
-                statusFilter === tab.id
-                  ? 'bg-[#132a2e] text-[#d4a373]'
-                  : 'bg-white/[0.06] text-slate-300 hover:bg-white/15'
-              }`}
+ statusFilter === tab.id
+ ? 'bg-[#132a2e] text-[#d4a373]'
+ : 'bg-white/[0.06] text-slate-300 hover:bg-white/15'
+ }`}
             >
               {tab.label}
             </button>
@@ -120,7 +120,7 @@ export const AdminComplaints: React.FC = () => {
 
       {/* Complaints List */}
       {filteredComplaints.length === 0 ? (
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center space-y-2">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center space-y-2">
           <MessageSquareWarning className="h-9 w-9 text-slate-300 mx-auto" />
           <p className="text-sm font-extrabold text-slate-200">لا توجد شكاوى مطابقة للتصفية الحالية</p>
         </div>
@@ -133,7 +133,7 @@ export const AdminComplaints: React.FC = () => {
             return (
               <article
                 key={cmp.id}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
               >
                 <div className="px-5 py-4 border-b border-[#d4a373]/15 bg-white/[0.035] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
@@ -142,7 +142,7 @@ export const AdminComplaints: React.FC = () => {
                         {cmp.isPrivateToAdmin ? 'طالب (شكوى خاصة وسرية للإدارة)' : cmp.studentName}
                       </span>
                       {cmp.isPrivateToAdmin && (
-                        <span className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-2 py-0.5 text-[10px] font-bold text-white">
                           <EyeOff className="h-3 w-3" />
                           <span>خاص للإدارة</span>
                         </span>
@@ -174,10 +174,10 @@ export const AdminComplaints: React.FC = () => {
                         updateComplaintStatus(cmp.id, isResolved ? 'pending' : 'resolved')
                       }
                       className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-extrabold border transition-colors ${
-                        isResolved
-                          ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-100'
-                          : 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/25'
-                      }`}
+ isResolved
+ ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200 hover:bg-emerald-100'
+ : 'bg-amber-500/15 border-amber-400/35 text-amber-200 hover:bg-amber-500/25'
+ }`}
                     >
                       {isResolved ? (
                         <CheckCircle2 className="h-3.5 w-3.5" />
@@ -238,7 +238,7 @@ export const AdminComplaints: React.FC = () => {
                       type="button"
                       disabled={!draft.trim()}
                       onClick={() => handleSendReply(cmp)}
-                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
+                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
                     >
                       <Send className="h-3.5 w-3.5" />
                       <span>إرسال الرد وتم الحل</span>

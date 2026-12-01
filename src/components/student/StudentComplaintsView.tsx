@@ -91,7 +91,7 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
       </section>
 
       {/* New Complaint Form */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-7">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-7">
         <h2 className="text-base font-extrabold text-white mb-4">إرسال شكوى جديدة</h2>
 
         {errorMsg && (
@@ -122,10 +122,10 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
                     type="button"
                     onClick={() => setCategory(key)}
                     className={`min-h-[44px] rounded-xl border px-3.5 py-2.5 text-right text-xs font-bold transition-colors ${
-                      selected
-                        ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
-                        : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                    }`}
+ selected
+ ? 'border-[#d4a373] bg-[#132a2e] text-[#d4a373]'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                   >
                     {COMPLAINT_CATEGORY_LABELS[key]}
                   </button>
@@ -159,10 +159,10 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
                 type="button"
                 onClick={() => setIsPrivateToAdmin(false)}
                 className={`min-h-[48px] rounded-xl border px-4 py-2.5 text-right flex items-center gap-3 transition-colors ${
-                  !isPrivateToAdmin
-                    ? 'border-amber-400 bg-amber-500/12 text-white'
-                    : 'border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl text-slate-300 hover:bg-white/[0.08]'
-                }`}
+ !isPrivateToAdmin
+ ? 'border-amber-400 bg-amber-500/12 text-white'
+ : 'border-[#d4a373]/20 bg-[#132a2e] text-slate-300 hover:bg-white/[0.08]'
+ }`}
               >
                 <User className="h-4 w-4 text-[#d4a373] shrink-0" />
                 <div>
@@ -177,22 +177,22 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
                 type="button"
                 onClick={() => setIsPrivateToAdmin(true)}
                 className={`min-h-[48px] rounded-xl border px-4 py-2.5 text-right flex items-center gap-3 transition-colors ${
-                  isPrivateToAdmin
-                    ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                    : 'border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl text-slate-300 hover:bg-white/[0.08]'
-                }`}
+ isPrivateToAdmin
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-[#132a2e] text-slate-300 hover:bg-white/[0.08]'
+ }`}
               >
                 <EyeOff
                   className={`h-4 w-4 shrink-0 ${
-                    isPrivateToAdmin ? 'text-[#d4a373]' : 'text-slate-400'
-                  }`}
+ isPrivateToAdmin ? 'text-[#d4a373]' : 'text-slate-400'
+ }`}
                 />
                 <div>
                   <span className="block text-xs font-extrabold">إرسال بشكل خاص وسري للإدارة</span>
                   <span
                     className={`block text-[11px] ${
-                      isPrivateToAdmin ? 'text-slate-300' : 'text-slate-400'
-                    }`}
+ isPrivateToAdmin ? 'text-slate-300' : 'text-slate-400'
+ }`}
                   >
                     تُعامل بسرية تامة ولا يظهر اسمك علناً
                   </span>
@@ -214,7 +214,7 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
       </section>
 
       {/* Previous Complaints History */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-extrabold text-white">
             سجل شكاواي السابقة ({myComplaints.length})
@@ -252,8 +252,8 @@ export const StudentComplaintsView: React.FC<{ onBack?: () => void }> = ({ onBac
                     <div className="flex items-center gap-2.5 text-xs">
                       <span
                         className={`inline-flex items-center gap-1 font-extrabold ${
-                          isResolved ? 'text-emerald-300' : 'text-[#d4a373]'
-                        }`}
+ isResolved ? 'text-emerald-300' : 'text-[#d4a373]'
+ }`}
                       >
                         {isResolved ? (
                           <CheckCircle2 className="h-3.5 w-3.5" />

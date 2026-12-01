@@ -79,7 +79,7 @@ export const StudentInquiriesView: React.FC<{ onBack?: () => void }> = ({ onBack
       </section>
 
       {/* Inquiry Form */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-7">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-7">
         <h2 className="text-base font-extrabold text-white mb-4">إرسال استفسار جديد</h2>
 
         {errorMsg && (
@@ -134,7 +134,7 @@ export const StudentInquiriesView: React.FC<{ onBack?: () => void }> = ({ onBack
           <div className="pt-1">
             <button
               type="submit"
-              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
+              className="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
             >
               <Send className="h-4 w-4" />
               <span>إرسال الاستفسار</span>
@@ -144,7 +144,7 @@ export const StudentInquiriesView: React.FC<{ onBack?: () => void }> = ({ onBack
       </section>
 
       {/* Student's Inquiry History */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-extrabold text-white">
             سجل استفساراتي وردود الأستاذة ({myInquiries.length})
@@ -173,8 +173,8 @@ export const StudentInquiriesView: React.FC<{ onBack?: () => void }> = ({ onBack
                     <div className="flex items-center gap-2.5 text-xs">
                       <span
                         className={`inline-flex items-center gap-1 font-extrabold ${
-                          isAnswered ? 'text-emerald-300' : 'text-[#d4a373]'
-                        }`}
+ isAnswered ? 'text-emerald-300' : 'text-[#d4a373]'
+ }`}
                       >
                         {isAnswered ? (
                           <CheckCircle2 className="h-3.5 w-3.5" />

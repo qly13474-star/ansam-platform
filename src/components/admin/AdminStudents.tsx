@@ -171,7 +171,7 @@ export const AdminStudents: React.FC = () => {
         </div>
       )}
 
-      <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         {/* Search & Track Filter Bar */}
         <div className="p-4 border-b border-[#d4a373]/20 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -184,10 +184,10 @@ export const AdminStudents: React.FC = () => {
                 type="button"
                 onClick={() => setTrackFilter(item.id)}
                 className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                  trackFilter === item.id
-                    ? 'bg-[#132a2e] text-white'
-                    : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                }`}
+ trackFilter === item.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
               >
                 {item.label}
               </button>
@@ -276,8 +276,8 @@ export const AdminStudents: React.FC = () => {
                               <span className="text-slate-300">·</span>
                               <span
                                 className={`font-bold ${
-                                  perf.absentCount > 0 ? 'text-[#d4a373]' : 'text-slate-400'
-                                }`}
+ perf.absentCount > 0 ? 'text-[#d4a373]' : 'text-slate-400'
+ }`}
                               >
                                 غياب {perf.absentCount}
                               </span>
@@ -298,7 +298,7 @@ export const AdminStudents: React.FC = () => {
                                     value={parentPhoneDraft}
                                     onChange={(e) => setParentPhoneDraft(e.target.value)}
                                     placeholder="07XXXXXXXXX"
-                                    className="w-32 min-h-[30px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2 font-mono text-xs text-white"
+                                    className="w-32 min-h-[30px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2 font-mono text-xs text-white"
                                   />
                                   <button
                                     type="button"
@@ -317,7 +317,7 @@ export const AdminStudents: React.FC = () => {
                                       setParentPhoneError(null);
                                     }}
                                     aria-label="إلغاء"
-                                    className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl text-slate-300"
+                                    className="h-7 w-7 inline-flex items-center justify-center rounded-lg border border-[#d4a373]/25 bg-[#132a2e] text-slate-300"
                                   >
                                     <X className="h-3.5 w-3.5" />
                                   </button>
@@ -476,7 +476,7 @@ export const AdminStudents: React.FC = () => {
                               type="button"
                               disabled={!student.deviceId}
                               onClick={() => handleResetDevice(student.id, student.fullName)}
-                              className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-2.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
+                              className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-2.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
                             >
                               <RotateCcw className="h-3.5 w-3.5 text-[#d4a373]" />
                               <span>فك الجهاز</span>
@@ -488,10 +488,10 @@ export const AdminStudents: React.FC = () => {
                                 handleToggleStatus(student.id, student.fullName, student.isActive)
                               }
                               className={`min-h-[36px] inline-flex items-center gap-1 rounded-lg border px-2.5 text-xs font-bold whitespace-nowrap transition-colors ${
-                                student.isActive
-                                  ? 'border-rose-400/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
-                                  : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-100'
-                              }`}
+ student.isActive
+ ? 'border-rose-400/35 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25'
+ : 'border-emerald-400/35 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-100'
+ }`}
                             >
                               <Ban className="h-3.5 w-3.5" />
                               <span>{student.isActive ? 'حظر' : 'تفعيل'}</span>
@@ -644,7 +644,7 @@ export const AdminStudents: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleQuickAddMonth(student.id, student.fullName)}
-                                  className="min-h-[36px] rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-3.5 text-xs font-extrabold text-white hover:brightness-110"
+                                  className="min-h-[36px] rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3.5 text-xs font-extrabold text-white hover:brightness-110"
                                 >
                                   + إضافة شهر بضغطة زر (30 يوماً)
                                 </button>
@@ -654,7 +654,7 @@ export const AdminStudents: React.FC = () => {
                                   dir="ltr"
                                   value={customRenewDate}
                                   onChange={(e) => setCustomRenewDate(e.target.value)}
-                                  className="min-h-[36px] rounded-lg border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2.5 font-mono text-xs font-bold text-white tabular-nums"
+                                  className="min-h-[36px] rounded-lg border border-[#d4a373]/25 bg-[#132a2e] px-2.5 font-mono text-xs font-bold text-white tabular-nums"
                                 />
                                 <button
                                   type="button"

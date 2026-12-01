@@ -143,20 +143,25 @@ export interface ActivationCode {
 
 export interface LiveParticipant {
   id: string;
+  sessionId?: string;
   name: string;
   phone: string;
   handRaised: boolean;
   micAllowed: boolean;
   joinedAt: string;
+  updatedAtMs?: number;
   isCurrentUser?: boolean;
 }
 
 export interface LiveChatMessage {
   id: string;
+  sessionId?: string;
+  senderId?: string;
   senderName: string;
   senderRole: UserRole;
   text: string;
   timestamp: string;
+  createdAtMs?: number;
 }
 
 export type LiveShareMode = 'slides' | 'whiteboard' | 'screen';

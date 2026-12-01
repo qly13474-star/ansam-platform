@@ -209,10 +209,10 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
               type="button"
               onClick={() => setViewMode('catalog')}
               className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-4 text-xs font-bold transition-colors whitespace-nowrap ${
-                viewMode === 'catalog'
-                  ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                  : 'text-slate-300 hover:text-white'
-              }`}
+ viewMode === 'catalog'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'text-slate-300 hover:text-white'
+ }`}
             >
               <ShoppingBag className="h-3.5 w-3.5" />
               <span>الملازم والمرشحات ({db.storeItems.length})</span>
@@ -221,10 +221,10 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
               type="button"
               onClick={() => setViewMode('orders')}
               className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-lg px-4 text-xs font-bold transition-colors whitespace-nowrap ${
-                viewMode === 'orders'
-                  ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                  : 'text-slate-300 hover:text-white'
-              }`}
+ viewMode === 'orders'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'text-slate-300 hover:text-white'
+ }`}
             >
               <Package className="h-3.5 w-3.5" />
               <span>طلباتي السابقة ({myOrders.length})</span>
@@ -241,7 +241,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
       {viewMode === 'catalog' ? (
         <>
           {/* Filters Toolbar: Stage/Track + Subject */}
-          <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 sm:p-5 space-y-4">
+          <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 sm:p-5 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
               <div className="md:col-span-7 space-y-1.5">
                 <span className="block text-xs font-bold text-slate-300">
@@ -255,10 +255,10 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                       setSelectedSubjectFilter('all');
                     }}
                     className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                      selectedTrackFilter === 'all'
-                        ? 'bg-[#132a2e] text-white'
-                        : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                    }`}
+ selectedTrackFilter === 'all'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
                   >
                     جميع الأقسام ({db.storeItems.length})
                   </button>
@@ -271,10 +271,10 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                         setSelectedSubjectFilter('all');
                       }}
                       className={`min-h-[40px] rounded-xl px-3.5 text-xs font-bold transition-colors whitespace-nowrap ${
-                        selectedTrackFilter === tr.id
-                          ? 'bg-[#132a2e] text-white'
-                          : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                      }`}
+ selectedTrackFilter === tr.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
                     >
                       {tr.shortLabel}
                     </button>
@@ -308,7 +308,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
 
           {/* Uniform 3-Column Store Product Grid */}
           {filteredItems.length === 0 ? (
-            <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center space-y-2">
+            <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center space-y-2">
               <p className="text-sm font-extrabold text-white">
                 لا توجد ملازم أو مرشحات مطابقة للفلتر المختار حالياً.
               </p>
@@ -318,7 +318,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                   setSelectedTrackFilter('all');
                   setSelectedSubjectFilter('all');
                 }}
-                className="min-h-[40px] mt-2 inline-flex items-center rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-bold text-white"
+                className="min-h-[40px] mt-2 inline-flex items-center rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-bold text-white"
               >
                 عرض جميع الملازم والمرشحات
               </button>
@@ -336,7 +336,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                 return (
                   <article
                     key={item.id}
-                    className="group rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d4a373]/55"
+                    className="group rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:border-[#d4a373]/55"
                   >
                     {/* 4:3 Editorial Product Cover */}
                     <div className="relative aspect-[4/3] w-full overflow-hidden bg-white/[0.06]">
@@ -410,7 +410,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                           type="button"
                           disabled={!item.inStock}
                           onClick={() => openOrderModal(item)}
-                          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
+                          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-45 disabled:cursor-not-allowed transition-colors"
                         >
                           <ShoppingBag className="h-4 w-4 text-[#d4a373]" />
                           <span>{item.inStock ? 'اطلب الآن' : 'غير متوفرة حالياً'}</span>
@@ -425,7 +425,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
         </>
       ) : (
         /* My Previous Orders History */
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
           <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between">
             <div>
               <h2 className="text-sm font-extrabold text-white">
@@ -445,7 +445,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
               <button
                 type="button"
                 onClick={() => setViewMode('catalog')}
-                className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-5 text-xs font-bold text-white"
+                className="min-h-[42px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs font-bold text-white"
               >
                 <ShoppingBag className="h-4 w-4 text-[#d4a373]" />
                 <span>تصفح الملازم والمرشحات</span>
@@ -519,9 +519,9 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
           role="dialog"
           aria-modal="true"
           aria-labelledby="order-receipt-modal-title"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/65 p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#132a2e]/95 backdrop-blur-2xl border border-[#d4a373]/20 shadow-2xl">
+          <div className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#132a2e] border border-[#d4a373]/20">
             {/* Modal Header */}
             <div className="sticky top-0 z-10 bg-[#132a2e] text-white px-5 py-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
@@ -629,7 +629,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                   <button
                     type="button"
                     onClick={() => handleCopyReceipt(confirmedOrder)}
-                    className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-4 text-xs font-bold text-slate-100 hover:bg-white/[0.08]"
+                    className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-4 text-xs font-bold text-slate-100 hover:bg-white/[0.08]"
                   >
                     <Copy className="h-4 w-4 text-[#d4a373]" />
                     <span>{copiedReceipt ? 'تم نسخ الوصل ✓' : 'نسخ نص الوصل'}</span>
@@ -735,7 +735,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                     <span className="block text-xs font-bold text-slate-200 mb-1.5">
                       الكمية المطلوبة (عدد النسخ)
                     </span>
-                    <div className="flex items-center justify-between rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-2 min-h-[44px]">
+                    <div className="flex items-center justify-between rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-2 min-h-[44px]">
                       <button
                         type="button"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -814,7 +814,7 @@ export const StudentStoreView: React.FC<StudentStoreViewProps> = ({ onBack }) =>
                   <button
                     type="button"
                     onClick={closeOrderModal}
-                    className="min-h-[48px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
+                    className="min-h-[48px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-5 text-sm font-bold text-slate-200 hover:bg-white/[0.08]"
                   >
                     إلغاء
                   </button>

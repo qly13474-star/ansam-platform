@@ -154,10 +154,10 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
             type="button"
             onClick={() => setStatusFilter('all')}
             className={`min-h-[40px] rounded-xl px-4 text-xs font-bold transition-colors ${
-              statusFilter === 'all'
-                ? 'bg-[#132a2e] text-white'
-                : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-            }`}
+ statusFilter === 'all'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
           >
             الكل ({totalCount})
           </button>
@@ -165,10 +165,10 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
             type="button"
             onClick={() => setStatusFilter('pending')}
             className={`min-h-[40px] rounded-xl px-4 text-xs font-bold transition-colors ${
-              statusFilter === 'pending'
-                ? 'bg-[#132a2e] text-white'
-                : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-            }`}
+ statusFilter === 'pending'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
           >
             المتبقية ({totalCount - completedCount})
           </button>
@@ -176,10 +176,10 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
             type="button"
             onClick={() => setStatusFilter('completed')}
             className={`min-h-[40px] rounded-xl px-4 text-xs font-bold transition-colors ${
-              statusFilter === 'completed'
-                ? 'bg-[#132a2e] text-white'
-                : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
-            }`}
+ statusFilter === 'completed'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200 hover:border-[#d4a373]/50'
+ }`}
           >
             المكتملة ({completedCount})
           </button>
@@ -192,7 +192,7 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
 
       {/* Chronological Groups */}
       {groups.length === 0 ? (
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center space-y-2">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center space-y-2">
           <ClipboardList className="h-8 w-8 text-slate-300 mx-auto" />
           <p className="text-sm font-extrabold text-slate-100">
             {statusFilter === 'pending' && totalCount > 0
@@ -211,8 +211,8 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
                 <div className="flex items-center gap-2">
                   <Calendar
                     className={`h-4 w-4 ${
-                      group.key === 'today' ? 'text-rose-400' : 'text-[#d4a373]'
-                    }`}
+ group.key === 'today' ? 'text-rose-400' : 'text-[#d4a373]'
+ }`}
                   />
                   <h2 className="text-base font-extrabold text-white">{group.title}</h2>
                 </div>
@@ -230,12 +230,12 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
                     <article
                       key={asg.id}
                       className={`rounded-2xl border p-5 transition-colors ${
-                        isDone
-                          ? 'bg-emerald-500/12 border-emerald-400/35'
-                          : isUrgent
-                            ? 'bg-white/[0.045] backdrop-blur-xl border-rose-400/35'
-                            : 'bg-white/[0.045] backdrop-blur-xl border-[#d4a373]/20'
-                      }`}
+ isDone
+ ? 'bg-emerald-500/12 border-emerald-400/35'
+ : isUrgent
+ ? 'bg-[#132a2e] border-rose-400/35'
+ : 'bg-[#132a2e] border-[#d4a373]/20'
+ }`}
                     >
                       <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                         <div className="space-y-2 flex-1 min-w-0">
@@ -261,8 +261,8 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
 
                           <h3
                             className={`text-base font-extrabold leading-snug ${
-                              isDone ? 'text-slate-400 line-through' : 'text-white'
-                            }`}
+ isDone ? 'text-slate-400 line-through' : 'text-white'
+ }`}
                           >
                             {asg.title}
                           </h3>
@@ -276,10 +276,10 @@ export const StudentAssignmentsView: React.FC<StudentAssignmentsViewProps> = ({ 
                           type="button"
                           onClick={() => toggleAssignmentCompleted(asg.id)}
                           className={`min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl px-4 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                            isDone
-                              ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                              : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] text-white hover:brightness-110'
-                          }`}
+ isDone
+ ? 'bg-emerald-600 text-white hover:bg-emerald-700'
+ : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white hover:brightness-110'
+ }`}
                         >
                           {isDone ? (
                             <>

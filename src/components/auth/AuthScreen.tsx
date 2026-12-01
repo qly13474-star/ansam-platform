@@ -164,24 +164,15 @@ export const AuthScreen: React.FC = () => {
   if (isAdminPortal) {
     return (
       <div className="min-h-[100dvh] bg-[#0d1f22] text-white relative overflow-hidden flex flex-col justify-between">
-        {/* Ambient Petrol & Warm Gold Glows */}
-        <div
-          className="pointer-events-none fixed inset-0 overflow-hidden"
-          aria-hidden="true"
-        >
-          <div className="absolute -top-32 right-1/4 h-[420px] w-[420px] rounded-full bg-[#1f5c59]/35 blur-[120px]" />
-          <div className="absolute bottom-0 left-1/5 h-[380px] w-[380px] rounded-full bg-[#d4a373]/12 blur-[120px]" />
-        </div>
-
         <div className="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:px-8">
           <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
             {/* Admin Identity Showcase */}
             <aside className="lg:col-span-6 space-y-6">
               <div className="flex items-center gap-3.5">
-                <img
+                <img loading="lazy" decoding="async"
                   src={logoImg}
                   alt="منصة الأستاذة أنسام الشريفي"
-                  className="h-14 w-14 rounded-2xl border border-[#d4a373]/55 shadow-[0_0_28px_-6px_rgba(212,163,115,0.45)] object-cover shrink-0"
+                  className="h-14 w-14 rounded-2xl border border-[#d4a373]/55 object-cover shrink-0"
                 />
                 <div>
                   <h1 className="text-lg sm:text-xl font-black text-white">
@@ -206,7 +197,7 @@ export const AuthScreen: React.FC = () => {
                 </p>
               </div>
 
-              <div className="rounded-2xl bg-[#132a2e]/80 backdrop-blur-xl border border-[#d4a373]/25 p-4 flex items-center gap-3 text-xs text-slate-200">
+              <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 p-4 flex items-center gap-3 text-xs text-slate-200">
                 <ShieldCheck className="h-5 w-5 text-[#d4a373] shrink-0" />
                 <span>دخول محصور بحساب السوبر أدمن (الأستاذة أنسام الشريفي) والمشرفين المعتمدين فقط</span>
               </div>
@@ -214,9 +205,9 @@ export const AuthScreen: React.FC = () => {
 
             {/* Admin Dark Petrol-Gold Login Card */}
             <main className="lg:col-span-6">
-              <div className="rounded-2xl bg-[#132a2e]/85 backdrop-blur-xl border border-[#d4a373]/30 hover:border-[#d4a373]/50 transition-colors p-6 sm:p-8 shadow-[0_24px_64px_-20px_rgba(5,14,16,0.85)]">
+              <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/30 hover:border-[#d4a373]/50 transition-colors p-6 sm:p-8">
                 <div className="mb-6">
-                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] border border-[#d4a373]/45 shadow-[0_0_24px_-6px_rgba(212,163,115,0.4)]">
+                  <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-[#1f5c59] to-[#132a2e] text-[#d4a373] border border-[#d4a373]/45">
                     <KeyRound className="h-6 w-6" />
                   </div>
                   <h2 className="text-xl font-black text-white">
@@ -291,7 +282,7 @@ export const AuthScreen: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-h-[50px] mt-2 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c6915c] to-[#b57e49] px-5 py-3 text-sm font-black text-[#0d1f22] shadow-[0_10px_28px_-6px_rgba(212,163,115,0.5)] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-[50px] mt-2 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c6915c] to-[#b57e49] px-5 py-3 text-sm font-black text-[#0d1f22] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
                   >
                     <span>{isSubmitting ? 'جاري التحقق...' : 'دخول إلى لوحة التحكم'}</span>
                     <ArrowLeft className="h-4 w-4 text-[#0d1f22]" />
@@ -303,7 +294,7 @@ export const AuthScreen: React.FC = () => {
         </div>
 
         {/* Clean Bottom Bar */}
-        <footer className="relative z-10 border-t border-[#d4a373]/20 bg-[#132a2e]/80 backdrop-blur-xl px-4 py-3.5 text-center text-xs text-slate-300">
+        <footer className="relative z-10 border-t border-[#d4a373]/20 bg-[#132a2e] px-4 py-3.5 text-center text-xs text-slate-300">
           منصة الأستاذة أنسام الشريفي · تخصص الفنون التطبيقية · جميع الحقوق محفوظة
         </footer>
       </div>
@@ -313,21 +304,14 @@ export const AuthScreen: React.FC = () => {
   // Dedicated Student App Login & Registration Landing Screen — Dark Luxury Petrol Green & Warm Gold
   return (
     <div className="min-h-[100dvh] bg-[#0d1f22] text-white relative overflow-x-hidden flex flex-col justify-between">
-      {/* Ambient Radial Petrol Emerald & Warm Gold Glows */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-36 right-[-10%] h-[440px] w-[440px] rounded-full bg-[#1f5c59]/35 blur-[130px]" />
-        <div className="absolute top-1/3 left-[-8%] h-[360px] w-[360px] rounded-full bg-[#d4a373]/12 blur-[120px]" />
-        <div className="absolute bottom-[-10%] right-1/3 h-[340px] w-[340px] rounded-full bg-[#1f5c59]/25 blur-[120px]" />
-      </div>
-
       {/* Top Navigation / Brand Bar */}
-      <header className="relative z-10 w-full border-b border-[#d4a373]/20 bg-[#132a2e]/80 backdrop-blur-xl">
+      <header className="relative z-10 w-full border-b border-[#d4a373]/20 bg-[#132a2e]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <img
+            <img loading="lazy" decoding="async"
               src={logoImg}
               alt="أيقونة منصة الأستاذة أنسام الشريفي"
-              className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-[#d4a373]/55 shadow-[0_0_24px_-6px_rgba(212,163,115,0.45)] object-cover shrink-0"
+              className="h-11 w-11 sm:h-12 sm:w-12 rounded-2xl border border-[#d4a373]/55 object-cover shrink-0"
             />
             <div className="min-w-0">
               <h1 className="text-sm sm:text-lg font-black tracking-tight text-white truncate">
@@ -372,7 +356,7 @@ export const AuthScreen: React.FC = () => {
                   return (
                     <div
                       key={item.id}
-                      className="rounded-2xl bg-[#132a2e]/75 backdrop-blur-xl border border-[#d4a373]/25 hover:border-[#d4a373]/55 transition-all p-3.5"
+                      className="rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 transition-all p-3.5"
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className="text-xs sm:text-sm font-black text-white truncate">
@@ -411,7 +395,7 @@ export const AuthScreen: React.FC = () => {
           {/* Left Glassmorphism Auth Form Column */}
           <main className="lg:col-span-6 w-full max-w-lg mx-auto lg:mr-auto lg:ml-0">
             {deviceLockViolation ? (
-              <div className="rounded-2xl bg-[#132a2e]/95 backdrop-blur-2xl border border-rose-500/40 p-6 sm:p-7 shadow-[0_24px_64px_-20px_rgba(244,63,94,0.35)]">
+              <div className="rounded-2xl bg-[#132a2e] border border-rose-500/40 p-6 sm:p-7">
                 <div className="flex items-center gap-3 text-rose-300 mb-4">
                   <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-500/15 border border-rose-400/35 text-rose-400 shrink-0">
                     <ShieldAlert className="h-6 w-6" />
@@ -456,14 +440,14 @@ export const AuthScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={clearDeviceLockViolation}
-                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c6915c] to-[#b57e49] px-4 py-2.5 text-sm font-black text-[#0d1f22] shadow-[0_8px_24px_-6px_rgba(212,163,115,0.45)] hover:brightness-105 transition-all cursor-pointer"
+                    className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c6915c] to-[#b57e49] px-4 py-2.5 text-sm font-black text-[#0d1f22] hover:brightness-105 transition-all cursor-pointer"
                   >
                     <span>العودة لتسجيل الدخول</span>
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="relative rounded-2xl bg-[#132a2e]/85 backdrop-blur-2xl border border-[#d4a373]/30 hover:border-[#d4a373]/50 transition-colors p-5 sm:p-7 shadow-[0_24px_70px_-20px_rgba(5,14,16,0.85)]">
+              <div className="relative rounded-2xl bg-[#132a2e] border border-[#d4a373]/30 hover:border-[#d4a373]/50 transition-colors p-5 sm:p-7">
                 {/* Segmented Mode Switch */}
                 <div className="grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-[#0d1f22]/90 border border-[#d4a373]/25 mb-5">
                   <button
@@ -473,10 +457,10 @@ export const AuthScreen: React.FC = () => {
                       setError(null);
                     }}
                     className={`min-h-[44px] rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap cursor-pointer ${
-                      mode === 'login'
-                        ? 'bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white border border-[#d4a373]/50 shadow-[0_6px_18px_-4px_rgba(31,92,89,0.75)]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/5'
-                    }`}
+ mode === 'login'
+ ? 'bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white border border-[#d4a373]/50 '
+ : 'text-slate-300 hover:text-white hover:bg-white/5'
+ }`}
                   >
                     تسجيل الدخول
                   </button>
@@ -487,10 +471,10 @@ export const AuthScreen: React.FC = () => {
                       setError(null);
                     }}
                     className={`min-h-[44px] rounded-xl text-xs sm:text-sm font-black transition-all whitespace-nowrap cursor-pointer ${
-                      mode === 'register'
-                        ? 'bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white border border-[#d4a373]/50 shadow-[0_6px_18px_-4px_rgba(31,92,89,0.75)]'
-                        : 'text-slate-300 hover:text-white hover:bg-white/5'
-                    }`}
+ mode === 'register'
+ ? 'bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white border border-[#d4a373]/50 '
+ : 'text-slate-300 hover:text-white hover:bg-white/5'
+ }`}
                   >
                     إنشاء حساب جديد
                   </button>
@@ -620,10 +604,10 @@ export const AuthScreen: React.FC = () => {
                               type="button"
                               onClick={() => handleTrackChange(option.id)}
                               className={`min-h-[44px] rounded-xl border px-2.5 py-2 text-xs font-extrabold transition-all text-center cursor-pointer ${
-                                track === option.id
-                                  ? 'border-[#d4a373] bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white shadow-[0_0_18px_-4px_rgba(212,163,115,0.45)]'
-                                  : 'border-[#d4a373]/20 bg-[#0d1f22]/60 text-slate-300 hover:border-[#d4a373]/50 hover:text-white'
-                              }`}
+ track === option.id
+ ? 'border-[#d4a373] bg-gradient-to-l from-[#1f5c59] to-[#27706c] text-white '
+ : 'border-[#d4a373]/20 bg-[#0d1f22]/60 text-slate-300 hover:border-[#d4a373]/50 hover:text-white'
+ }`}
                             >
                               {option.shortLabel}
                             </button>
@@ -677,7 +661,7 @@ export const AuthScreen: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full min-h-[50px] mt-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] px-5 py-3 text-sm font-black text-[#0d1f22] shadow-[0_10px_28px_-6px_rgba(212,163,115,0.5)] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
+                    className="w-full min-h-[50px] mt-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-[#d4a373] via-[#c7935f] to-[#b57f4b] px-5 py-3 text-sm font-black text-[#0d1f22] hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 cursor-pointer"
                   >
                     <span>
                       {isSubmitting
@@ -704,7 +688,7 @@ export const AuthScreen: React.FC = () => {
             return (
               <div
                 key={card.title}
-                className="group relative rounded-2xl bg-[#132a2e]/75 backdrop-blur-xl border border-[#d4a373]/25 hover:border-[#d4a373]/55 p-4 flex items-center gap-3.5 transition-all shadow-[0_10px_30px_-14px_rgba(5,14,16,0.75)]"
+                className="group relative rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 p-4 flex items-center gap-3.5 transition-all"
               >
                 <div
                   className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br border ${card.accent} shadow-inner`}
@@ -726,7 +710,7 @@ export const AuthScreen: React.FC = () => {
       </div>
 
       {/* Clean Bottom Bar — WhatsApp Support + Install App Button */}
-      <footer className="relative z-10 w-full border-t border-[#d4a373]/20 bg-[#132a2e]/85 backdrop-blur-xl pb-safe">
+      <footer className="relative z-10 w-full border-t border-[#d4a373]/20 bg-[#132a2e] pb-safe">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs text-slate-300">
             <span className="font-bold text-white">منصة الأستاذة أنسام الشريفي</span>
@@ -739,7 +723,7 @@ export const AuthScreen: React.FC = () => {
               href={whatsappSupportUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-[#1f5c59] hover:bg-[#266e6a] border border-[#d4a373]/40 hover:border-[#d4a373]/70 shadow-[0_8px_20px_-6px_rgba(31,92,89,0.65)] transition-all whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-[#1f5c59] hover:bg-[#266e6a] border border-[#d4a373]/40 hover:border-[#d4a373]/70 transition-all whitespace-nowrap"
             >
               <MessageCircle className="h-4 w-4 text-[#d4a373] shrink-0" />
               <span>تواصل مع الدعم (واتساب)</span>

@@ -3,7 +3,7 @@ import dotenv from 'dotenv';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { AccessToken } from 'livekit-server-sdk';
+import { AccessToken, TrackSource } from 'livekit-server-sdk';
 
 // Load .env.local first (if created locally), then .env
 dotenv.config({ path: '.env.local' });
@@ -615,7 +615,16 @@ async function startServer() {
         roomJoin: true,
         room: rawRoomName,
         roomAdmin: user.roomAdmin,
-        canPublish: user.canPublish,
+        canPublish: user.role === 'admin' ? true : true,
+        canPublishSources:
+          user.role === 'admin'
+            ? [
+                TrackSource.CAMERA,
+                TrackSource.MICROPHONE,
+                TrackSource.SCREEN_SHARE,
+                TrackSource.SCREEN_SHARE_AUDIO,
+              ]
+            : [TrackSource.MICROPHONE],
         canSubscribe: true,
         canPublishData: true,
       });

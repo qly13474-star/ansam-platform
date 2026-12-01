@@ -22,12 +22,12 @@ export const LiveQuizLeaderboardCard: React.FC<LiveQuizLeaderboardCardProps> = (
   return (
     <section
       aria-label="الإحصائيات النهائية ولوحة المستويات"
-      className="rounded-2xl bg-[#132a2e]/90 backdrop-blur-xl text-white border border-[#d4a373]/35 overflow-hidden shadow-[0_18px_48px_-16px_rgba(31,92,89,0.45)]"
+      className="rounded-2xl bg-[#132a2e] text-white border border-[#d4a373]/35 overflow-hidden"
     >
       {/* Header */}
       <div className="px-5 py-4 bg-gradient-to-l from-[#1f5c59]/50 via-[#173439] to-[#132a2e] border-b border-[#d4a373]/25 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shadow-[0_0_20px_-4px_rgba(212,163,115,0.75)] shrink-0">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shrink-0">
             <Trophy className="h-5 w-5" />
           </div>
           <div>
@@ -89,18 +89,18 @@ export const LiveQuizLeaderboardCard: React.FC<LiveQuizLeaderboardCardProps> = (
               <div
                 key={entry.studentId}
                 className={`rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border transition-colors ${
-                  isMe
-                    ? 'bg-[#1f5c59]/35 border-[#d4a373]/70'
-                    : isTop3
-                      ? 'bg-white/[0.06] border-[#d4a373]/30'
-                      : 'bg-white/[0.03] border-[#d4a373]/15'
-                }`}
+ isMe
+ ? 'bg-[#1f5c59]/35 border-[#d4a373]/70'
+ : isTop3
+ ? 'bg-white/[0.06] border-[#d4a373]/30'
+ : 'bg-white/[0.03] border-[#d4a373]/15'
+ }`}
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <div
                     className={`min-w-[96px] text-xs font-extrabold whitespace-nowrap ${
-                      isTop3 ? 'text-[#d4a373]' : 'text-slate-300'
-                    }`}
+ isTop3 ? 'text-[#d4a373]' : 'text-slate-300'
+ }`}
                   >
                     <span>{entry.levelLabel}</span>
                     {entry.medal && (
@@ -133,12 +133,12 @@ export const LiveQuizLeaderboardCard: React.FC<LiveQuizLeaderboardCardProps> = (
                 <div className="text-left shrink-0">
                   <span
                     className={`font-mono text-lg font-extrabold tabular-nums ${
-                      entry.percentage >= 80
-                        ? 'text-emerald-400'
-                        : entry.percentage >= 50
-                          ? 'text-[#d4a373]'
-                          : 'text-rose-400'
-                    }`}
+ entry.percentage >= 80
+ ? 'text-emerald-400'
+ : entry.percentage >= 50
+ ? 'text-[#d4a373]'
+ : 'text-rose-400'
+ }`}
                   >
                     {entry.percentage}%
                   </span>

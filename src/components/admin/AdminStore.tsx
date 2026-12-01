@@ -230,7 +230,7 @@ export const AdminStore: React.FC = () => {
             setActiveTab('catalog');
             openCreateForm();
           }}
-          className="self-start sm:self-auto min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs sm:text-sm font-bold text-white hover:brightness-110 whitespace-nowrap"
+          className="self-start sm:self-auto min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs sm:text-sm font-bold text-white hover:brightness-110 whitespace-nowrap"
         >
           <Plus className="h-4 w-4 text-[#d4a373]" />
           <span>إضافة ملزمة أو مرشحة</span>
@@ -258,7 +258,7 @@ export const AdminStore: React.FC = () => {
 
       {/* 4-Column Store KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 space-y-1">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 space-y-1">
           <span className="text-xs text-slate-400">الملازم والمرشحات المعروضة</span>
           <p className="text-2xl font-extrabold text-white font-mono tabular-nums">
             {db.storeItems.length}
@@ -268,7 +268,7 @@ export const AdminStore: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 space-y-1">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 space-y-1">
           <span className="text-xs text-slate-400">طلبات قيد التجهيز</span>
           <p className="text-2xl font-extrabold text-amber-300 font-mono tabular-nums">
             {preparingOrdersCount}
@@ -278,7 +278,7 @@ export const AdminStore: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 space-y-1">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 space-y-1">
           <span className="text-xs text-slate-400">إجمالي قيمة الطلبات</span>
           <p className="text-xl font-extrabold text-emerald-300 font-mono tabular-nums">
             {formatIqd(totalOrdersRevenue)}
@@ -303,10 +303,10 @@ export const AdminStore: React.FC = () => {
           type="button"
           onClick={() => setActiveTab('orders')}
           className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'orders'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'orders'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <Package className="h-4 w-4 shrink-0" />
           <span>الطلبات الواردة ({db.storeOrders.length})</span>
@@ -316,10 +316,10 @@ export const AdminStore: React.FC = () => {
           type="button"
           onClick={() => setActiveTab('catalog')}
           className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'catalog'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'catalog'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <ShoppingBag className="h-4 w-4 shrink-0" />
           <span>الملازم والمرشحات ({db.storeItems.length})</span>
@@ -329,10 +329,10 @@ export const AdminStore: React.FC = () => {
           type="button"
           onClick={() => setActiveTab('delivery')}
           className={`min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-3 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap ${
-            activeTab === 'delivery'
-              ? 'bg-[#132a2e] text-white shadow-sm'
-              : 'text-slate-200 hover:text-white'
-          }`}
+ activeTab === 'delivery'
+ ? 'bg-[#132a2e] text-white shadow-sm'
+ : 'text-slate-200 hover:text-white'
+ }`}
         >
           <Truck className="h-4 w-4 shrink-0" />
           <span>أجور التوصيل</span>
@@ -341,7 +341,7 @@ export const AdminStore: React.FC = () => {
 
       {/* TAB 1: Incoming Student Orders */}
       {activeTab === 'orders' && (
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
           <div className="p-4 sm:p-5 border-b border-[#d4a373]/15 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="relative flex-1 max-w-md">
               <input
@@ -368,10 +368,10 @@ export const AdminStore: React.FC = () => {
                   type="button"
                   onClick={() => setOrderStatusFilter(f.id)}
                   className={`min-h-[38px] rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
-                    orderStatusFilter === f.id
-                      ? 'bg-[#132a2e] text-white'
-                      : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                  }`}
+ orderStatusFilter === f.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
                 >
                   {f.label}
                 </button>
@@ -464,10 +464,10 @@ export const AdminStore: React.FC = () => {
                                 );
                               }}
                               className={`min-h-[36px] rounded-lg px-2.5 text-[11px] font-extrabold transition-colors whitespace-nowrap ${
-                                order.status === st.id
-                                  ? 'bg-[#132a2e] text-[#d4a373] shadow-sm'
-                                  : 'text-slate-300 hover:text-white'
-                              }`}
+ order.status === st.id
+ ? 'bg-[#132a2e] text-[#d4a373] shadow-sm'
+ : 'text-slate-300 hover:text-white'
+ }`}
                             >
                               {st.label}
                             </button>
@@ -507,7 +507,7 @@ export const AdminStore: React.FC = () => {
       {activeTab === 'catalog' && (
         <div className="space-y-6">
           {isFormOpen && (
-            <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+            <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
               <div className="px-5 py-4 bg-[#132a2e] text-white flex items-center justify-between gap-2">
                 <h2 className="text-sm font-extrabold">
                   {editingItemId ? 'تعديل بيانات الملزمة / المرشحة' : 'إضافة ملزمة أو مرشحة ورقية جديدة'}
@@ -571,7 +571,7 @@ export const AdminStore: React.FC = () => {
                     <select
                       value={track}
                       onChange={(e) => handleTrackChange(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-semibold text-white"
+                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-semibold text-white"
                     >
                       {db.tracks.map((tr) => (
                         <option key={tr.id} value={tr.id}>
@@ -588,7 +588,7 @@ export const AdminStore: React.FC = () => {
                     <select
                       value={subStage}
                       onChange={(e) => setSubStage(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-semibold text-white"
+                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-semibold text-white"
                     >
                       {(selectedTrackObj?.subStages ?? []).map((st) => (
                         <option key={st} value={st}>
@@ -606,7 +606,7 @@ export const AdminStore: React.FC = () => {
                       <select
                         value={branch}
                         onChange={(e) => setBranch(e.target.value)}
-                        className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-semibold text-white"
+                        className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-semibold text-white"
                       >
                         <option value="">عام لجميع الفروع</option>
                         {selectedTrackSpecs.map((sp) => (
@@ -625,7 +625,7 @@ export const AdminStore: React.FC = () => {
                     <select
                       value={category}
                       onChange={(e) => setCategory(e.target.value as StoreItemCategory)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-sm font-semibold text-white"
+                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-semibold text-white"
                     >
                       <option value="predictions">مرشحات آخر السنة</option>
                       <option value="booklet">ملزمة منهجية</option>
@@ -669,7 +669,7 @@ export const AdminStore: React.FC = () => {
                     <select
                       value={coverImage}
                       onChange={(e) => setCoverImage(e.target.value)}
-                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-semibold text-white"
+                      className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs font-semibold text-white"
                     >
                       {STORE_COVER_PRESETS.map((preset) => (
                         <option key={preset.url} value={preset.url}>
@@ -730,7 +730,7 @@ export const AdminStore: React.FC = () => {
             {db.storeItems.map((item) => (
               <article
                 key={item.id}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden flex flex-col"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden flex flex-col"
               >
                 <div className="relative aspect-[4/3] w-full bg-white/[0.06] overflow-hidden">
                   <SafeImage
@@ -771,7 +771,7 @@ export const AdminStore: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditForm(item)}
-                      className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-3 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
+                      className="min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-[#132a2e] px-3 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
                     >
                       <Edit3 className="h-3.5 w-3.5 text-[#d4a373]" />
                       <span>تعديل</span>
@@ -794,7 +794,7 @@ export const AdminStore: React.FC = () => {
 
       {/* TAB 3: Manual Delivery Pricing Settings */}
       {activeTab === 'delivery' && (
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-7 max-w-2xl space-y-5">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-7 max-w-2xl space-y-5">
           <div>
             <h2 className="text-base sm:text-lg font-extrabold text-white">
               إعدادات أجور التوصيل لجميع محافظات العراق
@@ -865,7 +865,7 @@ export const AdminStore: React.FC = () => {
             <div className="pt-2">
               <button
                 type="submit"
-                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
+                className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 text-sm font-extrabold text-white hover:brightness-110 transition-colors"
               >
                 <Save className="h-4 w-4 text-[#d4a373]" />
                 <span>حفظ أجور التوصيل وتحديث المتجر</span>

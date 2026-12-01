@@ -260,7 +260,7 @@ export const AdminAssignments: React.FC = () => {
       )}
 
       {/* Create / Edit Assignment Form */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         <div className="px-5 py-4 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <BellRing className="h-4 w-4 text-[#d4a373]" />
@@ -301,18 +301,18 @@ export const AdminAssignments: React.FC = () => {
                     type="button"
                     onClick={() => handleTrackChange(trk.id)}
                     className={`min-h-[56px] rounded-xl border p-3 text-right transition-colors ${
-                      selected
-                        ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                        : 'border-[#d4a373]/20 bg-white/[0.035] text-slate-100 hover:border-[#d4a373]/50'
-                    }`}
+ selected
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-white/[0.035] text-slate-100 hover:border-[#d4a373]/50'
+ }`}
                   >
                     <p className={`text-xs font-extrabold ${selected ? 'text-[#d4a373]' : 'text-white'}`}>
                       {trk.label}
                     </p>
                     <p
                       className={`mt-0.5 text-[11px] leading-snug truncate ${
-                        selected ? 'text-slate-300' : 'text-slate-400'
-                      }`}
+ selected ? 'text-slate-300' : 'text-slate-400'
+ }`}
                     >
                       {trk.subStages.join(' · ')}
                     </p>
@@ -449,10 +449,10 @@ export const AdminAssignments: React.FC = () => {
                   type="button"
                   onClick={() => setDueDate(getRelativeDateISO(0))}
                   className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold whitespace-nowrap ${
-                    dueDate === getRelativeDateISO(0)
-                      ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                      : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                  }`}
+ dueDate === getRelativeDateISO(0)
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                 >
                   اليوم
                 </button>
@@ -460,10 +460,10 @@ export const AdminAssignments: React.FC = () => {
                   type="button"
                   onClick={() => setDueDate(getRelativeDateISO(1))}
                   className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold whitespace-nowrap ${
-                    dueDate === getRelativeDateISO(1)
-                      ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                      : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                  }`}
+ dueDate === getRelativeDateISO(1)
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                 >
                   غداً
                 </button>
@@ -471,10 +471,10 @@ export const AdminAssignments: React.FC = () => {
                   type="button"
                   onClick={() => setDueDate(getRelativeDateISO(2))}
                   className={`min-h-[42px] rounded-xl border px-3 text-xs font-bold whitespace-nowrap ${
-                    dueDate === getRelativeDateISO(2)
-                      ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                      : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
-                  }`}
+ dueDate === getRelativeDateISO(2)
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                 >
                   بعد يومين
                 </button>
@@ -490,10 +490,10 @@ export const AdminAssignments: React.FC = () => {
                   type="button"
                   onClick={() => setPriority('normal')}
                   className={`min-h-[46px] rounded-xl border px-3.5 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
-                    priority === 'normal'
-                      ? 'border-[#d4a373] bg-[#132a2e] text-white'
-                      : 'border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl text-slate-200 hover:border-[#d4a373]/50'
-                  }`}
+ priority === 'normal'
+ ? 'border-[#d4a373] bg-[#132a2e] text-white'
+ : 'border-[#d4a373]/20 bg-[#132a2e] text-slate-200 hover:border-[#d4a373]/50'
+ }`}
                 >
                   <ClipboardList className="h-4 w-4" />
                   <span>تحضير عادي</span>
@@ -502,10 +502,10 @@ export const AdminAssignments: React.FC = () => {
                   type="button"
                   onClick={() => setPriority('urgent')}
                   className={`min-h-[46px] rounded-xl border px-3.5 text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
-                    priority === 'urgent'
-                      ? 'border-red-700 bg-red-700 text-white'
-                      : 'border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl text-slate-200 hover:border-red-300'
-                  }`}
+ priority === 'urgent'
+ ? 'border-red-700 bg-red-700 text-white'
+ : 'border-[#d4a373]/20 bg-[#132a2e] text-slate-200 hover:border-red-300'
+ }`}
                 >
                   <AlertTriangle className="h-4 w-4" />
                   <span>مهم وعاجل</span>
@@ -549,7 +549,7 @@ export const AdminAssignments: React.FC = () => {
       </section>
 
       {/* Sent Assignments Log */}
-      <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+      <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
         <div className="px-5 py-4 border-b border-[#d4a373]/15 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-extrabold text-white">
@@ -565,10 +565,10 @@ export const AdminAssignments: React.FC = () => {
               type="button"
               onClick={() => setFilterTrackId('all')}
               className={`min-h-[36px] rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
-                filterTrackId === 'all'
-                  ? 'bg-[#132a2e] text-white'
-                  : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-              }`}
+ filterTrackId === 'all'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
             >
               الكل ({db.assignments.length})
             </button>
@@ -578,10 +578,10 @@ export const AdminAssignments: React.FC = () => {
                 type="button"
                 onClick={() => setFilterTrackId(trk.id)}
                 className={`min-h-[36px] rounded-xl px-3 text-xs font-bold whitespace-nowrap ${
-                  filterTrackId === trk.id
-                    ? 'bg-[#132a2e] text-white'
-                    : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
-                }`}
+ filterTrackId === trk.id
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-white/15'
+ }`}
               >
                 {trk.shortLabel || trk.label}
               </button>
@@ -606,8 +606,8 @@ export const AdminAssignments: React.FC = () => {
                 <article
                   key={asg.id}
                   className={`p-5 transition-colors ${
-                    isEditingThis ? 'bg-amber-500/12' : 'hover:bg-white/[0.08]'
-                  }`}
+ isEditingThis ? 'bg-amber-500/12' : 'hover:bg-white/[0.08]'
+ }`}
                 >
                   <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
                     <div className="space-y-2 min-w-0 flex-1">
@@ -668,7 +668,7 @@ export const AdminAssignments: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleStartEdit(asg)}
-                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-[#132a2e] px-3.5 text-xs font-bold text-slate-100 hover:border-[#d4a373]/60"
                       >
                         <Edit3 className="h-3.5 w-3.5 text-[#d4a373]" />
                         <span>تعديل</span>
@@ -677,7 +677,7 @@ export const AdminAssignments: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setPendingDeleteAssignment(asg)}
-                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-white/[0.045] backdrop-blur-xl px-3.5 text-xs font-bold text-rose-300 hover:border-red-300 hover:bg-rose-500/20"
+                        className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#d4a373]/20 bg-[#132a2e] px-3.5 text-xs font-bold text-rose-300 hover:border-red-300 hover:bg-rose-500/20"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         <span>حذف</span>

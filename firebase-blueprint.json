@@ -233,6 +233,60 @@
         "systemMessages": { "type": "array" }
       },
       "required": ["id", "status"]
+    },
+    "LiveSession": {
+      "title": "LiveSession",
+      "description": "Real-time live broadcast room metadata controlled by the teacher (Super Admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "isLive": { "type": "boolean" },
+        "title": { "type": "string" },
+        "track": { "type": "string" },
+        "subStage": { "type": "string" },
+        "branch": { "type": "string" },
+        "subject": { "type": "string" },
+        "courseId": { "type": "string" },
+        "startedAt": { "type": "string" },
+        "maxCapacity": { "type": "number" },
+        "shareMode": { "type": "string", "enum": ["slides", "whiteboard", "screen"] },
+        "activeSlideIndex": { "type": "number" },
+        "allMuted": { "type": "boolean" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "isLive", "track", "shareMode", "activeSlideIndex", "allMuted", "maxCapacity"]
+    },
+    "LiveChatMessage": {
+      "title": "LiveChatMessage",
+      "description": "Real-time chat message sent inside the live broadcast room by teacher or students.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["student", "admin"] },
+        "text": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "createdAtMs": { "type": "number" }
+      },
+      "required": ["id", "sessionId", "senderId", "senderName", "senderRole", "text", "timestamp", "createdAtMs"]
+    },
+    "LiveParticipant": {
+      "title": "LiveParticipant",
+      "description": "Active student presence, raise-hand request, and teacher-granted mic state inside the live room.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "handRaised": { "type": "boolean" },
+        "micAllowed": { "type": "boolean" },
+        "joinedAt": { "type": "string" },
+        "updatedAtMs": { "type": "number" }
+      },
+      "required": ["id", "sessionId", "name", "phone", "handRaised", "micAllowed", "joinedAt", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -267,6 +321,18 @@
     "/live_quiz_rooms/{roomId}": {
       "schema": { "$ref": "#/entities/LiveQuizRoom" },
       "description": "Active live quiz chat room synced in real time."
+    },
+    "/live_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/LiveSession" },
+      "description": "Active live broadcast room metadata synced in real time."
+    },
+    "/live_chat_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/LiveChatMessage" },
+      "description": "Real-time live broadcast chat messages."
+    },
+    "/live_participants/{participantId}": {
+      "schema": { "$ref": "#/entities/LiveParticipant" },
+      "description": "Real-time connected student presence, raised hands, and mic permissions."
     }
   }
 }

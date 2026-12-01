@@ -5,14 +5,11 @@ import {
   CheckCircle2,
   Clock,
   Lock,
-  Sparkles,
-  Square,
   Users,
   XCircle,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { getAudienceLabel } from '../../services/platformData';
-import { DEMO_LIVE_QUIZ_QUESTIONS } from '../../services/liveQuizChat';
 import { formatDurationMMSS } from '../../utils/quizRanking';
 import { LiveQuizLeaderboardCard } from '../common/LiveQuizLeaderboardCard';
 import { BackButton } from '../common/BackButton';
@@ -28,9 +25,6 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
     currentUser,
     liveQuizRoom,
     submitLiveQuizAnswer,
-    sendLiveQuizQuestion,
-    endLiveQuizRoom,
-    startDemoLiveQuizPreview,
   } = usePlatform();
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -50,22 +44,14 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
 
   if (liveQuizRoom.status === 'idle') {
     return (
-      <div className="max-w-2xl mx-auto rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center space-y-4">
+      <div className="max-w-2xl mx-auto rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center space-y-4">
         <p className="text-base font-extrabold text-white">
           لا توجد جلسة محادثة كوزات مباشرة نشطة حالياً
         </p>
         <p className="text-xs sm:text-sm text-slate-400 font-reading">
-          عندما تفتح الأستاذة أنسام جلسة كوزات مباشرة لمرحلتك سيظهر لك تنبيه فوري للانضمام، أو يمكنك تجربة المعاينة التفاعلية الآن.
+          عندما تفتح الأستاذة أنسام الشريفي جلسة كوزات مباشرة لمرحلتك سيظهر لك تنبيه فوري للانضمام والمشاركة لحظياً.
         </p>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <button
-            type="button"
-            onClick={startDemoLiveQuizPreview}
-            className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white"
-          >
-            <Sparkles className="h-4 w-4" />
-            <span>معاينة محادثة كوز مباشر</span>
-          </button>
           <BackButton onClick={onLeave} label="رجوع" variant="light" />
         </div>
       </div>
@@ -76,15 +62,6 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
     liveQuizRoom.status === 'active'
       ? Math.max(0, Math.ceil((liveQuizRoom.endsAt - nowMs) / 1000))
       : 0;
-
-  const demoPresets =
-    DEMO_LIVE_QUIZ_QUESTIONS[liveQuizRoom.audience] ?? DEMO_LIVE_QUIZ_QUESTIONS.nutrition;
-  const nextDemoPreset = demoPresets[liveQuizRoom.questions.length];
-
-  const handleSendNextDemoQuestion = () => {
-    if (!nextDemoPreset) return;
-    sendLiveQuizQuestion(nextDemoPreset);
-  };
 
   return (
     <div className="max-w-3xl mx-auto space-y-4">
@@ -101,10 +78,10 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
             <span className="text-slate-300">·</span>
             <span
               className={`inline-flex items-center gap-1 font-extrabold ${
-                sessionRemainingSec <= 60 && liveQuizRoom.status === 'active'
-                  ? 'text-red-400'
-                  : 'text-[#d4a373]'
-              }`}
+ sessionRemainingSec <= 60 && liveQuizRoom.status === 'active'
+ ? 'text-red-400'
+ : 'text-[#d4a373]'
+ }`}
               dir="ltr"
             >
               <Clock className="h-3.5 w-3.5" />
@@ -117,7 +94,7 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
             {liveQuizRoom.status === 'active' ? (
               <span className="inline-flex items-center gap-1.5 text-red-400">
-                <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                <span className="h-2 w-2 rounded-full bg-red-500" />
                 <span>محادثة كوز مباشر جارية الآن</span>
               </span>
             ) : (
@@ -148,7 +125,7 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
         ))}
 
         {liveQuizRoom.questions.length === 0 && liveQuizRoom.status === 'active' && (
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center space-y-2">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center space-y-2">
             <Clock className="h-7 w-7 text-[#d4a373] mx-auto" />
             <p className="text-sm font-extrabold text-white">
               أنت الآن داخل غرفة الكوزات المباشرة
@@ -175,13 +152,13 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
           return (
             <article
               key={q.id}
-              className={`rounded-2xl bg-white/[0.045] backdrop-blur-xl border p-5 space-y-4 shadow-xs transition-colors ${
-                isExpired && !myAnswer
-                  ? 'border-[#d4a373]/25 bg-white/[0.035]'
-                  : myAnswer
-                    ? 'border-[#d4a373]/20'
-                    : 'border-[#d4a373]/60'
-              }`}
+              className={`rounded-2xl bg-[#132a2e] border p-5 space-y-4 shadow-xs transition-colors ${
+ isExpired && !myAnswer
+ ? 'border-[#d4a373]/25 bg-white/[0.035]'
+ : myAnswer
+ ? 'border-[#d4a373]/20'
+ : 'border-[#d4a373]/60'
+ }`}
             >
               {/* Teacher Sender Header + Rapid Countdown */}
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -194,8 +171,8 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
                 {!isExpired ? (
                   <span
                     className={`inline-flex items-center gap-1 font-mono text-sm font-extrabold tabular-nums ${
-                      remainingSec <= 5 ? 'text-rose-400' : 'text-[#d4a373]'
-                    }`}
+ remainingSec <= 5 ? 'text-rose-400' : 'text-[#d4a373]'
+ }`}
                   >
                     <Clock className="h-3.5 w-3.5" />
                     <span>{remainingSec} ث</span>
@@ -212,12 +189,12 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
               <div className="h-2 w-full rounded-full bg-white/[0.06] overflow-hidden">
                 <div
                   className={`h-full transition-all duration-150 ${
-                    isExpired
-                      ? 'bg-slate-300'
-                      : remainingSec <= 5
-                        ? 'bg-red-600'
-                        : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
-                  }`}
+ isExpired
+ ? 'bg-slate-300'
+ : remainingSec <= 5
+ ? 'bg-red-600'
+ : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
+ }`}
                   style={{ width: `${isExpired ? 0 : progressPct}%` }}
                 />
               </div>
@@ -262,14 +239,14 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
                       <span className="flex items-center gap-2.5 min-w-0">
                         <span
                           className={`flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold shrink-0 ${
-                            isSessionEnded && isCorrectOption
-                              ? 'bg-emerald-600 text-white'
-                              : isSessionEnded && isMyChoice && !isCorrectOption
-                                ? 'bg-red-600 text-white'
-                                : isMyChoice
-                                  ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
-                                  : 'bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 text-slate-200'
-                          }`}
+ isSessionEnded && isCorrectOption
+ ? 'bg-emerald-600 text-white'
+ : isSessionEnded && isMyChoice && !isCorrectOption
+ ? 'bg-red-600 text-white'
+ : isMyChoice
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-[#132a2e] border border-[#d4a373]/20 text-slate-200'
+ }`}
                         >
                           {OPTION_LETTERS[idx]}
                         </span>
@@ -296,8 +273,8 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
                   isSessionEnded ? (
                     <span
                       className={`inline-flex items-center gap-1.5 font-extrabold ${
-                        myAnswer.isCorrect ? 'text-emerald-300' : 'text-rose-300'
-                      }`}
+ myAnswer.isCorrect ? 'text-emerald-300' : 'text-rose-300'
+ }`}
                     >
                       {myAnswer.isCorrect ? (
                         <>
@@ -339,40 +316,6 @@ export const StudentLiveQuizChat: React.FC<StudentLiveQuizChatProps> = ({ onLeav
             </article>
           );
         })}
-
-        {/* Demo Preview Interactive Controls (Only when launched via "معاينة محادثة كوز مباشر") */}
-        {liveQuizRoom.status === 'active' && liveQuizRoom.isDemoPreview && (
-          <div className="rounded-2xl bg-[#132a2e] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#d4a373]/25">
-            <div className="text-xs">
-              <p className="font-extrabold text-[#d4a373]">محاكاة المعاينة التفاعلية</p>
-              <p className="text-slate-300 mt-0.5">
-                {nextDemoPreset
-                  ? 'جرّب الإجابة ثم استلم السؤال التالي من الأستاذة أو أنهِ الجلسة لعرض لوحة المستويات.'
-                  : 'تم استلام جميع أسئلة المعاينة — اضغط لإنهاء الجلسة وعرض الإحصائيات وحفظها في حسابك.'}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {nextDemoPreset && (
-                <button
-                  type="button"
-                  onClick={handleSendNextDemoQuestion}
-                  className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-105 whitespace-nowrap"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>السؤال التالي ({liveQuizRoom.questions.length + 1}/{demoPresets.length})</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={endLiveQuizRoom}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-4 text-xs font-extrabold text-white hover:bg-red-700 whitespace-nowrap"
-              >
-                <Square className="h-3.5 w-3.5 fill-current" />
-                <span>إنهاء الجلسة وعرض النتائج</span>
-              </button>
-            </div>
-          </div>
-        )}
 
         {/* Final Leaderboard Card directly inside chat when session ends */}
         {liveQuizRoom.status === 'ended' && (

@@ -175,22 +175,6 @@ export function createIdleLiveQuizRoom(): LiveQuizRoomSession {
   };
 }
 
-export function buildSimulatedParticipants(
-  audience: AssignmentAudience,
-  excludeUserId?: string
-): LiveQuizParticipant[] {
-  const joinedAt = formatCurrentTimeHHMM();
-  const base =
-    SIMULATED_CLASSMATES_BY_AUDIENCE[audience] ?? SIMULATED_CLASSMATES_BY_AUDIENCE.nutrition;
-  return base
-    .filter((p) => p.id !== excludeUserId)
-    .map((p) => ({
-      ...p,
-      joinedAt,
-      isSimulated: true,
-    }));
-}
-
 export function getAudienceForStudent(student: UserProfile): AssignmentAudience {
   return student.track;
 }
@@ -200,7 +184,6 @@ export function isLiveQuizRoomForStudent(
   student: UserProfile
 ): boolean {
   if (room.status === 'idle') return false;
-  if (room.isDemoPreview) return true;
 
   const targetTrack = room.track || getTrackForAudience(room.audience);
   if (student.track !== targetTrack) {
@@ -290,28 +273,6 @@ export function computeLiveQuizLeaderboard(
       medal: level.medal,
     };
   });
-}
-
-export function loadLiveQuizRoom(): LiveQuizRoomSession {
-  if (typeof window === 'undefined') return createIdleLiveQuizRoom();
-  try {
-    const raw = window.localStorage.getItem(LIVE_QUIZ_ROOM_KEY);
-    if (!raw) return createIdleLiveQuizRoom();
-    const parsed = JSON.parse(raw) as LiveQuizRoomSession;
-    if (!parsed || !parsed.status) return createIdleLiveQuizRoom();
-    return parsed;
-  } catch {
-    return createIdleLiveQuizRoom();
-  }
-}
-
-export function saveLiveQuizRoom(room: LiveQuizRoomSession): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(LIVE_QUIZ_ROOM_KEY, JSON.stringify(room));
-  } catch {
-    // Ignore storage quota errors
-  }
 }
 
 export function getLiveQuizTrack(audience: AssignmentAudience) {

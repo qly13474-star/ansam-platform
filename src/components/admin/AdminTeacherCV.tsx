@@ -149,7 +149,7 @@ export const AdminTeacherCV: React.FC = () => {
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Section 1: Basic Identity & Experience */}
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-[#d4a373]/15 pb-3">
             <GraduationCap className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-sm sm:text-base font-extrabold text-white">
@@ -215,7 +215,7 @@ export const AdminTeacherCV: React.FC = () => {
         </section>
 
         {/* Section 2: Specialization, Degree & Subjects Taught */}
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-[#d4a373]/15 pb-3">
             <Award className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-sm sm:text-base font-extrabold text-white">
@@ -288,7 +288,7 @@ export const AdminTeacherCV: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAddSubject}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
+                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 text-[#d4a373]" />
                 <span>إضافة</span>
@@ -319,7 +319,7 @@ export const AdminTeacherCV: React.FC = () => {
         </section>
 
         {/* Section 3: Residence & Institute Address */}
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-[#d4a373]/15 pb-3">
             <MapPin className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-sm sm:text-base font-extrabold text-white">
@@ -374,7 +374,7 @@ export const AdminTeacherCV: React.FC = () => {
         </section>
 
         {/* Section 4: Bio & Achievements */}
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-[#d4a373]/15 pb-3">
             <Sparkles className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-sm sm:text-base font-extrabold text-white">
@@ -418,7 +418,7 @@ export const AdminTeacherCV: React.FC = () => {
               <button
                 type="button"
                 onClick={handleAddAchievement}
-                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
+                className="min-h-[42px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap"
               >
                 <Plus className="h-4 w-4 text-[#d4a373]" />
                 <span>إضافة</span>
@@ -449,7 +449,7 @@ export const AdminTeacherCV: React.FC = () => {
         </section>
 
         {/* Section 5: Contact Numbers & Social Links */}
-        <section className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
+        <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-[#d4a373]/15 pb-3">
             <Phone className="h-5 w-5 text-[#d4a373]" />
             <h2 className="text-sm sm:text-base font-extrabold text-white">

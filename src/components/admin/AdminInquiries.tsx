@@ -84,7 +84,7 @@ export const AdminInquiries: React.FC = () => {
       )}
 
       {/* Filters Bar */}
-      <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           {(
             [
@@ -98,10 +98,10 @@ export const AdminInquiries: React.FC = () => {
               type="button"
               onClick={() => setStatusFilter(tab.id)}
               className={`min-h-[38px] rounded-xl px-3.5 text-xs font-extrabold transition-colors ${
-                statusFilter === tab.id
-                  ? 'bg-[#132a2e] text-[#d4a373]'
-                  : 'bg-white/[0.06] text-slate-300 hover:bg-white/15'
-              }`}
+ statusFilter === tab.id
+ ? 'bg-[#132a2e] text-[#d4a373]'
+ : 'bg-white/[0.06] text-slate-300 hover:bg-white/15'
+ }`}
             >
               {tab.label}
             </button>
@@ -122,7 +122,7 @@ export const AdminInquiries: React.FC = () => {
 
       {/* Inquiries List */}
       {filteredInquiries.length === 0 ? (
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-10 text-center space-y-2">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-10 text-center space-y-2">
           <MessageCircleQuestion className="h-9 w-9 text-slate-300 mx-auto" />
           <p className="text-sm font-extrabold text-slate-200">
             لا توجد استفسارات مطابقة للتصفية الحالية
@@ -137,7 +137,7 @@ export const AdminInquiries: React.FC = () => {
             return (
               <article
                 key={inq.id}
-                className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+                className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
               >
                 <div className="px-5 py-4 border-b border-[#d4a373]/15 bg-white/[0.035] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
@@ -160,10 +160,10 @@ export const AdminInquiries: React.FC = () => {
                   <div className="flex items-center gap-2 shrink-0">
                     <span
                       className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-extrabold ${
-                        isAnswered
-                          ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/35'
-                          : 'bg-amber-500/15 text-amber-200 border border-amber-400/35'
-                      }`}
+ isAnswered
+ ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/35'
+ : 'bg-amber-500/15 text-amber-200 border border-amber-400/35'
+ }`}
                     >
                       {isAnswered ? (
                         <CheckCircle2 className="h-3.5 w-3.5" />

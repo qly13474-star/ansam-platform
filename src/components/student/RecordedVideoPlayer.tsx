@@ -156,7 +156,7 @@ export const RecordedVideoPlayer: React.FC<RecordedVideoPlayerProps> = ({
               aria-label="تشغيل المحاضرة"
               className="absolute inset-0 z-20 flex items-center justify-center bg-slate-950/35 transition-colors hover:bg-slate-950/20"
             >
-              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white shadow-xl transition-transform hover:scale-105">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white transition-transform hover:scale-105">
                 <Play className="h-7 w-7 fill-slate-950 mr-0.5" />
               </span>
             </button>
@@ -262,10 +262,10 @@ export const RecordedVideoPlayer: React.FC<RecordedVideoPlayerProps> = ({
               type="button"
               onClick={() => onMarkWatched(lesson.id)}
               className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
-                isWatched
-                  ? 'bg-emerald-500/20 text-emerald-300'
-                  : 'bg-white/[0.06] text-slate-200 hover:bg-[#1f5c59]/35'
-              }`}
+ isWatched
+ ? 'bg-emerald-500/20 text-emerald-300'
+ : 'bg-white/[0.06] text-slate-200 hover:bg-[#1f5c59]/35'
+ }`}
             >
               <CheckCircle2 className="h-3.5 w-3.5" />
               <span>{isWatched ? 'تمت المشاهدة' : 'تحديد كمكتمل'}</span>

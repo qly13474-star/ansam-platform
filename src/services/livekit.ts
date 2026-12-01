@@ -1,228 +1,33 @@
 /**
- * LiveKit Classroom Client Service — Production WebRTC SDK + Graceful Preview Fallback
+ * Live Classroom Configuration & Firestore-Synced Lecture Slides
  *
- * Security guarantee:
- * - LIVEKIT_API_KEY and LIVEKIT_API_SECRET NEVER exist in frontend code.
- * - All room access tokens are minted exclusively on the server (`POST /api/livekit/token`)
- *   after verifying the user's Firebase session, active monthly subscription, and course enrollment.
- * - Frontend receives ONLY the short-lived signed JWT `token` and `wsUrl` (wss://...).
+ * Uses embedded Jitsi Meet (Jitsi Meet External API / iframe) for real-time audio, video,
+ * and screen sharing directly on static GitHub Pages hosting — paired with Cloud Firestore
+ * (`live_sessions/active`, `live_chat_messages`, `live_participants`) for synchronized slides,
+ * live chat, real connected participant counts, and raise-hand / mic controls.
  */
 
-import {
-  ConnectionState,
-  Room,
-  RoomEvent,
-  Track,
-  RemoteParticipant,
-  RemoteTrack,
-  RemoteTrackPublication,
-} from 'livekit-client';
-import { LiveChatMessage, LiveParticipant, LiveSession, TrackId } from '../types';
-import { USE_BACKEND_API } from '../config/appMode';
+import { LiveSession, TrackId } from '../types';
 
-function readCleanViteEnv(value: string | undefined): string {
-  const trimmed = (value || '').trim();
-  if (!trimmed || trimmed.startsWith('[') || trimmed.includes('MY_')) {
-    return '';
-  }
-  return trimmed;
-}
+export const JITSI_DOMAIN = 'meet.jit.si';
 
 export const LIVEKIT_CONFIG = {
-  tokenEndpoint: readCleanViteEnv(import.meta.env.VITE_LIVEKIT_TOKEN_ENDPOINT) || '/api/livekit/token',
   maxRoomCapacity: 200,
 };
 
-export interface LiveKitTokenResult {
-  mode: 'livekit' | 'mock';
-  token: string;
-  wsUrl: string;
-  roomName: string;
-  role: 'admin' | 'student';
-  canPublish: boolean;
-  error?: string;
-}
-
-export async function checkLiveKitServerStatus(): Promise<{
-  livekitConfigured: boolean;
-  firebaseConfigured: boolean;
-}> {
-  if (!USE_BACKEND_API && LIVEKIT_CONFIG.tokenEndpoint.startsWith('/api/')) {
-    return { livekitConfigured: false, firebaseConfigured: true };
-  }
-  try {
-    const res = await fetch('/api/livekit/status', { method: 'GET' });
-    if (!res.ok) {
-      return { livekitConfigured: false, firebaseConfigured: false };
-    }
-    const data = (await res.json()) as {
-      livekitConfigured?: boolean;
-      firebaseConfigured?: boolean;
-    };
-    return {
-      livekitConfigured: Boolean(data.livekitConfigured),
-      firebaseConfigured: Boolean(data.firebaseConfigured),
-    };
-  } catch {
-    return { livekitConfigured: false, firebaseConfigured: false };
-  }
-}
-
 /**
- * Requests a short-lived LiveKit Access Token from the secure server endpoint
- * (never exposes LIVEKIT_API_SECRET to the browser).
+ * Builds a deterministic, URL-safe Jitsi Meet room name tied directly to
+ * the active Firestore live session ID so Teacher and Students join the exact same room.
  */
-export async function requestLiveKitRoomToken(params: {
-  roomName: string;
-  courseId?: string;
-  accessToken?: string | null;
-  role: 'admin' | 'student';
-}): Promise<LiveKitTokenResult> {
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (params.accessToken) {
-    headers['Authorization'] = `Bearer ${params.accessToken}`;
-  }
-
-  try {
-    const response = await fetch(LIVEKIT_CONFIG.tokenEndpoint, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        roomName: params.roomName,
-        courseId: params.courseId || undefined,
-      }),
-    });
-
-    const data = (await response.json().catch(() => ({}))) as {
-      token?: string;
-      wsUrl?: string;
-      roomName?: string;
-      role?: 'admin' | 'student';
-      canPublish?: boolean;
-      error?: string;
-    };
-
-    if (response.ok && data.token && data.wsUrl) {
-      const safeWs =
-        data.wsUrl.startsWith('wss://') || data.wsUrl.startsWith('ws://localhost')
-          ? data.wsUrl
-          : '';
-      if (!safeWs) {
-        return {
-          mode: 'mock',
-          token: '',
-          wsUrl: '',
-          roomName: params.roomName,
-          role: params.role,
-          canPublish: false,
-          error: 'رابط سيرفر LiveKit غير صالح (يجب أن يبدأ بـ wss://).',
-        };
-      }
-      return {
-        mode: 'livekit',
-        token: data.token,
-        wsUrl: safeWs,
-        roomName: data.roomName || params.roomName,
-        role: data.role || params.role,
-        canPublish: Boolean(data.canPublish),
-      };
-    }
-
-    // 503 means server LiveKit/Firebase env keys are not yet populated -> graceful preview fallback
-    if (response.status === 503) {
-      return {
-        mode: 'mock',
-        token: '',
-        wsUrl: '',
-        roomName: params.roomName,
-        role: params.role,
-        canPublish: params.role === 'admin',
-      };
-    }
-
-    // 401 / 403 / 400 -> surface clear server authorization error
-    return {
-      mode: 'mock',
-      token: '',
-      wsUrl: '',
-      roomName: params.roomName,
-      role: params.role,
-      canPublish: false,
-      error: data.error || 'تعذر التحقق من صلاحية الدخول إلى قاعة البث المباشر.',
-    };
-  } catch {
-    return {
-      mode: 'mock',
-      token: '',
-      wsUrl: '',
-      roomName: params.roomName,
-      role: params.role,
-      canPublish: params.role === 'admin',
-    };
-  }
+export function buildJitsiRoomName(sessionId?: string | null): string {
+  const raw = (sessionId || 'main').trim();
+  const sanitized = raw.replace(/[^a-zA-Z0-9_-]/g, '');
+  const suffix = sanitized || 'main';
+  return `AnsamPlatform_Live_${suffix}`;
 }
-
-export interface LiveKitRoomCallbacks {
-  onConnectionStateChange?: (state: ConnectionState) => void;
-  onRemoteVideoTrack?: (track: RemoteTrack | null) => void;
-  onRemoteAudioTrack?: (track: RemoteTrack, attached: boolean) => void;
-  onParticipantCountChange?: (count: number) => void;
-}
-
-export async function connectToLiveKitRoom(
-  wsUrl: string,
-  token: string,
-  callbacks: LiveKitRoomCallbacks = {}
-): Promise<Room> {
-  const room = new Room({
-    adaptiveStream: true,
-    dynacast: true,
-  });
-
-  const emitParticipantCount = () => {
-    callbacks.onParticipantCountChange?.(room.remoteParticipants.size + 1);
-  };
-
-  room.on(RoomEvent.ConnectionStateChanged, (state: ConnectionState) => {
-    callbacks.onConnectionStateChange?.(state);
-  });
-
-  room.on(
-    RoomEvent.TrackSubscribed,
-    (track: RemoteTrack, _pub: RemoteTrackPublication, _participant: RemoteParticipant) => {
-      if (track.kind === Track.Kind.Video) {
-        callbacks.onRemoteVideoTrack?.(track);
-      } else if (track.kind === Track.Kind.Audio) {
-        callbacks.onRemoteAudioTrack?.(track, true);
-      }
-    }
-  );
-
-  room.on(
-    RoomEvent.TrackUnsubscribed,
-    (track: RemoteTrack) => {
-      if (track.kind === Track.Kind.Video) {
-        callbacks.onRemoteVideoTrack?.(null);
-      } else if (track.kind === Track.Kind.Audio) {
-        callbacks.onRemoteAudioTrack?.(track, false);
-      }
-    }
-  );
-
-  room.on(RoomEvent.ParticipantConnected, emitParticipantCount);
-  room.on(RoomEvent.ParticipantDisconnected, emitParticipantCount);
-
-  await room.connect(wsUrl, token);
-  emitParticipantCount();
-  return room;
-}
-
-export { Room, ConnectionState, Track };
 
 // ============================================================================
-// Interactive Lecture Slides & Local Classroom State Persistence
+// Interactive Lecture Slides & Initial Inactive Session Factory (Cloud Firestore Driven)
 // ============================================================================
 
 export interface LiveSlideDeckItem {
@@ -280,8 +85,6 @@ export const LIVE_LECTURE_SLIDES: LiveSlideDeckItem[] = [
   },
 ];
 
-const LIVE_STORAGE_KEY = 'ansam_academy_live_v2';
-
 export function buildInitialLiveSession(): LiveSession {
   return {
     id: 'live-room-main',
@@ -300,43 +103,6 @@ export function buildInitialLiveSession(): LiveSession {
     chatMessages: [],
     lastAnnouncement: undefined,
   };
-}
-
-export function loadLiveSession(): LiveSession {
-  if (typeof window === 'undefined') {
-    return buildInitialLiveSession();
-  }
-  try {
-    const raw = window.localStorage.getItem(LIVE_STORAGE_KEY);
-    if (!raw) {
-      const initial = buildInitialLiveSession();
-      window.localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify(initial));
-      return initial;
-    }
-    const parsed = JSON.parse(raw) as LiveSession;
-    const safeParticipants = Array.isArray(parsed.participants) ? parsed.participants : [];
-    return {
-      ...buildInitialLiveSession(),
-      ...parsed,
-      maxCapacity:
-        typeof parsed.maxCapacity === 'number' && parsed.maxCapacity > 0
-          ? parsed.maxCapacity
-          : LIVEKIT_CONFIG.maxRoomCapacity,
-      participants: parsed.isLive ? safeParticipants : [],
-      connectedCount: parsed.isLive ? safeParticipants.length : 0,
-    };
-  } catch {
-    return buildInitialLiveSession();
-  }
-}
-
-export function saveLiveSession(session: LiveSession): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(LIVE_STORAGE_KEY, JSON.stringify(session));
-  } catch {
-    // Ignore storage error
-  }
 }
 
 export function formatCurrentTimeHHMM(): string {

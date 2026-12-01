@@ -211,7 +211,7 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
       {phase === 'active' && (
         <div className="space-y-5">
           {/* Sticky Countdown Timer Header */}
-          <div className="sticky top-16 z-20 rounded-2xl bg-[#132a2e] text-white p-4 sm:p-5 shadow-lg border border-[#d4a373]/20 space-y-3">
+          <div className="sticky top-16 z-20 rounded-2xl bg-[#132a2e] text-white p-4 sm:p-5 border border-[#d4a373]/20 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 <BackButton
@@ -230,12 +230,12 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
 
               <div
                 className={`flex items-center gap-2 rounded-xl px-4 py-2 font-mono text-lg sm:text-xl font-extrabold tabular-nums ${
-                  isTimeCritical
-                    ? 'bg-red-600 text-white'
-                    : isTimeLow
-                      ? 'bg-amber-500 text-white'
-                      : 'bg-white/[0.06] text-[#d4a373]'
-                }`}
+ isTimeCritical
+ ? 'bg-red-600 text-white'
+ : isTimeLow
+ ? 'bg-amber-500 text-white'
+ : 'bg-white/[0.06] text-[#d4a373]'
+ }`}
                 dir="ltr"
               >
                 <Clock className="h-5 w-5 shrink-0" />
@@ -247,12 +247,12 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
             <div className="h-1.5 w-full rounded-full bg-white/[0.06] overflow-hidden">
               <div
                 className={`h-full transition-all duration-700 ${
-                  isTimeCritical
-                    ? 'bg-red-500'
-                    : isTimeLow
-                      ? 'bg-[#1f5c59]'
-                      : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
-                }`}
+ isTimeCritical
+ ? 'bg-red-500'
+ : isTimeLow
+ ? 'bg-[#1f5c59]'
+ : 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b]'
+ }`}
                 style={{ width: `${timeProgressPercent}%` }}
               />
             </div>
@@ -266,7 +266,7 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
               return (
                 <div
                   key={q.id}
-                  className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
+                  className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 sm:p-6 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="text-sm sm:text-base font-bold text-white leading-relaxed">
@@ -301,12 +301,12 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
                             })
                           }
                           className={`min-h-[48px] flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-right text-sm transition-colors disabled:cursor-not-allowed ${
-                            isSelected
-                              ? 'border-[#d4a373] bg-[#132a2e] text-white font-bold'
-                              : isQuestionLocked
-                                ? 'border-[#d4a373]/20 bg-white/[0.035] text-slate-400'
-                                : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-100 hover:border-[#d4a373]/60 hover:bg-white/15'
-                          }`}
+ isSelected
+ ? 'border-[#d4a373] bg-[#132a2e] text-white font-bold'
+ : isQuestionLocked
+ ? 'border-[#d4a373]/20 bg-white/[0.035] text-slate-400'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-100 hover:border-[#d4a373]/60 hover:bg-white/15'
+ }`}
                         >
                           <span>{opt}</span>
                           <span className="font-mono text-xs opacity-65 shrink-0">
@@ -322,14 +322,14 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
           </div>
 
           {/* Submit Footer */}
-          <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
             <span className="text-xs font-semibold text-slate-300 tabular-nums">
               الإجابات المختارة: {answeredCount} من {totalQuestions}
             </span>
             <button
               type="button"
               onClick={() => finalizeAndSubmit(false, remainingSeconds)}
-              className="w-full sm:w-auto min-h-[48px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
+              className="w-full sm:w-auto min-h-[48px] rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 py-3 text-sm font-bold text-white hover:brightness-110 transition-colors"
             >
               تسليم الإجابات وإظهار النتيجة والمستوى
             </button>
@@ -450,7 +450,7 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
                 return (
                   <div
                     key={q.id}
-                    className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-5 space-y-3"
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <p className="text-sm font-bold text-white leading-relaxed">
@@ -474,12 +474,12 @@ export const CourseQuizView: React.FC<CourseQuizViewProps> = ({
                           <div
                             key={optIdx}
                             className={`rounded-xl border px-3.5 py-2.5 flex items-center justify-between ${
-                              isRightOpt
-                                ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200 font-bold'
-                                : isChosenWrong
-                                  ? 'border-red-400 bg-rose-500/15 text-red-900 font-semibold'
-                                  : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-300'
-                            }`}
+ isRightOpt
+ ? 'border-emerald-500 bg-emerald-500/15 text-emerald-200 font-bold'
+ : isChosenWrong
+ ? 'border-red-400 bg-rose-500/15 text-red-900 font-semibold'
+ : 'border-[#d4a373]/20 bg-white/[0.04] text-slate-300'
+ }`}
                           >
                             <span>{opt}</span>
                             <span className="font-mono text-[11px] opacity-65">
@@ -519,7 +519,7 @@ const LeaderboardCard: React.FC<LeaderboardCardProps> = ({
   title,
 }) => {
   return (
-    <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden">
+    <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
       <div className="px-5 py-4 border-b border-[#d4a373]/15 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Trophy className="h-5 w-5 text-[#d4a373] shrink-0" />

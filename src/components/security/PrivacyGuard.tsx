@@ -30,7 +30,7 @@ interface CapacitorPrivacyWindow extends Window {
  * disables right-click context menu, blocks PrintScreen / Ctrl+S / Ctrl+P,
  * and raises an immediate black privacy curtain if capture shortcuts are pressed.
  */
-export const PrivacyGuard: React.FC<PrivacyGuardProps> = ({
+export const PrivacyGuard: React.FC<PrivacyGuardProps> = React.memo(({
   children,
   active = true,
   className = '',
@@ -110,9 +110,9 @@ export const PrivacyGuard: React.FC<PrivacyGuardProps> = ({
         <div
           role="alertdialog"
           aria-modal="true"
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#0d1f22]/98 backdrop-blur-xl px-6 text-center text-white"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#0d1f22]/98 px-6 text-center text-white"
         >
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#1f5c59]/30 border border-[#d4a373]/40 text-[#d4a373] shadow-[0_0_24px_-4px_rgba(212,163,115,0.7)]">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#132a2e] border border-[#d4a373]/40 text-[#d4a373]">
             <ShieldAlert className="h-7 w-7" />
           </div>
           <h3 className="text-lg font-black text-white">حماية المحتوى مفعّلة</h3>
@@ -122,7 +122,7 @@ export const PrivacyGuard: React.FC<PrivacyGuardProps> = ({
           <button
             type="button"
             onClick={() => setShieldTriggered(false)}
-            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-2.5 text-sm font-black text-white shadow-[0_8px_24px_-6px_rgba(31,92,89,0.75)] transition-all hover:brightness-110 cursor-pointer"
+            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-2xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-2.5 text-sm font-black text-white transition-colors hover:brightness-110 cursor-pointer"
           >
             <Eye className="h-4 w-4" />
             <span>العودة إلى المشاهدة</span>
@@ -131,4 +131,6 @@ export const PrivacyGuard: React.FC<PrivacyGuardProps> = ({
       )}
     </div>
   );
-};
+});
+
+PrivacyGuard.displayName = 'PrivacyGuard';

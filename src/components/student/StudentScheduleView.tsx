@@ -68,7 +68,7 @@ export const StudentScheduleView: React.FC<StudentScheduleViewProps> = ({
 
       {/* Schedule Grouped by Weekday */}
       {groupedByDay.length === 0 ? (
-        <div className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 p-8 text-center space-y-2">
+        <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-8 text-center space-y-2">
           <CalendarDays className="h-8 w-8 text-slate-300 mx-auto" />
           <p className="text-sm font-extrabold text-slate-100">
             لا توجد مواعيد بث مجدولة لمرحلتك حالياً
@@ -82,7 +82,7 @@ export const StudentScheduleView: React.FC<StudentScheduleViewProps> = ({
           {groupedByDay.map(({ day, slots }) => (
             <section
               key={day}
-              className="rounded-2xl bg-white/[0.045] backdrop-blur-xl border border-[#d4a373]/20 overflow-hidden"
+              className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden"
             >
               <div className="bg-white/[0.04] border-b border-[#d4a373]/20 px-5 py-3.5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export const StudentScheduleView: React.FC<StudentScheduleViewProps> = ({
                     <button
                       type="button"
                       onClick={onJoinLive}
-                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] shadow-[0_8px_22px_-6px_rgba(31,92,89,0.65)] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
+                      className="min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-110 whitespace-nowrap shrink-0"
                     >
                       <Radio className="h-3.5 w-3.5" />
                       <span>قاعة البث المباشر</span>
