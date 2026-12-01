@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { Lesson } from '../../types';
+import { parseVideoEmbedUrl } from '../../utils/videoEmbed';
 import { DynamicWatermark } from '../security/DynamicWatermark';
 import { PrivacyGuard } from '../security/PrivacyGuard';
 import { BackButton } from '../common/BackButton';
@@ -105,6 +106,64 @@ export const RecordedVideoPlayer: React.FC<RecordedVideoPlayerProps> = ({
     const nextIdx = (speeds.indexOf(speed) + 1) % speeds.length;
     setSpeed(speeds[nextIdx]);
   };
+
+  const parsedEmbed = parseVideoEmbedUrl(lesson.videoUrl);
+  const hasRealEmbedVideo = parsedEmbed.kind !== 'invalid';
+
+  if (hasRealEmbedVideo) {
+    return (
+      <div
+        ref={containerRef}
+        className="rounded-2xl overflow-hidden bg-[#132a2e] border border-[#d4a373]/25 shadow-sm"
+      >
+        <PrivacyGuard active={true} className="relative aspect-video w-full bg-black">
+          {parsedEmbed.kind === 'direct' ? (
+            <video
+              key={lesson.id}
+              src={parsedEmbed.embedUrl}
+              controls
+              playsInline
+              controlsList="nodownload"
+              onEnded={() => onMarkWatched(lesson.id)}
+              className="w-full h-full object-contain bg-black"
+            />
+          ) : (
+            <iframe
+              key={lesson.id}
+              src={parsedEmbed.embedUrl}
+              title={lesson.title}
+              className="w-full h-full border-0"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+              allowFullScreen
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+          )}
+          <DynamicWatermark studentName={studentName} studentPhone={studentPhone} variant="dark" />
+        </PrivacyGuard>
+
+        <div className="bg-[#132a2e] px-4 py-3 text-white flex flex-wrap items-center justify-between gap-2.5 border-t border-[#d4a373]/20">
+          <div className="flex items-center gap-2 text-xs text-slate-300">
+            {onBack && <BackButton onClick={onBack} label="رجوع" variant="dark" size="sm" />}
+            <ShieldCheck className="h-4 w-4 text-[#d4a373] shrink-0" />
+            <span>مشغّل فيديو نظيف ومضمّن ({parsedEmbed.providerLabel})</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onMarkWatched(lesson.id)}
+            className={`min-h-[38px] inline-flex items-center gap-1.5 rounded-xl px-4 text-xs font-extrabold transition-colors whitespace-nowrap cursor-pointer ${
+              isWatched
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+                : 'bg-gradient-to-l from-[#1f5c59] to-[#26736f] text-white border border-[#d4a373]/40'
+            }`}
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            <span>{isWatched ? 'تمت المشاهدة ✓' : 'تحديد: تمت المشاهدة'}</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div ref={containerRef} className="rounded-2xl overflow-hidden bg-[#132a2e] border border-[#d4a373]/20 shadow-sm">

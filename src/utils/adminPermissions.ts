@@ -2,7 +2,8 @@ import { AdminPermissionKey, UserProfile } from '../types';
 
 export type AdminSectionKey =
   | 'overview'
-  | 'live'
+  | 'recorded_lectures'
+  | 'ministerial_bank'
   | 'schedule'
   | 'assignments'
   | 'quizzes'
@@ -57,9 +58,9 @@ export const ADMIN_PERMISSION_DEFINITIONS: AdminPermissionMeta[] = [
   },
   {
     key: 'live_announcements',
-    label: 'إدارة استوديو البث المباشر والإعلانات العاجلة',
-    shortLabel: 'البث والإعلانات',
-    description: 'تشغيل استوديو البث المباشر والتحكم بشريط الإعلانات العاجلة في أعلى شاشة الطلاب.',
+    label: 'إدارة المحاضرات المسجلة، البث الخارجي، والإعلانات العاجلة',
+    shortLabel: 'المحاضرات والبث الخارجي',
+    description: 'إضافة المحاضرات المسجلة وتفعيل رابط البث الخارجي (تلكرام / Google Meet) والتحكم بالإعلانات العاجلة.',
   },
   {
     key: 'store_delivery',
@@ -123,14 +124,15 @@ export function canAccessAdminSection(
       return hasAdminPermission(user, 'payments_codes');
     case 'stages':
     case 'courses':
+    case 'ministerial_bank':
       return hasAdminPermission(user, 'stages_courses');
     case 'quizzes':
       return hasAdminPermission(user, 'quizzes_live_chat');
     case 'assignments':
     case 'schedule':
       return hasAdminPermission(user, 'assignments_schedule');
-    case 'live':
-      return hasAdminPermission(user, 'live_announcements');
+    case 'recorded_lectures':
+      return hasAdminPermission(user, 'live_announcements') || hasAdminPermission(user, 'stages_courses');
     case 'store':
       return hasAdminPermission(user, 'store_delivery');
     case 'complaints':

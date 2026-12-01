@@ -147,8 +147,8 @@ export const AuthScreen: React.FC = () => {
       accent: 'from-[#1f5c59]/45 to-[#132a2e] border-[#d4a373]/40 text-[#e8c396]',
     },
     {
-      title: 'كوزات مؤقتة وبث مباشر تفاعلي',
-      subtitle: 'اختبارات فورية بوقت محدد وقاعات بث مباشر أسبوعية للمتابعة المستمرة',
+      title: 'كوزات مؤقتة وبنك أسئلة وزارية',
+      subtitle: 'اختبارات فورية بوقت محدد وبنك شامل للأسئلة الوزارية والمرشحات مع الأجوبة النموذجية',
       icon: Radio,
       accent: 'from-[#d4a373]/25 to-[#1f5c59]/40 border-[#d4a373]/45 text-[#e8c396]',
     },
@@ -190,7 +190,7 @@ export const AuthScreen: React.FC = () => {
                   <span>لوحة التحكم المركزية الآمنة</span>
                 </p>
                 <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-snug text-white [text-wrap:balance]">
-                  إدارة الدورات، الكوزات المؤقّتة، أكواد التفعيل، واستوديو البث المباشر
+                  إدارة المحاضرات المسجلة، بنك الوزاريات، الكوزات المؤقّتة، وأكواد التفعيل
                 </h2>
                 <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                   بوابة الويب المستقلة المخصصة للأستاذة أنسام الشريفي والمشرفين المصرّح لهم لإدارة مواد الفنون التطبيقية والطالبات وفك قفل الأجهزة بمرونة وأمان كامل.
@@ -410,9 +410,12 @@ export const AuthScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <p className="text-sm text-slate-300 leading-relaxed">
-                  مرحباً <span className="font-bold text-white">{deviceLockViolation.studentName}</span>، حسابكِ مرتبط بجهاز هاتف آخر لحماية اشتراككِ ومنع مشاركة الحساب. إذا قمتِ بتغيير هاتفكِ، يرجى التواصل مع{' '}
-                  <span className="font-bold text-[#d4a373]">الأستاذة أنسام الشريفي</span> لفك قفل الجهاز.
+                <p className="text-sm font-bold text-rose-200 bg-rose-500/15 border border-rose-400/35 rounded-xl p-3.5 leading-relaxed">
+                  هذا الحساب مرتبط بجهاز آخر، يرجى التواصل مع الأستاذة لفك الارتباط
+                </p>
+                <p className="mt-2.5 text-xs text-slate-300 leading-relaxed">
+                  مرحباً <span className="font-bold text-white">{deviceLockViolation.studentName}</span>، لحماية اشتراككِ يُسمح بالدخول من جهاز واحد فقط. تواصلـي مع{' '}
+                  <span className="font-bold text-[#d4a373]">الأستاذة أنسام الشريفي</span> لفك ارتباط الجهاز السابق.
                 </p>
 
                 <div className="mt-5 rounded-2xl bg-[#0d1f22]/80 border border-[#d4a373]/25 p-4 space-y-2.5 text-xs">

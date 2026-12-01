@@ -34,6 +34,7 @@ import {
   Unsubscribe,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import {
   ActivationCode,
@@ -41,10 +42,11 @@ import {
   AttendanceRecord,
   Course,
   DailyAssignment,
-  LiveChatMessage,
-  LiveParticipant,
+  ExternalBroadcastSettings,
   LiveQuizRoomSession,
-  LiveSession,
+  MinisterialQuestion,
+  QuizAttempt,
+  RecordedLecture,
   RenewalRequest,
   StoreItem,
   StoreOrder,
@@ -55,7 +57,7 @@ import {
   UserProfile,
   WeeklyLiveSlot,
 } from '../types';
-import { buildInitialLiveSession, formatCurrentTimeHHMM } from '../services/livekit';
+import { formatCurrentTimeHHMM } from '../utils/time';
 import { USE_BACKEND_API } from '../config/appMode';
 
 export const firebaseConfig = {
@@ -266,7 +268,10 @@ export function mapUserDoc(row: DbRecord, fallbackId = ''): UserProfile {
         : null,
     isActive: asBoolean(row.isActive ?? row.is_active, true),
     enrolledCourseIds: asStringArray(row.enrolledCourseIds ?? row.enrolled_course_ids),
+    unlockedSubjectIds: asStringArray(row.unlockedSubjectIds ?? row.unlocked_subject_ids),
     unlockedLessonIds: asStringArray(row.unlockedLessonIds ?? row.unlocked_lesson_ids),
+    watchedLectureIds: asStringArray(row.watchedLectureIds ?? row.watched_lecture_ids),
+    lastRedeemedCode: asOptionalString(row.lastRedeemedCode ?? row.last_redeemed_code),
     subscriptionDueDate: asOptionalString(row.subscriptionDueDate ?? row.subscription_due_date),
     createdAt: asString(row.createdAt ?? row.created_at, new Date().toISOString().slice(0, 10)).slice(
       0,
@@ -297,7 +302,10 @@ export function mapUserToFirestoreDoc(user: UserProfile, authUid?: string): DbRe
     deviceId: user.deviceId ?? null,
     isActive: user.isActive,
     enrolledCourseIds: user.enrolledCourseIds ?? [],
+    unlockedSubjectIds: user.unlockedSubjectIds ?? [],
     unlockedLessonIds: user.unlockedLessonIds ?? [],
+    watchedLectureIds: user.watchedLectureIds ?? [],
+    lastRedeemedCode: user.lastRedeemedCode ?? null,
     subscriptionDueDate: user.subscriptionDueDate ?? null,
     createdAt: user.createdAt || new Date().toISOString().slice(0, 10),
     lastLoginAt: user.lastLoginAt || 'الآن',
@@ -699,7 +707,7 @@ export async function signInWithPhonePassword(params: {
       await signOut(firebaseAuth);
       return {
         success: false,
-        error: 'هذا الحساب مرتبط بجهاز آخر.',
+        error: 'هذا الحساب مرتبط بجهاز آخر، يرجى التواصل مع الأستاذة لفك الارتباط',
         deviceLockViolation: {
           studentId: user.id,
           studentName: user.fullName,
@@ -1015,9 +1023,21 @@ export function subscribeToFirebaseAuth(
 // 2. Cloud Firestore Queries & Real-Time Listeners (`onSnapshot`)
 // ============================================================================
 
+export interface PlatformSettingsDocument {
+  supportWhatsappNumber?: string;
+  externalBroadcast?: ExternalBroadcastSettings;
+  examTargetDate?: string;
+  examCountdownTitle?: string;
+  dailyTipText?: string;
+  dailyTipUpdatedAt?: string;
+}
+
 export interface FirestoreHydrationSnapshot {
   users?: UserProfile[];
   courses?: Course[];
+  recordedLectures?: RecordedLecture[];
+  ministerialQuestions?: MinisterialQuestion[];
+  quizAttempts?: QuizAttempt[];
   storeOrders?: StoreOrder[];
   attendanceRecords?: AttendanceRecord[];
   tracks?: TrackOption[];
@@ -1030,20 +1050,86 @@ export interface FirestoreHydrationSnapshot {
   assignments?: DailyAssignment[];
   weeklySchedule?: WeeklyLiveSlot[];
   supportWhatsappNumber?: string;
+  externalBroadcast?: ExternalBroadcastSettings;
+  examTargetDate?: string;
+  examCountdownTitle?: string;
+  dailyTipText?: string;
+  dailyTipUpdatedAt?: string;
 }
 
-export async function fetchPlatformSettingsFromFirestore(): Promise<{
-  supportWhatsappNumber?: string;
-} | null> {
+function parsePlatformSettingsDoc(data: DbRecord): PlatformSettingsDocument {
+  const result: PlatformSettingsDocument = {};
+  const phone = asOptionalString(data.supportWhatsappNumber ?? data.support_whatsapp_number);
+  if (phone) result.supportWhatsappNumber = phone;
+
+  if (data.externalBroadcast && typeof data.externalBroadcast === 'object') {
+    const eb = data.externalBroadcast as DbRecord;
+    result.externalBroadcast = {
+      isActive: Boolean(eb.isActive),
+      title: asString(eb.title, 'بث مباشر مع الأستاذة أنسام الشريفي'),
+      url: asString(eb.url, ''),
+      platformName: asOptionalString(eb.platformName),
+      updatedAt: asString(eb.updatedAt, ''),
+    };
+  }
+  const examTargetDate = asOptionalString(data.examTargetDate);
+  if (examTargetDate) result.examTargetDate = examTargetDate;
+
+  const examCountdownTitle = asOptionalString(data.examCountdownTitle);
+  if (examCountdownTitle) result.examCountdownTitle = examCountdownTitle;
+
+  const dailyTipText = asOptionalString(data.dailyTipText);
+  if (dailyTipText) result.dailyTipText = dailyTipText;
+
+  const dailyTipUpdatedAt = asOptionalString(data.dailyTipUpdatedAt);
+  if (dailyTipUpdatedAt) result.dailyTipUpdatedAt = dailyTipUpdatedAt;
+
+  return result;
+}
+
+export async function fetchPlatformSettingsFromFirestore(): Promise<PlatformSettingsDocument | null> {
   const path = 'settings/platform';
   try {
     const snap = await getDoc(doc(firestoreDb, 'settings', 'platform'));
     if (!snap.exists()) return null;
-    const data = snap.data() as DbRecord;
-    const phone = asOptionalString(data.supportWhatsappNumber ?? data.support_whatsapp_number);
-    return phone ? { supportWhatsappNumber: phone } : null;
+    return parsePlatformSettingsDoc(snap.data() as DbRecord);
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.GET, path);
+    return null;
+  }
+}
+
+export async function fetchRecordedLecturesFromFirestore(): Promise<RecordedLecture[] | null> {
+  const colPath = 'recorded_lectures';
+  try {
+    const snap = await getDocs(collection(firestoreDb, colPath));
+    return snap.docs.map((d) => ({ ...(d.data() as RecordedLecture), id: d.id }));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
+    return null;
+  }
+}
+
+export async function fetchMinisterialQuestionsFromFirestore(): Promise<
+  MinisterialQuestion[] | null
+> {
+  const colPath = 'ministerial_questions';
+  try {
+    const snap = await getDocs(collection(firestoreDb, colPath));
+    return snap.docs.map((d) => ({ ...(d.data() as MinisterialQuestion), id: d.id }));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
+    return null;
+  }
+}
+
+export async function fetchQuizAttemptsFromFirestore(): Promise<QuizAttempt[] | null> {
+  const colPath = 'quiz_attempts';
+  try {
+    const snap = await getDocs(collection(firestoreDb, colPath));
+    return snap.docs.map((d) => ({ ...(d.data() as QuizAttempt), id: d.id }));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
     return null;
   }
 }
@@ -1204,6 +1290,9 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   const [
     tracksRes,
     coursesRes,
+    recordedLecturesRes,
+    ministerialRes,
+    quizAttemptsRes,
     storeItemsRes,
     settingsRes,
     weeklyScheduleRes,
@@ -1217,6 +1306,9 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   ] = await Promise.allSettled([
     fetchTracksFromFirestore(),
     fetchCoursesFromFirestore(),
+    fetchRecordedLecturesFromFirestore(),
+    fetchMinisterialQuestionsFromFirestore(),
+    fetchQuizAttemptsFromFirestore(),
     fetchStoreItemsFromFirestore(),
     fetchPlatformSettingsFromFirestore(),
     fetchWeeklyScheduleFromFirestore(),
@@ -1237,6 +1329,23 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   if (coursesRes.status === 'fulfilled' && coursesRes.value && coursesRes.value.length > 0) {
     snapshot.courses = coursesRes.value;
   }
+  if (recordedLecturesRes.status === 'fulfilled' && recordedLecturesRes.value) {
+    snapshot.recordedLectures = recordedLecturesRes.value;
+  }
+  if (
+    ministerialRes.status === 'fulfilled' &&
+    ministerialRes.value &&
+    ministerialRes.value.length > 0
+  ) {
+    snapshot.ministerialQuestions = ministerialRes.value;
+  }
+  if (
+    quizAttemptsRes.status === 'fulfilled' &&
+    quizAttemptsRes.value &&
+    quizAttemptsRes.value.length > 0
+  ) {
+    snapshot.quizAttempts = quizAttemptsRes.value;
+  }
   if (
     storeItemsRes.status === 'fulfilled' &&
     storeItemsRes.value &&
@@ -1244,8 +1353,25 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   ) {
     snapshot.storeItems = storeItemsRes.value;
   }
-  if (settingsRes.status === 'fulfilled' && settingsRes.value?.supportWhatsappNumber) {
-    snapshot.supportWhatsappNumber = settingsRes.value.supportWhatsappNumber;
+  if (settingsRes.status === 'fulfilled' && settingsRes.value) {
+    if (settingsRes.value.supportWhatsappNumber) {
+      snapshot.supportWhatsappNumber = settingsRes.value.supportWhatsappNumber;
+    }
+    if (settingsRes.value.externalBroadcast) {
+      snapshot.externalBroadcast = settingsRes.value.externalBroadcast;
+    }
+    if (settingsRes.value.examTargetDate) {
+      snapshot.examTargetDate = settingsRes.value.examTargetDate;
+    }
+    if (settingsRes.value.examCountdownTitle) {
+      snapshot.examCountdownTitle = settingsRes.value.examCountdownTitle;
+    }
+    if (settingsRes.value.dailyTipText) {
+      snapshot.dailyTipText = settingsRes.value.dailyTipText;
+    }
+    if (settingsRes.value.dailyTipUpdatedAt) {
+      snapshot.dailyTipUpdatedAt = settingsRes.value.dailyTipUpdatedAt;
+    }
   }
   if (
     weeklyScheduleRes.status === 'fulfilled' &&
@@ -1298,7 +1424,11 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
 export interface PlatformRealtimeCallbacks {
   onTracks?: (tracks: TrackOption[]) => void;
   onCourses?: (courses: Course[]) => void;
+  onRecordedLectures?: (lectures: RecordedLecture[]) => void;
+  onMinisterialQuestions?: (questions: MinisterialQuestion[]) => void;
+  onQuizAttempts?: (attempts: QuizAttempt[]) => void;
   onStoreItems?: (items: StoreItem[]) => void;
+  onPlatformSettings?: (settings: PlatformSettingsDocument) => void;
   onSupportWhatsappNumber?: (phone: string) => void;
   onWeeklySchedule?: (slots: WeeklyLiveSlot[]) => void;
   onAssignments?: (assignments: DailyAssignment[]) => void;
@@ -1310,9 +1440,6 @@ export interface PlatformRealtimeCallbacks {
   onStoreOrders?: (orders: StoreOrder[]) => void;
   onAttendanceRecords?: (records: AttendanceRecord[]) => void;
   onLiveQuizRoom?: (room: LiveQuizRoomSession) => void;
-  onLiveSession?: (session: LiveSession) => void;
-  onLiveChatMessages?: (messages: LiveChatMessage[]) => void;
-  onLiveParticipants?: (participants: LiveParticipant[]) => void;
 }
 
 /**
@@ -1377,16 +1504,16 @@ export function subscribeToPlatformRealtime(params: {
     )
   );
 
-  // Public Platform Settings (`settings/platform` -> `supportWhatsappNumber`)
+  // Platform Settings (`settings/platform` -> supportWhatsappNumber, externalBroadcast, exam countdown, daily tip)
   unsubs.push(
     onSnapshot(
       doc(firestoreDb, 'settings', 'platform'),
       (snap) => {
         if (!snap.exists()) return;
-        const data = snap.data() as DbRecord;
-        const phone = asOptionalString(data.supportWhatsappNumber ?? data.support_whatsapp_number);
-        if (phone) {
-          params.callbacks.onSupportWhatsappNumber?.(phone);
+        const parsed = parsePlatformSettingsDoc(snap.data() as DbRecord);
+        params.callbacks.onPlatformSettings?.(parsed);
+        if (parsed.supportWhatsappNumber) {
+          params.callbacks.onSupportWhatsappNumber?.(parsed.supportWhatsappNumber);
         }
       },
       (error) => {
@@ -1395,88 +1522,50 @@ export function subscribeToPlatformRealtime(params: {
     )
   );
 
-  // Real-time Live Broadcast Room metadata (`live_sessions/active`)
+  // Recorded Lectures (`recorded_lectures`)
   unsubs.push(
     onSnapshot(
-      doc(firestoreDb, 'live_sessions', 'active'),
+      collection(firestoreDb, 'recorded_lectures'),
       (snap) => {
-        if (!snap.exists()) {
-          params.callbacks.onLiveSession?.(buildInitialLiveSession());
-          return;
-        }
-        const raw = snap.data() as Partial<LiveSession>;
-        const isLive = Boolean(raw.isLive);
-        const maxCapacity =
-          typeof raw.maxCapacity === 'number' && raw.maxCapacity > 0 ? raw.maxCapacity : 200;
-        const session: LiveSession = {
-          ...buildInitialLiveSession(),
-          ...raw,
-          isLive,
-          maxCapacity,
-          participants: [],
-          chatMessages: [],
-          connectedCount: 0,
-        };
-        params.callbacks.onLiveSession?.(session);
+        const list = snap.docs
+          .map((d) => ({ ...(d.data() as RecordedLecture), id: d.id }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        params.callbacks.onRecordedLectures?.(list);
       },
       (error) => {
-        logFirestoreErrorNonFatal(error, OperationType.GET, 'live_sessions/active');
+        logFirestoreErrorNonFatal(error, OperationType.LIST, 'recorded_lectures');
       }
     )
   );
 
-  // Real-time Live Broadcast Chat Messages (`live_chat_messages`)
+  // Ministerial Questions Bank (`ministerial_questions`)
   unsubs.push(
     onSnapshot(
-      collection(firestoreDb, 'live_chat_messages'),
+      collection(firestoreDb, 'ministerial_questions'),
       (snap) => {
-        const messages: LiveChatMessage[] = snap.docs
-          .map((d) => {
-            const raw = d.data() as DbRecord;
-            return {
-              id: asString(raw.id, d.id),
-              sessionId: asString(raw.sessionId, ''),
-              senderId: asString(raw.senderId, ''),
-              senderName: asString(raw.senderName, 'مستخدم'),
-              senderRole: raw.senderRole === 'admin' ? ('admin' as const) : ('student' as const),
-              text: asString(raw.text, ''),
-              timestamp: asString(raw.timestamp, ''),
-              createdAtMs: typeof raw.createdAtMs === 'number' ? raw.createdAtMs : 0,
-            };
-          })
-          .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
-        params.callbacks.onLiveChatMessages?.(messages);
+        if (snap.empty) return;
+        const list = snap.docs
+          .map((d) => ({ ...(d.data() as MinisterialQuestion), id: d.id }))
+          .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        params.callbacks.onMinisterialQuestions?.(list);
       },
       (error) => {
-        logFirestoreErrorNonFatal(error, OperationType.LIST, 'live_chat_messages');
+        logFirestoreErrorNonFatal(error, OperationType.LIST, 'ministerial_questions');
       }
     )
   );
 
-  // Real-time Live Broadcast Connected Participants & Raise-Hand / Mic State (`live_participants`)
+  // Quiz Attempts for Honor Roll (`quiz_attempts`)
   unsubs.push(
     onSnapshot(
-      collection(firestoreDb, 'live_participants'),
+      collection(firestoreDb, 'quiz_attempts'),
       (snap) => {
-        const participants: LiveParticipant[] = snap.docs
-          .map((d) => {
-            const raw = d.data() as DbRecord;
-            return {
-              id: asString(raw.id, d.id),
-              sessionId: asString(raw.sessionId, ''),
-              name: asString(raw.name, 'طالب'),
-              phone: asString(raw.phone, ''),
-              handRaised: Boolean(raw.handRaised),
-              micAllowed: Boolean(raw.micAllowed),
-              joinedAt: asString(raw.joinedAt, ''),
-              updatedAtMs: typeof raw.updatedAtMs === 'number' ? raw.updatedAtMs : 0,
-            };
-          })
-          .sort((a, b) => (b.updatedAtMs ?? 0) - (a.updatedAtMs ?? 0));
-        params.callbacks.onLiveParticipants?.(participants);
+        if (snap.empty) return;
+        const list = snap.docs.map((d) => ({ ...(d.data() as QuizAttempt), id: d.id }));
+        params.callbacks.onQuizAttempts?.(list);
       },
       (error) => {
-        logFirestoreErrorNonFatal(error, OperationType.LIST, 'live_participants');
+        logFirestoreErrorNonFatal(error, OperationType.LIST, 'quiz_attempts');
       }
     )
   );
@@ -1861,149 +1950,119 @@ export async function syncLiveQuizRoomToFirestore(room: LiveQuizRoomSession): Pr
   }
 }
 
-export async function syncLiveSessionToFirestore(session: LiveSession): Promise<void> {
-  const path = 'live_sessions/active';
-  try {
-    const metadataPayload = stripUndefinedDeep({
-      id: session.id,
-      isLive: Boolean(session.isLive),
-      title: session.title || '',
-      track: session.track || 'nutrition',
-      subStage: session.subStage || 'عام',
-      branch: session.branch || null,
-      subject: session.subject || null,
-      courseId: session.courseId || '',
-      startedAt: session.startedAt || '',
-      maxCapacity: session.maxCapacity || 200,
-      shareMode: session.shareMode || 'slides',
-      activeSlideIndex: Number.isFinite(session.activeSlideIndex) ? session.activeSlideIndex : 0,
-      allMuted: Boolean(session.allMuted),
-      lastAnnouncement: session.lastAnnouncement ?? null,
-      updatedAtMs: Date.now(),
-    });
-    await setDoc(doc(firestoreDb, 'live_sessions', 'active'), metadataPayload, {
-      merge: true,
-    });
-  } catch (err) {
-    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
-  }
-}
-
-export async function sendLiveChatMessageToFirestore(message: LiveChatMessage): Promise<void> {
-  const path = `live_chat_messages/${message.id}`;
-  try {
-    const payload = {
-      id: message.id,
-      sessionId: message.sessionId || 'live-room-main',
-      senderId: message.senderId || firebaseAuth.currentUser?.uid || '',
-      senderName: message.senderName,
-      senderRole: message.senderRole,
-      text: message.text,
-      timestamp: message.timestamp,
-      createdAtMs: message.createdAtMs ?? Date.now(),
-    };
-    await setDoc(doc(firestoreDb, 'live_chat_messages', message.id), payload);
-  } catch (err) {
-    logFirestoreErrorNonFatal(err, OperationType.CREATE, path);
-  }
-}
-
-export async function upsertLiveParticipantInFirestore(
-  participant: LiveParticipant
-): Promise<{ ok: boolean; error?: string }> {
-  const path = `live_participants/${participant.id}`;
-  try {
-    const cleanName = (participant.name || '').trim().slice(0, 140) || 'طالبة';
-    const cleanPhone = (participant.phone || '').trim().slice(0, 40);
-    const cleanJoinedAt = (participant.joinedAt || '').trim().slice(0, 20) || '00:00';
-    const payload = {
-      id: participant.id,
-      sessionId: (participant.sessionId || 'live-room-main').slice(0, 128),
-      name: cleanName,
-      phone: cleanPhone,
-      handRaised: Boolean(participant.handRaised),
-      micAllowed: Boolean(participant.micAllowed),
-      joinedAt: cleanJoinedAt,
-      updatedAtMs:
-        typeof participant.updatedAtMs === 'number' && participant.updatedAtMs > 0
-          ? participant.updatedAtMs
-          : Date.now(),
-    };
-    await setDoc(doc(firestoreDb, 'live_participants', participant.id), payload);
-    return { ok: true };
-  } catch (err) {
-    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
-    const code = (err as { code?: string } | null)?.code || '';
-    if (code === 'permission-denied') {
-      return {
-        ok: false,
-        error: 'تعذر تحديث حالتك في البث بسبب صلاحيات الحساب. يرجى تسجيل الخروج ثم إعادة الدخول والمحاولة مجدداً.',
-      };
-    }
-    return {
-      ok: false,
-      error: 'تعذر الاتصال بقاعدة البيانات حالياً. يرجى التحقق من الإنترنت والمحاولة مرة أخرى.',
-    };
-  }
-}
-
-export async function updateLiveParticipantInFirestore(
-  participantId: string,
-  patch: Partial<Pick<LiveParticipant, 'handRaised' | 'micAllowed' | 'sessionId' | 'updatedAtMs'>>
-): Promise<{ ok: boolean; error?: string }> {
-  const path = `live_participants/${participantId}`;
-  try {
-    await updateDoc(doc(firestoreDb, 'live_participants', participantId), {
-      ...stripUndefinedDeep(patch),
-      updatedAtMs: patch.updatedAtMs ?? Date.now(),
-    });
-    return { ok: true };
-  } catch (err) {
-    logFirestoreErrorNonFatal(err, OperationType.UPDATE, path);
-    const code = (err as { code?: string } | null)?.code || '';
-    return {
-      ok: false,
-      error:
-        code === 'permission-denied'
-          ? 'صلاحية التعديل مرفوضة في قاعدة البيانات.'
-          : 'تعذر تحديث حالة المشارك حالياً.',
-    };
-  }
-}
-
-export async function removeLiveParticipantFromFirestore(participantId: string): Promise<void> {
-  const path = `live_participants/${participantId}`;
-  try {
-    await deleteDoc(doc(firestoreDb, 'live_participants', participantId));
-  } catch (err) {
-    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
-  }
-}
-
-export async function clearLiveParticipantsInFirestore(participantIds: string[]): Promise<void> {
-  if (!participantIds.length) return;
-  await Promise.allSettled(
-    participantIds.map((pid) => removeLiveParticipantFromFirestore(pid))
-  );
-}
-
-export async function syncSupportWhatsappNumberToFirestore(
-  supportWhatsappNumber: string
+export async function syncPlatformSettingsToFirestore(
+  patch: Partial<PlatformSettingsDocument>
 ): Promise<boolean> {
   const path = 'settings/platform';
   try {
     await setDoc(
       doc(firestoreDb, 'settings', 'platform'),
-      {
-        supportWhatsappNumber: supportWhatsappNumber.trim(),
+      stripUndefinedDeep({
+        ...patch,
         updatedAt: new Date().toISOString(),
-      },
+      }),
       { merge: true }
     );
     return true;
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
     return false;
+  }
+}
+
+export async function syncSupportWhatsappNumberToFirestore(
+  supportWhatsappNumber: string
+): Promise<boolean> {
+  return syncPlatformSettingsToFirestore({
+    supportWhatsappNumber: supportWhatsappNumber.trim(),
+  });
+}
+
+export async function syncRecordedLectureToFirestore(lecture: RecordedLecture): Promise<boolean> {
+  const path = `recorded_lectures/${lecture.id}`;
+  try {
+    await setDoc(doc(firestoreDb, 'recorded_lectures', lecture.id), stripUndefinedDeep(lecture), {
+      merge: true,
+    });
+    return true;
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    return false;
+  }
+}
+
+export async function deleteRecordedLectureFromFirestore(lectureId: string): Promise<void> {
+  const path = `recorded_lectures/${lectureId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'recorded_lectures', lectureId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function syncMinisterialQuestionToFirestore(
+  question: MinisterialQuestion
+): Promise<boolean> {
+  const path = `ministerial_questions/${question.id}`;
+  try {
+    await setDoc(
+      doc(firestoreDb, 'ministerial_questions', question.id),
+      stripUndefinedDeep(question),
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    return false;
+  }
+}
+
+export async function deleteMinisterialQuestionFromFirestore(questionId: string): Promise<void> {
+  const path = `ministerial_questions/${questionId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'ministerial_questions', questionId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function syncQuizAttemptToFirestore(attempt: QuizAttempt): Promise<void> {
+  const path = `quiz_attempts/${attempt.id}`;
+  try {
+    // Store non-PII scoreboard fields so Honor Roll is safely readable across signed-in students
+    const publicAttempt = stripUndefinedDeep({
+      id: attempt.id,
+      quizId: attempt.quizId,
+      courseId: attempt.courseId,
+      studentId: attempt.studentId,
+      studentName: attempt.studentName,
+      studentPhone: '',
+      track: attempt.track,
+      subStage: attempt.subStage,
+      score: attempt.score,
+      total: attempt.total,
+      percentage: attempt.percentage,
+      timeSpentSeconds: attempt.timeSpentSeconds,
+      completedAt: attempt.completedAt,
+      autoSubmitted: Boolean(attempt.autoSubmitted),
+    });
+    await setDoc(doc(firestoreDb, 'quiz_attempts', attempt.id), publicAttempt, { merge: true });
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+  }
+}
+
+export async function syncStudentWatchedLecturesToFirestore(
+  userId: string,
+  watchedLectureIds: string[]
+): Promise<void> {
+  const path = `users/${userId}`;
+  try {
+    await updateDoc(doc(firestoreDb, 'users', userId), {
+      watchedLectureIds,
+    });
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.UPDATE, path);
   }
 }
 
@@ -2017,11 +2076,20 @@ export async function deleteStoreOrderFromFirestore(orderId: string): Promise<vo
 }
 
 export async function syncActivationCodeToFirestore(code: ActivationCode): Promise<void> {
-  const path = `activation_codes/${code.id}`;
+  const docId = code.code.trim().toUpperCase();
+  const path = `activation_codes/${docId}`;
   try {
-    await setDoc(doc(firestoreDb, 'activation_codes', code.id), stripUndefinedDeep(code), {
-      merge: true,
-    });
+    await setDoc(
+      doc(firestoreDb, 'activation_codes', docId),
+      stripUndefinedDeep({
+        ...code,
+        id: docId,
+        code: docId,
+        used: Boolean(code.isUsed || code.used),
+        isUsed: Boolean(code.isUsed || code.used),
+      }),
+      { merge: true }
+    );
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
   }
@@ -2034,6 +2102,134 @@ export async function deleteActivationCodeFromFirestore(codeId: string): Promise
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
   }
+}
+
+export interface RedeemCodeFirestoreResult {
+  success: boolean;
+  error?: string;
+  codeRecord?: ActivationCode;
+  unlockedSubjectIds?: string[];
+  enrolledCourseIds?: string[];
+  unlockedLessonIds?: string[];
+}
+
+export async function redeemActivationCodeInFirestore(params: {
+  rawCode: string;
+  student: UserProfile;
+  allTracks: TrackOption[];
+  allCourses: Course[];
+}): Promise<RedeemCodeFirestoreResult> {
+  const normalizedCode = params.rawCode.trim().toUpperCase();
+  if (!normalizedCode || !/^[A-Z0-9_-]{4,64}$/.test(normalizedCode)) {
+    return {
+      success: false,
+      error: 'صيغة كود التفعيل غير صحيحة. مثال صحيح: ANSAM-XXXX-XXXX',
+    };
+  }
+
+  const codeRef = doc(firestoreDb, 'activation_codes', normalizedCode);
+  let snap;
+  try {
+    snap = await getDoc(codeRef);
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.GET, `activation_codes/${normalizedCode}`);
+    return {
+      success: false,
+      error: 'تعذر التحقق من الكود حالياً، تأكدي من اتصال الإنترنت وحاولي مجدداً.',
+    };
+  }
+
+  if (!snap.exists()) {
+    return {
+      success: false,
+      error: 'كود التفعيل غير موجود أو غير صحيح. تأكدي من كتابة الرمز بدقة.',
+    };
+  }
+
+  const codeData = { ...(snap.data() as ActivationCode), id: snap.id };
+  if (codeData.isUsed || codeData.used) {
+    return {
+      success: false,
+      error: 'هذا الكود تم استخدامه مسبقاً ولا يمكن تفعيله مرة أخرى.',
+    };
+  }
+
+  const scope =
+    codeData.scope ??
+    (codeData.targetType === 'lesson' && codeData.lessonId ? 'lesson' : 'course');
+
+  const nextUnlockedSubjects = new Set<string>(params.student.unlockedSubjectIds ?? []);
+  const nextEnrolledCourses = new Set<string>(params.student.enrolledCourseIds ?? []);
+  const nextUnlockedLessons = new Set<string>(params.student.unlockedLessonIds ?? []);
+
+  if (scope === 'all_subjects') {
+    params.allTracks.forEach((t) => nextUnlockedSubjects.add(t.id));
+    params.allCourses.forEach((c) => nextEnrolledCourses.add(c.id));
+  } else if (scope === 'subject') {
+    const targetSubject = codeData.subjectId || codeData.track;
+    if (targetSubject) {
+      nextUnlockedSubjects.add(targetSubject);
+      params.allCourses
+        .filter((c) => c.track === targetSubject)
+        .forEach((c) => nextEnrolledCourses.add(c.id));
+    }
+  } else if (scope === 'lesson' && codeData.lessonId) {
+    nextUnlockedLessons.add(codeData.lessonId);
+  } else if (codeData.courseId) {
+    nextEnrolledCourses.add(codeData.courseId);
+    const matchingCourse = params.allCourses.find((c) => c.id === codeData.courseId);
+    if (matchingCourse?.track) {
+      nextUnlockedSubjects.add(matchingCourse.track);
+    }
+  }
+
+  const usedAt = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  const updatedCode: ActivationCode = {
+    ...codeData,
+    isUsed: true,
+    used: true,
+    usedByStudentId: params.student.id,
+    usedByStudentName: params.student.fullName,
+    usedByPhone: params.student.phone,
+    usedAt,
+  };
+
+  const unlockedSubjectIds = Array.from(nextUnlockedSubjects);
+  const enrolledCourseIds = Array.from(nextEnrolledCourses);
+  const unlockedLessonIds = Array.from(nextUnlockedLessons);
+
+  try {
+    const batch = writeBatch(firestoreDb);
+    batch.update(codeRef, {
+      isUsed: true,
+      used: true,
+      usedByStudentId: params.student.id,
+      usedByStudentName: params.student.fullName,
+      usedByPhone: params.student.phone,
+      usedAt,
+    });
+    batch.update(doc(firestoreDb, 'users', params.student.id), {
+      unlockedSubjectIds,
+      enrolledCourseIds,
+      unlockedLessonIds,
+      lastRedeemedCode: normalizedCode,
+    });
+    await batch.commit();
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, `activation_codes/${normalizedCode}`);
+    return {
+      success: false,
+      error: 'تعذر حفظ تفعيل الكود في السحابة. يرجى إعادة المحاولة أو التواصل مع الأستاذة أنسام.',
+    };
+  }
+
+  return {
+    success: true,
+    codeRecord: updatedCode,
+    unlockedSubjectIds,
+    enrolledCourseIds,
+    unlockedLessonIds,
+  };
 }
 
 export async function syncWeeklySlotToFirestore(slot: WeeklyLiveSlot): Promise<void> {

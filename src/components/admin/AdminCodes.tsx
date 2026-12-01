@@ -13,6 +13,7 @@ import {
   Video,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
+import { ActivationCodeScope } from '../../types';
 import { formatIqd } from '../../utils/subscription';
 import { SecurityPinModal } from './SecurityPinModal';
 
@@ -20,13 +21,14 @@ export const AdminCodes: React.FC = () => {
   const { db, getTrackName, generateCodes, deleteActivationCode } = usePlatform();
 
   const initialCourse = db.courses[0];
-  const [targetType, setTargetType] = useState<'course' | 'lesson'>('course');
+  const [codeScope, setCodeScope] = useState<ActivationCodeScope>('subject');
+  const [selectedSubjectId, setSelectedSubjectId] = useState(db.tracks[0]?.id ?? 'nutrition');
   const [selectedCourseId, setSelectedCourseId] = useState(initialCourse?.id ?? '');
   const [selectedLessonId, setSelectedLessonId] = useState(
     initialCourse?.lessons[0]?.id ?? ''
   );
-  const [codePriceIqd, setCodePriceIqd] = useState<number>(initialCourse?.priceIqd ?? 50000);
-  const [quantity, setQuantity] = useState<number>(10);
+  const [codePriceIqd, setCodePriceIqd] = useState<number>(50000);
+  const [quantity, setQuantity] = useState<number>(1);
   const [statusFilter, setStatusFilter] = useState<'all' | 'unused' | 'used'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export const AdminCodes: React.FC = () => {
     setSelectedCourseId(courseId);
     const course = db.courses.find((c) => c.id === courseId);
     if (!course) return;
-    if (targetType === 'lesson') {
+    if (codeScope === 'lesson') {
       const firstLesson = course.lessons[0];
       setSelectedLessonId(firstLesson?.id ?? '');
       setCodePriceIqd(firstLesson?.priceIqd ?? 10000);
@@ -50,14 +52,17 @@ export const AdminCodes: React.FC = () => {
     }
   };
 
-  const handleSwitchTargetType = (nextType: 'course' | 'lesson') => {
-    setTargetType(nextType);
-    if (!selectedCourse) return;
-    if (nextType === 'lesson') {
+  const handleSwitchScope = (nextScope: ActivationCodeScope) => {
+    setCodeScope(nextScope);
+    if (nextScope === 'all_subjects') {
+      setCodePriceIqd(150000);
+    } else if (nextScope === 'subject') {
+      setCodePriceIqd(50000);
+    } else if (nextScope === 'lesson' && selectedCourse) {
       const firstLesson = selectedCourse.lessons[0];
       setSelectedLessonId(firstLesson?.id ?? '');
       setCodePriceIqd(firstLesson?.priceIqd ?? 10000);
-    } else {
+    } else if (nextScope === 'course' && selectedCourse) {
       setCodePriceIqd(selectedCourse.priceIqd ?? 50000);
     }
   };
@@ -72,23 +77,30 @@ export const AdminCodes: React.FC = () => {
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedCourse) return;
-    if (targetType === 'lesson' && !selectedLessonId) return;
+    if ((codeScope === 'course' || codeScope === 'lesson') && !selectedCourse) return;
+    if (codeScope === 'lesson' && !selectedLessonId) return;
 
     const created = generateCodes({
-      courseId: selectedCourse.id,
-      lessonId: targetType === 'lesson' ? selectedLessonId : undefined,
+      scope: codeScope,
+      subjectId: codeScope === 'subject' ? selectedSubjectId : undefined,
+      courseId:
+        codeScope === 'course' || codeScope === 'lesson' ? selectedCourse?.id : undefined,
+      lessonId: codeScope === 'lesson' ? selectedLessonId : undefined,
       count: quantity,
       priceIqd: codePriceIqd,
     });
-    const lesson =
-      targetType === 'lesson'
-        ? selectedCourse.lessons.find((l) => l.id === selectedLessonId)
-        : undefined;
+
+    const targetLabel =
+      codeScope === 'all_subjects'
+        ? 'جميع المواد الأربع'
+        : codeScope === 'subject'
+          ? getTrackName(selectedSubjectId)
+          : codeScope === 'lesson'
+            ? selectedCourse?.lessons.find((l) => l.id === selectedLessonId)?.title || 'المحاضرة المختارة'
+            : selectedCourse?.title || 'الدورة المختارة';
+
     setGeneratedBanner(
-      lesson
-        ? `تم توليد ${created.length} كود خاص بالمحاضرة «${lesson.title}» بسعر ${codePriceIqd === 0 ? 'مجاني' : formatIqd(codePriceIqd)} لكل كود.`
-        : `تم توليد ${created.length} كود لدورة «${selectedCourse.title}» بسعر ${codePriceIqd === 0 ? 'مجاني' : formatIqd(codePriceIqd)} لكل كود.`
+      `تم توليد ${created.length} كود بصيغة ANSAM-XXXX-XXXX لـ «${targetLabel}» ومزامنتها فوراً مع Cloud Firestore.`
     );
     window.setTimeout(() => setGeneratedBanner(null), 5000);
   };
@@ -222,72 +234,103 @@ export const AdminCodes: React.FC = () => {
             <h2 className="text-sm font-extrabold text-white">مولّد أكواد تفعيل جديد</h2>
           </div>
 
-          <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white/[0.06]">
-            <button
-              type="button"
-              onClick={() => handleSwitchTargetType('course')}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${
- targetType === 'course'
- ? 'bg-[#132a2e] text-white'
- : 'text-slate-300 hover:text-white'
- }`}
-            >
-              <BookOpen className="h-3.5 w-3.5 text-[#d4a373]" />
-              <span>كود لدورة كاملة</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSwitchTargetType('lesson')}
-              className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${
- targetType === 'lesson'
- ? 'bg-[#132a2e] text-white'
- : 'text-slate-300 hover:text-white'
- }`}
-            >
-              <Video className="h-3.5 w-3.5 text-[#d4a373]" />
-              <span>كود لمحاضرة محددة</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white/[0.06]">
+            {(
+              [
+                { id: 'subject', label: 'لمادة محددة' },
+                { id: 'all_subjects', label: 'لجميع المواد الأربع' },
+                { id: 'course', label: 'لدورة كاملة' },
+                { id: 'lesson', label: 'لمحاضرة محددة' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSwitchScope(opt.id)}
+                className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors cursor-pointer ${
+                  codeScope === opt.id
+                    ? 'bg-[#d4a373] text-[#0d1f22]'
+                    : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {opt.id === 'lesson' ? (
+                  <Video className="h-3.5 w-3.5" />
+                ) : (
+                  <BookOpen className="h-3.5 w-3.5" />
+                )}
+                <span>{opt.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-          <div className={targetType === 'lesson' ? 'md:col-span-6' : 'md:col-span-5'}>
-            <label htmlFor="code-course" className="block text-xs font-bold text-slate-200 mb-1.5">
-              اختر الدورة
-            </label>
-            <select
-              id="code-course"
-              value={selectedCourse?.id ?? ''}
-              onChange={(e) => handleSelectCourse(e.target.value)}
-              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium text-white"
-            >
-              {db.courses.map((course) => (
-                <option key={course.id} value={course.id}>
-                  {course.title} ({getTrackName(course.track)} ·{' '}
-                  {(course.priceIqd ?? 0) === 0 ? 'مجانية' : formatIqd(course.priceIqd ?? 0)})
-                </option>
-              ))}
-            </select>
-          </div>
+          {codeScope === 'subject' && (
+            <div className="md:col-span-5">
+              <label htmlFor="code-subject" className="block text-xs font-bold text-slate-200 mb-1.5">
+                اختاري المادة المستهدفة
+              </label>
+              <select
+                id="code-subject"
+                value={selectedSubjectId}
+                onChange={(e) => setSelectedSubjectId(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3 text-sm font-bold text-white"
+              >
+                {db.tracks.map((track) => (
+                  <option key={track.id} value={track.id}>
+                    {track.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
-          {targetType === 'lesson' && (
+          {codeScope === 'all_subjects' && (
+            <div className="md:col-span-5">
+              <span className="block text-xs font-bold text-slate-200 mb-1.5">نطاق التفعيل</span>
+              <div className="min-h-[44px] rounded-xl border border-[#d4a373]/40 bg-[#0d1f22] px-3.5 flex items-center text-xs sm:text-sm font-black text-[#e8c396]">
+                يفتح جميع مواد الفنون التطبيقية الأربع + كل الدورات
+              </div>
+            </div>
+          )}
+
+          {(codeScope === 'course' || codeScope === 'lesson') && (
+            <div className={codeScope === 'lesson' ? 'md:col-span-6' : 'md:col-span-5'}>
+              <label htmlFor="code-course" className="block text-xs font-bold text-slate-200 mb-1.5">
+                اختاري الدورة
+              </label>
+              <select
+                id="code-course"
+                value={selectedCourse?.id ?? ''}
+                onChange={(e) => handleSelectCourse(e.target.value)}
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3 text-sm font-medium text-white"
+              >
+                {db.courses.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.title} ({getTrackName(course.track)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {codeScope === 'lesson' && (
             <div className="md:col-span-6">
               <label htmlFor="code-lesson" className="block text-xs font-bold text-slate-200 mb-1.5">
-                اختر المحاضرة المحددة
+                اختاري المحاضرة المحددة
               </label>
               <select
                 id="code-lesson"
                 value={selectedLessonId}
                 onChange={(e) => handleSelectLesson(e.target.value)}
-                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-sm font-medium text-white"
+                className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3 text-sm font-medium text-white"
               >
                 {availableLessons.length === 0 ? (
                   <option value="">لا توجد محاضرات في هذه الدورة بعد</option>
                 ) : (
                   availableLessons.map((lesson) => (
                     <option key={lesson.id} value={lesson.id}>
-                      {lesson.title} (
-                      {(lesson.priceIqd ?? 0) === 0 ? 'مجانية' : formatIqd(lesson.priceIqd ?? 0)})
+                      {lesson.title}
                     </option>
                   ))
                 )}
@@ -295,9 +338,9 @@ export const AdminCodes: React.FC = () => {
             </div>
           )}
 
-          <div className={targetType === 'lesson' ? 'md:col-span-4' : 'md:col-span-3'}>
+          <div className={codeScope === 'lesson' ? 'md:col-span-4' : 'md:col-span-2'}>
             <label htmlFor="code-price" className="block text-xs font-bold text-slate-200 mb-1.5">
-              سعر الكود (د.ع)
+              سعر البطاقة (د.ع)
             </label>
             <input
               id="code-price"
@@ -307,23 +350,23 @@ export const AdminCodes: React.FC = () => {
               dir="ltr"
               value={codePriceIqd}
               onChange={(e) => setCodePriceIqd(Math.max(0, Number(e.target.value)))}
-              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-left font-mono text-sm font-bold text-white tabular-nums"
+              className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3 text-left font-mono text-sm font-bold text-white tabular-nums"
             />
           </div>
 
-          <div className={targetType === 'lesson' ? 'md:col-span-4' : 'md:col-span-2'}>
+          <div className={codeScope === 'lesson' ? 'md:col-span-4' : 'md:col-span-3'}>
             <span className="block text-xs font-bold text-slate-200 mb-1.5">عدد الأكواد</span>
             <div className="flex items-center gap-1">
-              {[10, 25, 50].map((preset) => (
+              {[1, 5, 10, 25].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setQuantity(preset)}
-                  className={`flex-1 min-h-[44px] rounded-xl border font-mono text-xs font-bold tabular-nums transition-colors ${
- quantity === preset
- ? 'bg-[#132a2e] text-white border-[#d4a373]'
- : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
- }`}
+                  className={`flex-1 min-h-[44px] rounded-xl border font-mono text-xs font-bold tabular-nums transition-colors cursor-pointer ${
+                    quantity === preset
+                      ? 'bg-[#1f5c59] text-white border-[#d4a373]'
+                      : 'bg-white/[0.04] text-slate-200 border-[#d4a373]/20 hover:border-[#d4a373]/50'
+                  }`}
                 >
                   {preset}
                 </button>
@@ -331,14 +374,14 @@ export const AdminCodes: React.FC = () => {
             </div>
           </div>
 
-          <div className={targetType === 'lesson' ? 'md:col-span-4' : 'md:col-span-2'}>
+          <div className={codeScope === 'lesson' ? 'md:col-span-4' : 'md:col-span-2'}>
             <button
               type="submit"
-              disabled={targetType === 'lesson' && availableLessons.length === 0}
-              className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3 text-xs sm:text-sm font-bold text-white hover:brightness-110 disabled:opacity-40 transition-colors whitespace-nowrap"
+              disabled={codeScope === 'lesson' && availableLessons.length === 0}
+              className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3 text-xs sm:text-sm font-bold text-white hover:brightness-110 disabled:opacity-40 transition-colors whitespace-nowrap cursor-pointer"
             >
               <PlusCircle className="h-4 w-4 text-[#d4a373]" />
-              <span>توليد {quantity} كود</span>
+              <span>توليد {quantity} {quantity === 1 ? 'كود' : 'أكواد'}</span>
             </button>
           </div>
         </div>
@@ -447,7 +490,11 @@ export const AdminCodes: React.FC = () => {
                       </td>
                       <td className="py-3 px-4">
                         <p className="text-xs font-bold text-white">
-                          {course?.title ?? 'دورة محذوفة'}
+                          {entry.scope === 'all_subjects'
+                            ? 'جميع المواد الأربع (اشتراك شامل)'
+                            : entry.scope === 'subject'
+                              ? entry.subjectLabel || getTrackName(entry.subjectId || entry.track)
+                              : course?.title ?? entry.subjectLabel ?? 'اشتراك مادة'}
                         </p>
                         {entry.targetType === 'lesson' && entry.lessonTitle ? (
                           <p className="text-[11px] font-bold text-[#d4a373] mt-0.5">
@@ -455,7 +502,12 @@ export const AdminCodes: React.FC = () => {
                           </p>
                         ) : (
                           <p className="text-[11px] text-slate-400">
-                            دورة كاملة · {getTrackName(entry.track)} · أُنشئ {entry.createdAt}
+                            {entry.scope === 'all_subjects'
+                              ? 'كود شامل لكل المواد'
+                              : entry.scope === 'subject'
+                                ? 'كود مادة كاملة'
+                                : `دورة · ${getTrackName(entry.track)}`}{' '}
+                            · أُنشئ {entry.createdAt}
                           </p>
                         )}
                       </td>
@@ -471,7 +523,7 @@ export const AdminCodes: React.FC = () => {
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
                             <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                            <span>جاهز للتفعيل</span>
+                            <span>متاح</span>
                           </span>
                         )}
                       </td>
@@ -486,6 +538,7 @@ export const AdminCodes: React.FC = () => {
                               dir="ltr"
                             >
                               {entry.usedByPhone}
+                              {entry.usedAt ? ` · ${entry.usedAt}` : ''}
                             </span>
                           </div>
                         ) : (

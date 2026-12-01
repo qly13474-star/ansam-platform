@@ -2,7 +2,10 @@ import React, { lazy, memo, Suspense, useCallback, useMemo, useState } from 'rea
 import {
   Home,
   BookOpen,
+  PlayCircle,
+  BookMarked,
   Radio,
+  ExternalLink,
   User,
   KeyRound,
   LogOut,
@@ -12,7 +15,6 @@ import {
   CheckCircle2,
   ShieldCheck,
   Smartphone,
-  GraduationCap,
   ClipboardCheck,
   Trophy,
   Bell,
@@ -64,8 +66,21 @@ const ActivationCodeModal = lazy(() =>
 const CourseDetailView = lazy(() =>
   import('./CourseDetailView').then((m) => ({ default: m.CourseDetailView }))
 );
-const LiveClassroom = lazy(() =>
-  import('./LiveClassroom').then((m) => ({ default: m.LiveClassroom }))
+const StudentRecordedLecturesView = lazy(() =>
+  import('./StudentRecordedLecturesView').then((m) => ({
+    default: m.StudentRecordedLecturesView,
+  }))
+);
+const StudentMinisterialBankView = lazy(() =>
+  import('./StudentMinisterialBankView').then((m) => ({
+    default: m.StudentMinisterialBankView,
+  }))
+);
+const ExamCountdownAndTip = lazy(() =>
+  import('./ExamCountdownAndTip').then((m) => ({ default: m.ExamCountdownAndTip }))
+);
+const HonorRollCard = lazy(() =>
+  import('./HonorRollCard').then((m) => ({ default: m.HonorRollCard }))
 );
 const StudentAssignmentsView = lazy(() =>
   import('./StudentAssignmentsView').then((m) => ({ default: m.StudentAssignmentsView }))
@@ -103,11 +118,12 @@ const StudentSectionFallback: React.FC = () => (
 
 type StudentTab =
   | 'home'
+  | 'lectures'
+  | 'ministerial'
   | 'courses'
   | 'store'
   | 'assignments'
   | 'payment'
-  | 'live'
   | 'schedule'
   | 'profile'
   | 'cv'
@@ -118,7 +134,6 @@ export const StudentShell: React.FC = memo(() => {
   const {
     db,
     currentUser,
-    liveSession,
     liveQuizRoom,
     currentDeviceId,
     getTrackName,
@@ -355,7 +370,8 @@ export const StudentShell: React.FC = memo(() => {
       : null;
 
   const selectedCourse = trackCourses.find((c) => c.id === selectedCourseId) ?? null;
-  const isLiveForMyTrack = liveSession.isLive && liveSession.track === currentUser.track;
+  const isExternalBroadcastActive =
+    db.externalBroadcast.isActive && db.externalBroadcast.url.trim().length > 0;
   const canJoinLiveQuizRoom =
     liveQuizRoom.status === 'active' && isLiveQuizRoomForStudent(liveQuizRoom, currentUser);
   const watchedIds = db.watchedLessons[currentUser.id] ?? [];
@@ -490,16 +506,19 @@ export const StudentShell: React.FC = memo(() => {
     icon: React.ComponentType<{ className?: string }>;
   }[] = [
     { id: 'home', label: 'الرئيسية', mobileLabel: 'الرئيسية', icon: Home },
+    { id: 'lectures', label: 'المحاضرات', mobileLabel: 'المحاضرات', icon: PlayCircle },
+    { id: 'ministerial', label: 'الوزاريات', mobileLabel: 'الوزاريات', icon: BookMarked },
     { id: 'courses', label: 'دوراتي', mobileLabel: 'دوراتي', icon: BookOpen },
-    { id: 'store', label: 'المشتريات', mobileLabel: 'المشتريات', icon: ShoppingBag },
+    { id: 'store', label: 'الملازم', mobileLabel: 'الملازم', icon: ShoppingBag },
     { id: 'assignments', label: 'التحاضير', mobileLabel: 'التحاضير', icon: ClipboardList },
     { id: 'payment', label: 'الدفع الشهري', mobileLabel: 'الدفع', icon: CreditCard },
-    { id: 'live', label: 'البث المباشر', mobileLabel: 'البث', icon: Radio },
     { id: 'profile', label: 'حسابي', mobileLabel: 'حسابي', icon: User },
   ];
 
-  // Mobile bottom navigation includes 6 crisp single-word tabs (while الدفع الشهري is always 1-tap in top header)
-  const mobileNavItems = desktopNavItems.filter((item) => item.id !== 'payment');
+  // Mobile bottom navigation includes 6 crisp single-word tabs (التحاضير + الدفع الشهري remain 1-tap in top header & drawer)
+  const mobileNavItems = desktopNavItems.filter(
+    (item) => item.id !== 'payment' && item.id !== 'assignments'
+  );
 
   const renderSubscriptionLockScreen = (blockedAreaLabel: string) => (
     <section
@@ -771,6 +790,41 @@ export const StudentShell: React.FC = memo(() => {
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3 space-y-2 pb-safe">
+                    <button
+                      type="button"
+                      onClick={handleOpenAssignments}
+                      className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
+ activeTab === 'assignments'
+ ? 'bg-[#132a2e] text-white'
+ : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+ }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
+ activeTab === 'assignments'
+ ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+ : 'bg-amber-500/15 text-[#d4a373]'
+ }`}
+                      >
+                        <ClipboardList className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-sm font-extrabold whitespace-normal break-words">
+                            التحاضير والواجبات اليومية
+                          </span>
+                          {unreadAssignments.length > 0 && (
+                            <span className="min-w-[20px] h-5 px-2 rounded-full bg-red-600 text-[10px] font-extrabold text-white inline-flex items-center justify-center font-mono tabular-nums shrink-0">
+                              {unreadAssignments.length} جديد
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs mt-1 leading-relaxed whitespace-normal break-words text-slate-300">
+                          متابعة واجباتك اليومية وإنجاز التحاضير المقررة
+                        </span>
+                      </span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={handleOpenSchedule}
@@ -1245,6 +1299,43 @@ export const StudentShell: React.FC = memo(() => {
           </div>
         )}
 
+        {/* External Live Broadcast Top Banner (Shown ONLY when Teacher activates Telegram/Google Meet link) */}
+        {isExternalBroadcastActive && (
+          <section
+            aria-label="بث مباشر خارجي نشط الآن"
+            className="mb-6 rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border-2 border-[#d4a373]/80 p-4 sm:p-5 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+          >
+            <div className="flex items-start gap-3.5 min-w-0">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 shrink-0">
+                <Radio className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-extrabold">
+                  <span className="inline-flex items-center gap-1.5 text-emerald-300">
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                    <span>بث مباشر خارجي نشط الآن</span>
+                  </span>
+                  <span className="text-slate-400">·</span>
+                  <span className="text-[#d4a373]">الأستاذة أنسام الشريفي</span>
+                </div>
+                <h2 className="text-base sm:text-lg font-extrabold text-white leading-snug">
+                  {db.externalBroadcast.title || 'محاضرة بث مباشر مع الأستاذة أنسام الشريفي'}
+                </h2>
+              </div>
+            </div>
+
+            <a
+              href={db.externalBroadcast.url.trim()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-2.5 text-sm font-extrabold text-white hover:brightness-110 transition-all whitespace-nowrap shrink-0"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>انضمي للبث المباشر الآن</span>
+            </a>
+          </section>
+        )}
+
         {/* Live Quiz Chat Room Full View (Auto-Locked if subscription expired > 35 days) */}
         {isLiveQuizChatOpen ? (
           subscription.isLocked ? (
@@ -1272,7 +1363,7 @@ export const StudentShell: React.FC = memo(() => {
           <Suspense fallback={<StudentSectionFallback />}>
             <StudentScheduleView
               onBack={handleGoBack}
-              onJoinLive={() => navigateToTab('live')}
+              onOpenLectures={() => navigateToTab('lectures')}
             />
           </Suspense>
         ) : activeTab === 'cv' ? (
@@ -1299,14 +1390,21 @@ export const StudentShell: React.FC = memo(() => {
           <Suspense fallback={<StudentSectionFallback />}>
             <StudentAssignmentsView onBack={handleGoBack} />
           </Suspense>
-        ) : activeTab === 'live' ? (
+        ) : activeTab === 'lectures' ? (
           subscription.isLocked ? (
-            renderSubscriptionLockScreen('البث المباشر التفاعلي')
+            renderSubscriptionLockScreen('المحاضرات المسجلة')
           ) : (
             <Suspense fallback={<StudentSectionFallback />}>
-              <LiveClassroom onLeave={handleGoBack} onOpenSchedule={handleOpenSchedule} />
+              <StudentRecordedLecturesView
+                onBack={handleGoBack}
+                onOpenActivationModal={() => setIsActivationOpen(true)}
+              />
             </Suspense>
           )
+        ) : activeTab === 'ministerial' ? (
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentMinisterialBankView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'profile' ? (
           /* Student Profile Screen */
           <div className="max-w-3xl mx-auto space-y-6">
@@ -1770,51 +1868,11 @@ export const StudentShell: React.FC = memo(() => {
               </section>
             )}
 
-            {/* Prominent Glowing Live Broadcast Banner (Shown immediately when live is active) */}
-            {activeTab === 'home' && liveSession.isLive && (
-              <section
-                aria-label="إعلان البث المباشر"
-                className="relative overflow-hidden rounded-2xl bg-gradient-to-l from-[#173439] via-[#132a2e] to-[#0d1f22] border border-[#d4a373]/50 p-5 sm:p-7 text-white shadow-slate-900/15"
-              >
-                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                  <div className="space-y-2 max-w-2xl">
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
-                      <span className="inline-flex items-center gap-1.5 text-red-400">
-                        <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
-                        <span>بث مباشر جاري الآن</span>
-                      </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="text-[#d4a373]">
-                        {getTrackName(liveSession.track)} ({liveSession.subStage})
-                      </span>
-                      <span className="text-slate-400">·</span>
-                      <span className="inline-flex items-center gap-1 text-slate-200 tabular-nums">
-                        <Users className="h-3.5 w-3.5 text-[#d4a373]" />
-                        {liveSession.connectedCount} طالب متصل الآن
-                      </span>
-                    </div>
-
-                    <h2 className="text-lg sm:text-2xl font-extrabold text-white leading-snug">
-                      {liveSession.title}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-slate-300 font-reading">
-                      {isLiveForMyTrack
-                        ? 'هذا البث المباشر مخصص لمرحلتك الدراسية — يمكنك الدخول الآن ورفع اليد للمشاركة مع الأستاذة أنسام.'
-                        : 'يوجد بث مباشر فعال حالياً على المنصة، يمكنك المعاينة والانضمام مباشرة.'}
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => navigateToTab('live')}
-                    className="min-h-[48px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-6 py-3 text-sm font-extrabold text-white shadow-md transition-transform hover:brightness-105 active:scale-[0.98] whitespace-nowrap shrink-0"
-                  >
-                    <Radio className="h-4 w-4" />
-                    <span>دخول البث المباشر</span>
-                    <ArrowLeft className="h-4 w-4" />
-                  </button>
-                </div>
-              </section>
+            {/* Ministerial Exam Countdown & Teacher Daily Tip (Student Home) */}
+            {activeTab === 'home' && (
+              <Suspense fallback={null}>
+                <ExamCountdownAndTip />
+              </Suspense>
             )}
 
             {/* Prominent Urgent Today Assignment Alert on Student Home */}
@@ -1911,11 +1969,19 @@ export const StudentShell: React.FC = memo(() => {
                 </a>
                 <button
                   type="button"
-                  onClick={handleOpenSchedule}
-                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/70 bg-amber-500/12 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-amber-500/20 transition-colors whitespace-nowrap"
+                  onClick={() => navigateToTab('lectures')}
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/40 bg-[#132a2e] px-4 py-2.5 text-sm font-extrabold text-white hover:border-[#d4a373] transition-colors whitespace-nowrap"
                 >
-                  <CalendarClock className="h-4 w-4 text-[#d4a373]" />
-                  <span>جدول البث ({myWeeklySlots.length})</span>
+                  <PlayCircle className="h-4 w-4 text-[#d4a373]" />
+                  <span>المحاضرات المسجلة ({db.recordedLectures.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToTab('ministerial')}
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/40 bg-[#132a2e] px-4 py-2.5 text-sm font-extrabold text-white hover:border-[#d4a373] transition-colors whitespace-nowrap"
+                >
+                  <BookMarked className="h-4 w-4 text-[#d4a373]" />
+                  <span>بنك الوزاريات ({db.ministerialQuestions.length})</span>
                 </button>
                 <button
                   type="button"
@@ -1923,10 +1989,17 @@ export const StudentShell: React.FC = memo(() => {
                   className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 py-2.5 text-sm font-bold text-white hover:brightness-110 transition-colors whitespace-nowrap"
                 >
                   <KeyRound className="h-4 w-4 text-[#d4a373]" />
-                  <span>تفعيل كود دورة</span>
+                  <span>تفعيل كود اشتراك</span>
                 </button>
               </div>
             </section>
+
+            {/* Honor Roll (لوحة الشرف — Top 5 Students in Quizzes) */}
+            {activeTab === 'home' && (
+              <Suspense fallback={null}>
+                <HonorRollCard />
+              </Suspense>
+            )}
 
             {/* Ready-to-Take Timed Quiz & Live Quiz Chat Spotlight */}
             {activeTab === 'home' && (
@@ -2257,8 +2330,8 @@ export const StudentShell: React.FC = memo(() => {
                   <Icon
                     className={`h-5 w-5 ${isActive ? 'text-[#d4a373]' : 'text-slate-400'}`}
                   />
-                  {item.id === 'live' && liveSession.isLive && (
-                    <span className="absolute -top-0.5 -left-1 h-2 w-2 rounded-full bg-red-500" />
+                  {item.id === 'lectures' && isExternalBroadcastActive && (
+                    <span className="absolute -top-0.5 -left-1 h-2 w-2 rounded-full bg-emerald-400" />
                   )}
                   {item.id === 'assignments' && unreadAssignments.length > 0 && (
                     <span className="absolute -top-1.5 -left-2 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-[9px] font-extrabold text-white flex items-center justify-center font-mono tabular-nums">

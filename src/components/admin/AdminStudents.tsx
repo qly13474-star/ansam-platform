@@ -479,7 +479,7 @@ export const AdminStudents: React.FC = () => {
                               className="min-h-[36px] inline-flex items-center gap-1 rounded-lg bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-2.5 text-xs font-bold text-white hover:brightness-110 disabled:opacity-40 whitespace-nowrap"
                             >
                               <RotateCcw className="h-3.5 w-3.5 text-[#d4a373]" />
-                              <span>فك الجهاز</span>
+                              <span>فك ارتباط الجهاز</span>
                             </button>
 
                             <button

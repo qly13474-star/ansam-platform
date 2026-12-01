@@ -6,7 +6,7 @@ import {
   UserProfile,
 } from '../types';
 import { getLevelLabel } from '../utils/quizRanking';
-import { formatCurrentTimeHHMM } from './livekit';
+import { formatCurrentTimeHHMM } from '../utils/time';
 import { getTrackForAudience } from './platformData';
 
 const LIVE_QUIZ_ROOM_KEY = 'ansam_academy_live_quiz_room_v1';

@@ -13,10 +13,13 @@ import {
   BreakingAnnouncement,
   Course,
   DailyAssignment,
+  ExternalBroadcastSettings,
   Lesson,
+  MinisterialQuestion,
   PaymentSettings,
   PdfNote,
   QuizAttempt,
+  RecordedLecture,
   RenewalRequest,
   StoreDeliverySettings,
   StoreItem,
@@ -253,16 +256,78 @@ const DEMO_RECEIPT_SVG_DATA_URL =
 export const DEFAULT_BREAKING_ANNOUNCEMENT: BreakingAnnouncement = {
   id: 'ann-demo-1',
   message:
-    'تنبيه عاجل من الأستاذة أنسام الشريفي: تم تحديث جدول البث المباشر لدورات المراجعة المركزة، وسيكون بث حل أهم المرشحات الوزارية اليوم الساعة 8:00 مساءً — يرجى الالتزام بالحضور وتحضير الملزمة.',
+    'تنبيه من الأستاذة أنسام الشريفي: تم تفعيل قسم المحاضرات المسجلة وبنك الأسئلة الوزارية للمواد الأربع — تابعي محاضراتكِ أولاً بأول لضمان الدرجة الكاملة.',
   isActive: true,
   targetTrack: 'all',
   updatedAt: '2026-11-30 14:30',
 };
 
+export const DEFAULT_EXTERNAL_BROADCAST: ExternalBroadcastSettings = {
+  isActive: false,
+  title: 'بث مباشر لمراجعة المرشحات الوزارية مع الأستاذة أنسام الشريفي',
+  url: '',
+  platformName: 'تلكرام / Google Meet',
+  updatedAt: '2026-12-01',
+};
+
+export const DEFAULT_EXAM_TARGET_DATE = '2027-06-15T07:00:00';
+export const DEFAULT_EXAM_COUNTDOWN_TITLE = 'الامتحانات الوزارية — السادس فنون تطبيقية';
+export const DEFAULT_DAILY_TIP_TEXT =
+  'ابدئي يومكِ بمراجعة فصل واحد مع حل ٣ أسئلة وزارية بتركيز عالٍ؛ الاستمرارية اليومية الهادئة هي سرّ الدرجة الكاملة في الفنون التطبيقية.';
+
+export const DEFAULT_MINISTERIAL_QUESTIONS: MinisterialQuestion[] = [
+  {
+    id: 'mq-nut-1',
+    subjectId: 'nutrition',
+    subjectLabel: 'مادة التغذية',
+    yearTerm: '2024 الدور الأول',
+    questionText: 'عدّدي أهم وظائف البروتينات في جسم الإنسان مع ذكر مصدرين نباتي وحيواني.',
+    modelAnswer:
+      '1) بناء الخلايا والأنسجة وتعويض التالف منها.\n2) تكوين الإنزيمات والهرمونات والأجسام المضادة للمناعة.\n3) إمداد الجسم بالطاقة عند نقص الكربوهيدرات والدهون.\n• مصدر حيواني: البيض، اللحوم، الحليب ومشتقاته.\n• مصدر نباتي: العدس، الباقلاء، الحمص، والمكسرات.',
+    isCandidate: true,
+    createdAt: '2026-11-30',
+  },
+  {
+    id: 'mq-sew-1',
+    subjectId: 'sewing',
+    subjectLabel: 'مادة الخياطة',
+    yearTerm: '2024 الدور الثاني',
+    questionText: 'ما الشروط الواجب مراعاتها عند أخذ القياسات الصحيحة لرسم الباترون الأساسي؟',
+    modelAnswer:
+      '1) ارتداء ملابس خفيفة ومضبوطة على الجسم دون زيادة.\n2) الوقوف باعتدال واستقامة دون شد البطن أو انحناء الظهر.\n3) ربط شريط رفيع حول خط الخصر الطبيعي لتحديد الطول بدقة.\n4) استخدام شريط قياس غير مطاطي وبشدّ معتدل غير ضيق ولا مرتخٍ.',
+    isCandidate: true,
+    createdAt: '2026-11-30',
+  },
+  {
+    id: 'mq-elg-1',
+    subjectId: 'elegance',
+    subjectLabel: 'مادة الأناقة',
+    yearTerm: '2023 الدور الأول',
+    questionText: 'ما تأثير الخطوط العمودية والخطوط الأفقية في تصميم الأزياء على مظهر القوام؟',
+    modelAnswer:
+      '• الخطوط العمودية: تمنح إحساساً بالطول والرشاقة لأنها توجه نظر العين للأعلى والأسفل، وتناسب صاحبات القامة القصيرة أو الممتلئة.\n• الخطوط الأفقية: تمنح إحساساً بالعرض والامتلاء وتقلل من إيحاء الطول، لذا تناسب القامة الطويلة والنحيفة.',
+    isCandidate: true,
+    createdAt: '2026-11-30',
+  },
+  {
+    id: 'mq-chd-1',
+    subjectId: 'childcare',
+    subjectLabel: 'مادة تربية الطفل',
+    yearTerm: '2024 الدور التمهيدي',
+    questionText: 'ما أهمية اللعب في تنمية شخصية الطفل في مرحلة الطفولة المبكرة؟',
+    modelAnswer:
+      '1) تنمية العضلات الكبرى والدقيقة والتآزر الحركي.\n2) تطوير القدرات العقلية والخيال والانتباه وحل المشكلات.\n3) تعليم التعاون والمشاركة واحترام القواعد الاجتماعية.\n4) التفريغ الانفعالي وبناء الثقة بالنفس.',
+    isCandidate: true,
+    createdAt: '2026-11-30',
+  },
+];
+
 export interface PlatformDatabase {
   tracks: TrackOption[];
   users: UserProfile[];
   courses: Course[];
+  recordedLectures: RecordedLecture[];
+  ministerialQuestions: MinisterialQuestion[];
   activationCodes: ActivationCode[];
   quizAttempts: QuizAttempt[];
   watchedLessons: Record<string, string[]>;
@@ -281,6 +346,11 @@ export interface PlatformDatabase {
   weeklySchedule: WeeklyLiveSlot[];
   attendanceRecords: AttendanceRecord[];
   breakingAnnouncement: BreakingAnnouncement;
+  externalBroadcast: ExternalBroadcastSettings;
+  examTargetDate: string;
+  examCountdownTitle: string;
+  dailyTipText: string;
+  dailyTipUpdatedAt: string;
   supportWhatsappNumber: string;
 }
 
@@ -1249,6 +1319,8 @@ function buildInitialDatabase(): PlatformDatabase {
     tracks: cloneDefaultTracks(),
     users,
     courses,
+    recordedLectures: [],
+    ministerialQuestions: DEFAULT_MINISTERIAL_QUESTIONS.map((q) => ({ ...q })),
     activationCodes,
     quizAttempts,
     watchedLessons: {
@@ -1279,6 +1351,11 @@ function buildInitialDatabase(): PlatformDatabase {
       ...DEFAULT_BREAKING_ANNOUNCEMENT,
       updatedAt: `${todayStr} 14:30`,
     },
+    externalBroadcast: { ...DEFAULT_EXTERNAL_BROADCAST },
+    examTargetDate: DEFAULT_EXAM_TARGET_DATE,
+    examCountdownTitle: DEFAULT_EXAM_COUNTDOWN_TITLE,
+    dailyTipText: DEFAULT_DAILY_TIP_TEXT,
+    dailyTipUpdatedAt: todayStr,
     supportWhatsappNumber: DEFAULT_PAYMENT_SETTINGS.whatsappNumber || '07819881629',
   };
 }
@@ -1334,6 +1411,16 @@ export function loadDatabase(): PlatformDatabase {
       weeklySchedule: parsed.weeklySchedule ?? defaults.weeklySchedule,
       attendanceRecords: parsed.attendanceRecords ?? defaults.attendanceRecords,
       breakingAnnouncement: parsed.breakingAnnouncement ?? defaults.breakingAnnouncement,
+      recordedLectures: parsed.recordedLectures ?? [],
+      ministerialQuestions:
+        parsed.ministerialQuestions && parsed.ministerialQuestions.length > 0
+          ? parsed.ministerialQuestions
+          : defaults.ministerialQuestions,
+      externalBroadcast: parsed.externalBroadcast ?? { ...DEFAULT_EXTERNAL_BROADCAST },
+      examTargetDate: parsed.examTargetDate ?? DEFAULT_EXAM_TARGET_DATE,
+      examCountdownTitle: parsed.examCountdownTitle ?? DEFAULT_EXAM_COUNTDOWN_TITLE,
+      dailyTipText: parsed.dailyTipText ?? DEFAULT_DAILY_TIP_TEXT,
+      dailyTipUpdatedAt: parsed.dailyTipUpdatedAt ?? defaults.dailyTipUpdatedAt,
       supportWhatsappNumber:
         parsed.supportWhatsappNumber ??
         parsed.paymentSettings?.whatsappNumber ??
@@ -1359,24 +1446,11 @@ export function resetDatabase(): PlatformDatabase {
   return initial;
 }
 
-export function createRandomActivationCode(track: TrackId, isLesson = false): string {
-  const prefix =
-    track === 'nutrition'
-      ? 'NUT'
-      : track === 'sewing'
-        ? 'SEW'
-        : track === 'elegance'
-          ? 'ELG'
-          : track === 'childcare'
-            ? 'CHD'
-            : track.replace(/[^a-zA-Z0-9]/g, '').slice(0, 3).toUpperCase() || 'ANS';
-  const digits = Math.floor(1000 + Math.random() * 9000);
+export function createRandomActivationCode(_track?: TrackId, _isLesson = false): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const suffix = isLesson
-    ? `L${Math.floor(1 + Math.random() * 9)}`
-    : chars[Math.floor(Math.random() * chars.length)] +
-      chars[Math.floor(Math.random() * chars.length)];
-  return `ANS-${prefix}-${digits}-${suffix}`;
+  const block = () =>
+    Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+  return `ANSAM-${block()}-${block()}`;
 }
 
 export function createDefaultLesson(input: {

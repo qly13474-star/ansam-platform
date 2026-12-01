@@ -7,7 +7,8 @@ import {
   BookOpen,
   LogOut,
   GraduationCap,
-  Server,
+  PlayCircle,
+  BookMarked,
   ArrowLeft,
   RotateCcw,
   ClipboardCheck,
@@ -19,6 +20,8 @@ import {
   MessageSquareWarning,
   MessageCircleQuestion,
   CalendarClock,
+  Calendar,
+  Lightbulb,
   Megaphone,
   Eye,
   EyeOff,
@@ -41,8 +44,11 @@ import {
 import { formatWhatsappCleanNumber } from '../../utils/whatsapp';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
 
-const TeacherLiveStudio = lazy(() =>
-  import('./TeacherLiveStudio').then((m) => ({ default: m.TeacherLiveStudio }))
+const AdminRecordedLectures = lazy(() =>
+  import('./AdminRecordedLectures').then((m) => ({ default: m.AdminRecordedLectures }))
+);
+const AdminMinisterialBank = lazy(() =>
+  import('./AdminMinisterialBank').then((m) => ({ default: m.AdminMinisterialBank }))
 );
 const AdminCodes = lazy(() => import('./AdminCodes').then((m) => ({ default: m.AdminCodes })));
 const AdminStudents = lazy(() =>
@@ -93,7 +99,6 @@ const AdminSectionFallback: React.FC = () => (
 export const AdminDashboardShell: React.FC = memo(() => {
   const {
     db,
-    liveSession,
     liveQuizRoom,
     currentUser,
     isSuperAdmin,
@@ -104,6 +109,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
     updateBreakingAnnouncement,
     toggleBreakingAnnouncement,
     updateSupportWhatsappNumber,
+    updateExamAndDailyTip,
   } = usePlatform();
   const [section, setSection] = useState<AdminSectionKey>('overview');
   const [sectionHistory, setSectionHistory] = useState<AdminSectionKey[]>([]);
@@ -114,6 +120,21 @@ export const AdminDashboardShell: React.FC = memo(() => {
     db.breakingAnnouncement.targetTrack
   );
   const [bannerSavedMsg, setBannerSavedMsg] = useState<string | null>(null);
+
+  // Exam Countdown & Teacher Daily Tip State (Firestore settings/platform)
+  const formatDateForInput = (raw: string) => {
+    if (!raw) return '2026-06-15T08:00';
+    return raw.length >= 16 ? raw.slice(0, 16) : `${raw}T08:00`;
+  };
+  const [examTitleDraft, setExamTitleDraft] = useState<string>(
+    db.examCountdownTitle || 'العد التنازلي للامتحانات الوزارية'
+  );
+  const [examDateDraft, setExamDateDraft] = useState<string>(
+    formatDateForInput(db.examTargetDate)
+  );
+  const [dailyTipDraft, setDailyTipDraft] = useState<string>(db.dailyTipText || '');
+  const [examTipSaving, setExamTipSaving] = useState(false);
+  const [examTipSavedMsg, setExamTipSavedMsg] = useState<string | null>(null);
 
   // Dynamic WhatsApp Support Settings State (Super Admin -> Firestore settings/platform)
   const [supportWaDraft, setSupportWaDraft] = useState<string>(
@@ -128,6 +149,12 @@ export const AdminDashboardShell: React.FC = memo(() => {
     setBannerDraft(db.breakingAnnouncement.message);
     setBannerTarget(db.breakingAnnouncement.targetTrack);
   }, [db.breakingAnnouncement.message, db.breakingAnnouncement.targetTrack]);
+
+  useEffect(() => {
+    setExamTitleDraft(db.examCountdownTitle || 'العد التنازلي للامتحانات الوزارية');
+    setExamDateDraft(formatDateForInput(db.examTargetDate));
+    setDailyTipDraft(db.dailyTipText || '');
+  }, [db.examCountdownTitle, db.examTargetDate, db.dailyTipText]);
 
   useEffect(() => {
     if (db.supportWhatsappNumber) {
@@ -214,8 +241,9 @@ export const AdminDashboardShell: React.FC = memo(() => {
   }[] = [
     { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
     { id: 'moderators', label: 'إدارة المشرفين والأدمنية', icon: ShieldCheck },
-    { id: 'live', label: 'استوديو البث', icon: Radio },
-    { id: 'schedule', label: 'جدول البث الأسبوعي', icon: CalendarClock },
+    { id: 'recorded_lectures', label: 'المحاضرات المسجلة والبث', icon: PlayCircle },
+    { id: 'ministerial_bank', label: 'بنك الأسئلة الوزارية', icon: BookMarked },
+    { id: 'schedule', label: 'جدول المواعيد الأسبوعي', icon: CalendarClock },
     { id: 'assignments', label: 'التحاضير والواجبات', icon: ClipboardList },
     { id: 'quizzes', label: 'إدارة الكوزات', icon: ClipboardCheck },
     { id: 'payments', label: 'الدفع والاشتراكات', icon: CreditCard },
@@ -267,6 +295,33 @@ export const AdminDashboardShell: React.FC = memo(() => {
     }
   };
 
+  const handleSaveExamAndDailyTip = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hasPermission('live_announcements') && !isSuperAdmin) return;
+    if (examTipSaving) return;
+    setExamTipSaving(true);
+    setExamTipSavedMsg(null);
+    try {
+      const normalizedTarget = examDateDraft.trim()
+        ? examDateDraft.trim().length === 16
+          ? `${examDateDraft.trim()}:00`
+          : examDateDraft.trim()
+        : db.examTargetDate;
+      await updateExamAndDailyTip({
+        examCountdownTitle: examTitleDraft.trim() || 'العد التنازلي للامتحانات الوزارية',
+        examTargetDate: normalizedTarget,
+        dailyTipText: dailyTipDraft.trim(),
+      });
+      setExamTipSavedMsg('تم حفظ موعد الامتحانات الوزارية ونصيحة اليوم في السحابة وتحديث شاشة الطالبات فوراً.');
+      window.setTimeout(() => setExamTipSavedMsg(null), 4500);
+    } finally {
+      setExamTipSaving(false);
+    }
+  };
+
+  const isExternalBroadcastLive =
+    db.externalBroadcast.isActive && db.externalBroadcast.url.trim().length > 0;
+
   const sectionTitle = navItems.find((n) => n.id === section)?.label ?? 'لوحة التحكم';
 
   return (
@@ -312,8 +367,8 @@ export const AdminDashboardShell: React.FC = memo(() => {
                   <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-[#d4a373]' : ''}`} />
                   <span>{item.label}</span>
                 </span>
-                {item.id === 'live' && liveSession.isLive && (
-                  <span className="h-2 w-2 rounded-full bg-red-500" />
+                {item.id === 'recorded_lectures' && isExternalBroadcastLive && (
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
                 )}
                 {item.id === 'quizzes' && liveQuizRoom.status === 'active' && (
                   <span className="h-2 w-2 rounded-full bg-red-500" />
@@ -403,11 +458,15 @@ export const AdminDashboardShell: React.FC = memo(() => {
             {hasPermission('live_announcements') && (
               <button
                 type="button"
-                onClick={() => navigateToSection('live')}
+                onClick={() => navigateToSection('recorded_lectures')}
                 className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-3.5 text-xs font-bold text-white hover:brightness-110 whitespace-nowrap"
               >
-                <Radio className="h-3.5 w-3.5 text-[#d4a373]" />
-                <span>{liveSession.isLive ? 'إدارة البث' : 'بدء بث مباشر'}</span>
+                {isExternalBroadcastLive ? (
+                  <Radio className="h-3.5 w-3.5 text-emerald-300" />
+                ) : (
+                  <PlayCircle className="h-3.5 w-3.5 text-[#d4a373]" />
+                )}
+                <span>{isExternalBroadcastLive ? 'بث خارجي نشط' : 'المحاضرات والبث'}</span>
               </button>
             )}
             <button
@@ -573,18 +632,16 @@ export const AdminDashboardShell: React.FC = memo(() => {
 
                 <div className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 text-white p-5 space-y-2">
                   <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span>حالة قاعة البث المباشر (ZEGOCLOUD)</span>
-                    <Server className="h-4 w-4 text-[#d4a373]" />
+                    <span>المحاضرات المسجلة والوزاريات</span>
+                    <PlayCircle className="h-4 w-4 text-[#d4a373]" />
                   </div>
-                  <p className="text-2xl font-extrabold text-white font-mono tabular-nums text-right" dir="ltr">
-                    {liveSession.isLive
-                      ? `${liveSession.connectedCount} / ${liveSession.maxCapacity || 200}`
-                      : `0 / ${liveSession.maxCapacity || 200}`}
+                  <p className="text-3xl font-extrabold text-white font-mono tabular-nums">
+                    {db.recordedLectures.length}
                   </p>
-                  <p className={`text-xs ${liveSession.isLive ? 'text-emerald-300' : 'text-slate-400'}`}>
-                    {liveSession.isLive
-                      ? `بث مباشر نشط الآن · ${liveSession.connectedCount} مشارك متصل من سعة ${liveSession.maxCapacity || 200} طالب`
-                      : 'لا يوجد بث مباشر حالياً'}
+                  <p className={`text-xs ${isExternalBroadcastLive ? 'text-emerald-300 font-bold' : 'text-slate-400'}`}>
+                    {isExternalBroadcastLive
+                      ? `البث الخارجي مفعّل الآن · ${db.ministerialQuestions.length} سؤال وزاري`
+                      : `${db.ministerialQuestions.length} سؤال في بنك الوزاريات · البث الخارجي متوقف`}
                   </p>
                 </div>
               </div>
@@ -764,6 +821,107 @@ export const AdminDashboardShell: React.FC = memo(() => {
                 </section>
               )}
 
+              {/* Ministerial Exam Countdown & Daily Tip Editor (Firestore settings/platform) */}
+              {(hasPermission('live_announcements') || isSuperAdmin) && (
+                <section
+                  aria-label="إعدادات العداد التنازلي للامتحانات الوزارية ونصيحة اليوم"
+                  className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 overflow-hidden"
+                >
+                  <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3 border-b border-[#d4a373]/20">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d4a373]/15 border border-[#d4a373]/35 text-[#d4a373]">
+                        <Calendar className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <h2 className="text-sm font-extrabold text-white">
+                          العداد التنازلي للامتحانات الوزارية ونصيحة اليوم
+                        </h2>
+                        <p className="text-[11px] text-slate-400">
+                          يظهران بشكل مباشر في أعلى الصفحة الرئيسية للطالبات ويتم حفظهما في Cloud Firestore
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <form onSubmit={handleSaveExamAndDailyTip} className="p-5 space-y-4">
+                    {examTipSavedMsg && (
+                      <div
+                        role="status"
+                        className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
+                      >
+                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                        <span>{examTipSavedMsg}</span>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label
+                          htmlFor="admin-exam-countdown-title"
+                          className="block text-xs font-bold text-slate-200 mb-1.5"
+                        >
+                          عنوان العداد التنازلي
+                        </label>
+                        <input
+                          id="admin-exam-countdown-title"
+                          type="text"
+                          value={examTitleDraft}
+                          onChange={(e) => setExamTitleDraft(e.target.value)}
+                          placeholder="العد التنازلي للامتحانات الوزارية — الدور الأول"
+                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3.5 text-sm font-semibold text-white focus:border-[#d4a373] focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label
+                          htmlFor="admin-exam-target-date"
+                          className="block text-xs font-bold text-slate-200 mb-1.5"
+                        >
+                          تاريخ ووقت بدء الامتحانات الوزارية
+                        </label>
+                        <input
+                          id="admin-exam-target-date"
+                          type="datetime-local"
+                          dir="ltr"
+                          value={examDateDraft}
+                          onChange={(e) => setExamDateDraft(e.target.value)}
+                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3.5 font-mono text-sm font-bold text-white focus:border-[#d4a373] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="admin-daily-tip"
+                        className="flex items-center gap-1.5 text-xs font-bold text-slate-200 mb-1.5"
+                      >
+                        <Lightbulb className="h-3.5 w-3.5 text-[#d4a373]" />
+                        <span>نصيحة الأستاذة اليوم (توجيه يومي أو رسالة تحفيزية للطالبات)</span>
+                      </label>
+                      <textarea
+                        id="admin-daily-tip"
+                        rows={2}
+                        value={dailyTipDraft}
+                        onChange={(e) => setDailyTipDraft(e.target.value)}
+                        placeholder="مثال: ركّزي اليوم على مراجعة الأسئلة الوزارية المكررة لفصل التغذية مع كتابة النقاط بيدك..."
+                        className="w-full rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] p-3.5 text-sm font-semibold text-white placeholder:text-slate-500 focus:border-[#d4a373] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={examTipSaving}
+                        className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap cursor-pointer"
+                      >
+                        <Save className="h-4 w-4" />
+                        <span>{examTipSaving ? 'جاري الحفظ...' : 'حفظ العداد ونصيحة اليوم'}</span>
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
               {/* Quick Management Shortcuts */}
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 {isSuperAdmin && (
@@ -788,23 +946,45 @@ export const AdminDashboardShell: React.FC = memo(() => {
                   </button>
                 )}
 
-                {canAccessAdminSection(currentUser, 'live') && (
+                {canAccessAdminSection(currentUser, 'recorded_lectures') && (
                   <button
                     type="button"
-                    onClick={() => navigateToSection('live')}
+                    onClick={() => navigateToSection('recorded_lectures')}
                     className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
                   >
                     <div>
-                      <Radio className="h-5 w-5 text-[#d4a373] mb-3" />
+                      <PlayCircle className="h-5 w-5 text-[#d4a373] mb-3" />
                       <h2 className="text-base font-extrabold text-white">
-                        استوديو البث المباشر
+                        المحاضرات المسجلة والبث الخارجي
                       </h2>
                       <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                        ابدئي بثاً جديداً، شاركي الملزمة أو السبورة، وتحكمي بطلبات رفع اليد والمايكات.
+                        أضيفي محاضرات يوتيوب أو جوجل درايف للمواد الأربع ({db.recordedLectures.length} محاضرة) وفعّلي رابط البث الخارجي عند الحاجة.
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
-                      <span>فتح الاستوديو</span>
+                      <span>إدارة المحاضرات والبث</span>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
+
+                {canAccessAdminSection(currentUser, 'ministerial_bank') && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSection('ministerial_bank')}
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <BookMarked className="h-5 w-5 text-[#d4a373] mb-3" />
+                      <h2 className="text-base font-extrabold text-white">
+                        بنك الأسئلة الوزارية والمرشحات
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                        أضيفي الأسئلة الوزارية والأجوبة النموذجية مقسّمة حسب المواد الأربع ({db.ministerialQuestions.length} سؤال).
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
+                      <span>إدارة بنك الوزاريات</span>
                       <ArrowLeft className="h-3.5 w-3.5" />
                     </span>
                   </button>
@@ -1132,9 +1312,14 @@ export const AdminDashboardShell: React.FC = memo(() => {
 
           <Suspense fallback={<AdminSectionFallback />}>
             {section === 'moderators' && isSuperAdmin && <AdminModerators />}
-            {section === 'live' && canAccessAdminSection(currentUser, 'live') && (
-              <TeacherLiveStudio />
-            )}
+            {section === 'recorded_lectures' &&
+              canAccessAdminSection(currentUser, 'recorded_lectures') && (
+                <AdminRecordedLectures />
+              )}
+            {section === 'ministerial_bank' &&
+              canAccessAdminSection(currentUser, 'ministerial_bank') && (
+                <AdminMinisterialBank />
+              )}
             {section === 'schedule' && canAccessAdminSection(currentUser, 'schedule') && (
               <AdminLiveSchedule />
             )}

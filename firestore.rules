@@ -80,7 +80,8 @@ service cloud.firestore {
           'id', 'authUid', 'name', 'fullName', 'phone', 'username', 'parentPhone',
           'stage', 'role', 'isSuperAdmin', 'adminRoleTitle', 'permissions',
           'track', 'subStage', 'branch', 'department', 'deviceId', 'isActive',
-          'enrolledCourseIds', 'unlockedLessonIds', 'subscriptionDueDate',
+          'enrolledCourseIds', 'unlockedSubjectIds', 'unlockedLessonIds',
+          'watchedLectureIds', 'lastRedeemedCode', 'subscriptionDueDate',
           'createdAt', 'lastLoginAt'
         ]) &&
         incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
@@ -99,13 +100,16 @@ service cloud.firestore {
         isOptionalStringOrNull('branch', 120) &&
         isOptionalStringOrNull('department', 120) &&
         isOptionalStringOrNull('deviceId', 160) &&
+        isOptionalStringOrNull('lastRedeemedCode', 80) &&
         isOptionalStringOrNull('lastLoginAt', 80) &&
         isOptionalStringOrNull('createdAt', 40) &&
         isOptionalStringOrNull('subscriptionDueDate', 30) &&
         (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin is bool) &&
         (!('permissions' in incoming()) || (incoming().permissions is list && incoming().permissions.size() <= 40)) &&
         (!('enrolledCourseIds' in incoming()) || (incoming().enrolledCourseIds is list && incoming().enrolledCourseIds.size() <= 200)) &&
-        (!('unlockedLessonIds' in incoming()) || (incoming().unlockedLessonIds is list && incoming().unlockedLessonIds.size() <= 1000));
+        (!('unlockedSubjectIds' in incoming()) || (incoming().unlockedSubjectIds is list && incoming().unlockedSubjectIds.size() <= 50)) &&
+        (!('unlockedLessonIds' in incoming()) || (incoming().unlockedLessonIds is list && incoming().unlockedLessonIds.size() <= 1000)) &&
+        (!('watchedLectureIds' in incoming()) || (incoming().watchedLectureIds is list && incoming().watchedLectureIds.size() <= 1000));
     }
 
     function isValidStudentSelfCreate(userId) {
@@ -130,29 +134,50 @@ service cloud.firestore {
     }
 
     function isValidStudentSelfUpdate() {
+      let changed = incoming().diff(existing()).affectedKeys();
+      let touchesEntitlements = changed.hasAny([
+        'unlockedSubjectIds',
+        'enrolledCourseIds',
+        'unlockedLessonIds',
+        'lastRedeemedCode'
+      ]);
       return incoming().id == existing().id &&
         incoming().role == existing().role &&
         incoming().role == 'student' &&
         incoming().isActive == existing().isActive &&
         (!('isSuperAdmin' in existing()) || incoming().isSuperAdmin == existing().isSuperAdmin) &&
         (!('isSuperAdmin' in incoming()) || incoming().isSuperAdmin == false) &&
-        // Strictly restrict student self-updates to non-sensitive personal/session fields only
-        // (Blocks any edit to role, isSuperAdmin, permissions, isActive, subscriptionDueDate,
-        // enrolledCourseIds, unlockedLessonIds, phone, track, subStage, etc.)
-        incoming().diff(existing()).affectedKeys().hasOnly([
+        changed.hasOnly([
           'fullName',
           'name',
           'parentPhone',
           'lastLoginAt',
-          'deviceId'
+          'deviceId',
+          'watchedLectureIds',
+          'unlockedSubjectIds',
+          'enrolledCourseIds',
+          'unlockedLessonIds',
+          'lastRedeemedCode'
         ]) &&
         // Enforce Single-Device Lock: once deviceId is bound, student cannot overwrite it
         (
-          !('deviceId' in incoming().diff(existing()).affectedKeys()) ||
+          !('deviceId' in changed) ||
           !('deviceId' in existing()) ||
           existing().deviceId == null ||
           existing().deviceId == '' ||
           incoming().deviceId == existing().deviceId
+        ) &&
+        // Entitlement unlocks require an atomic valid activation code redemption by this exact student
+        (
+          !touchesEntitlements ||
+          (
+            incoming().lastRedeemedCode is string &&
+            isValidId(incoming().lastRedeemedCode) &&
+            exists(/databases/$(database)/documents/activation_codes/$(incoming().lastRedeemedCode)) &&
+            get(/databases/$(database)/documents/activation_codes/$(incoming().lastRedeemedCode)).data.isUsed == false &&
+            getAfter(/databases/$(database)/documents/activation_codes/$(incoming().lastRedeemedCode)).data.isUsed == true &&
+            getAfter(/databases/$(database)/documents/activation_codes/$(incoming().lastRedeemedCode)).data.usedByStudentId == request.auth.uid
+          )
         );
     }
 
@@ -215,52 +240,29 @@ service cloud.firestore {
         (incoming().status == 'idle' || incoming().status == 'active' || incoming().status == 'ended');
     }
 
-    function isValidLiveSessionPayload() {
-      return incoming().keys().hasAll(['id', 'isLive', 'track', 'shareMode', 'activeSlideIndex', 'allMuted', 'maxCapacity']) &&
-        incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
-        incoming().isLive is bool &&
-        incoming().track is string && incoming().track.size() > 0 && incoming().track.size() <= 80 &&
-        (incoming().shareMode == 'slides' || incoming().shareMode == 'whiteboard' || incoming().shareMode == 'screen') &&
-        incoming().activeSlideIndex is number && incoming().activeSlideIndex >= 0 && incoming().activeSlideIndex <= 100 &&
-        incoming().allMuted is bool &&
-        incoming().maxCapacity is number && incoming().maxCapacity >= 1 && incoming().maxCapacity <= 1000;
+    function isValidRecordedLecturePayload() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().subjectId is string && incoming().subjectId.size() > 0 && incoming().subjectId.size() <= 80 &&
+        incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 240 &&
+        incoming().videoUrl is string && incoming().videoUrl.size() > 0 && incoming().videoUrl.size() <= 1000;
     }
 
-    function isValidLiveChatMessageCreate(messageId) {
-      return incoming().keys().hasAll([
-          'id', 'sessionId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp', 'createdAtMs'
-        ]) &&
-        incoming().keys().hasOnly([
-          'id', 'sessionId', 'senderId', 'senderName', 'senderRole', 'text', 'timestamp', 'createdAtMs'
-        ]) &&
-        incoming().id == messageId &&
-        incoming().sessionId is string && incoming().sessionId.size() > 0 && incoming().sessionId.size() <= 128 &&
-        incoming().senderId == request.auth.uid &&
-        incoming().senderName is string && incoming().senderName.size() > 0 && incoming().senderName.size() <= 140 &&
-        (
-          incoming().senderRole == 'student' ||
-          (incoming().senderRole == 'admin' && isSuperAdmin())
-        ) &&
-        incoming().text is string && incoming().text.size() > 0 && incoming().text.size() <= 1000 &&
-        incoming().timestamp is string && incoming().timestamp.size() > 0 && incoming().timestamp.size() <= 20 &&
-        incoming().createdAtMs is number && incoming().createdAtMs > 0;
+    function isValidMinisterialQuestionPayload() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().subjectId is string && incoming().subjectId.size() > 0 && incoming().subjectId.size() <= 80 &&
+        incoming().yearTerm is string && incoming().yearTerm.size() > 0 && incoming().yearTerm.size() <= 120 &&
+        incoming().questionText is string && incoming().questionText.size() > 0 && incoming().questionText.size() <= 3000 &&
+        incoming().modelAnswer is string && incoming().modelAnswer.size() > 0 && incoming().modelAnswer.size() <= 5000;
     }
 
-    function isValidLiveParticipantPayload(participantId) {
-      return incoming().keys().hasAll([
-          'id', 'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
-        ]) &&
-        incoming().keys().hasOnly([
-          'id', 'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
-        ]) &&
-        incoming().id == participantId &&
-        incoming().sessionId is string && incoming().sessionId.size() > 0 && incoming().sessionId.size() <= 128 &&
-        incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 140 &&
-        incoming().phone is string && incoming().phone.size() <= 40 &&
-        incoming().handRaised is bool &&
-        incoming().micAllowed is bool &&
-        incoming().joinedAt is string && incoming().joinedAt.size() <= 20 &&
-        incoming().updatedAtMs is number && incoming().updatedAtMs > 0;
+    function isValidQuizAttemptCreate() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().studentId == request.auth.uid &&
+        incoming().studentName is string && incoming().studentName.size() > 0 && incoming().studentName.size() <= 140 &&
+        incoming().quizId is string && incoming().quizId.size() > 0 && incoming().quizId.size() <= 128 &&
+        incoming().score is number && incoming().score >= 0 && incoming().score <= 500 &&
+        incoming().total is number && incoming().total >= 1 && incoming().total <= 500 &&
+        incoming().percentage is number && incoming().percentage >= 0 && incoming().percentage <= 100;
     }
 
     function isValidComplaintCreate() {
@@ -397,54 +399,59 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(roomId) && isSuperAdmin();
     }
 
-    // Live Broadcast Room State (Signed-in read; ONLY Super Admin can start/end/control slides)
-    match /live_sessions/{sessionId} {
-      allow get: if isSignedIn() && isValidId(sessionId);
+    // Recorded Lectures (Signed-in read; Super Admin create/update/delete)
+    match /recorded_lectures/{lectureId} {
+      allow get: if isSignedIn() && isValidId(lectureId);
       allow list: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidId(sessionId) && isValidLiveSessionPayload() && isSuperAdmin();
-      allow delete: if isSignedIn() && isValidId(sessionId) && isSuperAdmin();
+      allow create, update: if isSignedIn() && isValidId(lectureId) && isValidRecordedLecturePayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(lectureId) && isSuperAdmin();
     }
 
-    // Real-Time Live Broadcast Chat (Signed-in read; students create own 'student' messages only; Super Admin creates 'admin' & moderates)
-    match /live_chat_messages/{messageId} {
-      allow get: if isSignedIn() && isValidId(messageId);
+    // Ministerial Questions Bank (Signed-in read; Super Admin create/update/delete)
+    match /ministerial_questions/{questionId} {
+      allow get: if isSignedIn() && isValidId(questionId);
       allow list: if isSignedIn();
-      allow create: if isSignedIn() && isValidId(messageId) && isValidLiveChatMessageCreate(messageId);
-      allow update, delete: if isSignedIn() && isValidId(messageId) && isSuperAdmin();
+      allow create, update: if isSignedIn() && isValidId(questionId) && isValidMinisterialQuestionPayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(questionId) && isSuperAdmin();
     }
 
-    // Real-Time Live Broadcast Participants (Student manages own presence & handRaised ONLY; NEVER self-grants micAllowed; Super Admin controls mics)
-    match /live_participants/{participantId} {
-      allow get: if isSignedIn() && isValidId(participantId);
+    // Quiz Attempts & Honor Roll (Non-PII scoreboard read by signed-in users; students create own attempts)
+    match /quiz_attempts/{attemptId} {
+      allow get: if isSignedIn() && isValidId(attemptId);
       allow list: if isSignedIn();
-      allow create: if isSignedIn() && isValidId(participantId) && isValidLiveParticipantPayload(participantId) && (
-        (isOwner(participantId) && incoming().micAllowed == false) ||
-        isSuperAdmin()
-      );
-      allow update: if isSignedIn() && isValidId(participantId) && isValidLiveParticipantPayload(participantId) && (
-        isSuperAdmin() ||
-        (
-          isOwner(participantId) &&
-          (incoming().micAllowed == false || incoming().micAllowed == existing().micAllowed) &&
-          incoming().diff(existing()).affectedKeys().hasOnly([
-            'sessionId', 'name', 'phone', 'handRaised', 'micAllowed', 'joinedAt', 'updatedAtMs'
-          ])
-        )
-      );
-      allow delete: if isSignedIn() && isValidId(participantId) && (isOwner(participantId) || isSuperAdmin());
+      allow create: if isSignedIn() && isValidId(attemptId) && (isValidQuizAttemptCreate() || isSuperAdmin());
+      allow update, delete: if isSignedIn() && isValidId(attemptId) && isSuperAdmin();
     }
 
-    // Platform Settings (WhatsApp support, payment info — signed-in read; Super Admin only write)
+    // Platform Settings (WhatsApp support, external broadcast link, exam countdown, daily tip)
     match /settings/{docId} {
       allow get: if isSignedIn() && isValidId(docId);
       allow list: if isSignedIn();
       allow create, update, delete: if isSignedIn() && isValidId(docId) && isSuperAdmin();
     }
 
-    // Activation Codes (Strictly Super Admin ONLY — students cannot read, guess, or enumerate codes)
+    // Activation Codes (Students CANNOT list/enumerate codes; may `get` exact code ID & atomically mark used once)
     match /activation_codes/{codeId} {
-      allow get, create, update, delete: if isSignedIn() && isValidId(codeId) && isSuperAdmin();
       allow list: if isSignedIn() && isSuperAdmin();
+      allow get: if isSignedIn() && isValidId(codeId);
+      allow create, delete: if isSignedIn() && isValidId(codeId) && isSuperAdmin();
+      allow update: if isSignedIn() && isValidId(codeId) && (
+        isSuperAdmin() ||
+        (
+          existing().isUsed == false &&
+          incoming().isUsed == true &&
+          incoming().used == true &&
+          incoming().usedByStudentId == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'isUsed',
+            'used',
+            'usedByStudentId',
+            'usedByStudentName',
+            'usedByPhone',
+            'usedAt'
+          ])
+        )
+      );
     }
 
     // Weekly Live Schedule (signed-in read; Super Admin only write)

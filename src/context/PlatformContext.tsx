@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   ActivationCode,
+  ActivationCodeScope,
   AdminPermissionKey,
   ArabicWeekday,
   AssignmentAudience,
@@ -12,16 +13,15 @@ import {
   ComplaintStatus,
   Course,
   DailyAssignment,
-  LiveChatMessage,
-  LiveParticipant,
+  ExternalBroadcastSettings,
   LiveQuizQuestionCard,
   LiveQuizRoomSession,
-  LiveShareMode,
-  LiveSession,
+  MinisterialQuestion,
   PaymentSettings,
   Quiz,
   QuizAttempt,
   QuizQuestion,
+  RecordedLecture,
   RenewalRequest,
   StoreDeliverySettings,
   StoreItem,
@@ -53,10 +53,7 @@ import {
 } from '../services/platformData';
 import { computeNextMonthDueDate } from '../utils/subscription';
 import { getDeliveryFeeForGovernorate } from '../utils/store';
-import {
-  buildInitialLiveSession,
-  formatCurrentTimeHHMM,
-} from '../services/livekit';
+import { formatCurrentTimeHHMM } from '../utils/time';
 import {
   computeLiveQuizLeaderboard,
   createIdleLiveQuizRoom,
@@ -78,12 +75,13 @@ import {
 } from '../utils/adminPermissions';
 import {
   clearDeviceLockInFirestore,
-  clearLiveParticipantsInFirestore,
   deleteActivationCodeFromFirestore,
   deleteAssignmentFromFirestore,
   deleteComplaintFromFirestore,
   deleteCourseFromFirestore,
   deleteInquiryFromFirestore,
+  deleteMinisterialQuestionFromFirestore,
+  deleteRecordedLectureFromFirestore,
   deleteStoreItemFromFirestore,
   deleteStoreOrderFromFirestore,
   deleteTrackFromFirestore,
@@ -92,9 +90,8 @@ import {
   fetchPlatformSnapshotFromFirestore,
   firebaseAuth,
   isFirebaseLiveConfigured,
+  redeemActivationCodeInFirestore,
   registerStudentInFirebase,
-  removeLiveParticipantFromFirestore,
-  sendLiveChatMessageToFirestore,
   signInSuperAdminViaServer,
   signInWithPhonePassword,
   signOutFromFirebase,
@@ -107,16 +104,18 @@ import {
   syncCourseToFirestore,
   syncInquiryToFirestore,
   syncLiveQuizRoomToFirestore,
-  syncLiveSessionToFirestore,
+  syncMinisterialQuestionToFirestore,
+  syncPlatformSettingsToFirestore,
+  syncQuizAttemptToFirestore,
+  syncRecordedLectureToFirestore,
   syncStoreItemToFirestore,
   syncStoreOrderToFirestore,
+  syncStudentWatchedLecturesToFirestore,
   syncSupportWhatsappNumberToFirestore,
   syncTrackToFirestore,
   syncUserProfileToFirestore,
   syncWeeklySlotToFirestore,
-  updateLiveParticipantInFirestore,
   updateStoreOrderStatusInFirestore,
-  upsertLiveParticipantInFirestore,
   verifySuperAdminPinOnServer,
 } from '../lib/firebase';
 
@@ -147,7 +146,6 @@ interface RegisterInput {
 
 interface PlatformContextValue {
   db: PlatformDatabase;
-  liveSession: LiveSession;
   currentUser: UserProfile | null;
   activeAppMode: ActiveAppMode;
   isPreviewMode: boolean;
@@ -167,8 +165,9 @@ interface PlatformContextValue {
   updateStudentParentPhone: (studentId: string, parentPhone: string) => { success: boolean; error?: string };
 
   // Student Actions
-  redeemCode: (codeInput: string) => { success: boolean; message: string; courseTitle?: string };
+  redeemCode: (codeInput: string) => Promise<{ success: boolean; message: string; courseTitle?: string }>;
   markLessonWatched: (lessonId: string) => void;
+  toggleRecordedLectureWatched: (lectureId: string) => void;
   saveQuizAttempt: (attempt: QuizAttempt) => void;
   recordStudentAttendance: (input: {
     studentId?: string;
@@ -177,25 +176,33 @@ interface PlatformContextValue {
     title: string;
   }) => void;
 
-  // Live Classroom Actions (Real-Time Cloud Firestore Sync between Teacher & Students)
-  joinLiveBroadcast: () => Promise<{ ok: boolean; error?: string }>;
-  leaveLiveBroadcast: () => void;
-  toggleMyRaiseHand: () => Promise<{ ok: boolean; error?: string }>;
-  sendLiveChatMessage: (text: string) => void;
-  startLiveBroadcast: (payload: {
+  // Recorded Lectures, External Live Link, Ministerial Bank & Highlights (Firestore Synced)
+  addRecordedLecture: (input: {
+    subjectId: TrackId;
+    chapter: string;
     title: string;
-    track: TrackId;
-    subStage: string;
-    branch?: string;
-    subject?: string;
-    courseId: string;
-  }) => void;
-  endLiveBroadcast: () => void;
-  setLiveShareMode: (mode: LiveShareMode) => void;
-  setLiveSlideIndex: (index: number) => void;
-  toggleParticipantMic: (participantId: string) => void;
-  muteAllParticipants: () => void;
-  unmuteAllParticipants: () => void;
+    description: string;
+    videoUrl: string;
+    durationLabel?: string;
+    isFreePreview?: boolean;
+  }) => RecordedLecture;
+  deleteRecordedLecture: (lectureId: string) => void;
+  updateExternalBroadcast: (
+    updates: Partial<Omit<ExternalBroadcastSettings, 'updatedAt'>>
+  ) => Promise<boolean>;
+  updateExamAndDailyTip: (updates: {
+    examTargetDate?: string;
+    examCountdownTitle?: string;
+    dailyTipText?: string;
+  }) => Promise<boolean>;
+  addMinisterialQuestion: (input: {
+    subjectId: TrackId;
+    yearTerm: string;
+    questionText: string;
+    modelAnswer: string;
+    isCandidate?: boolean;
+  }) => MinisterialQuestion;
+  deleteMinisterialQuestion: (questionId: string) => void;
 
   // Admin Management & Sub-Admins (Moderators) Actions
   isSuperAdmin: boolean;
@@ -238,7 +245,9 @@ interface PlatformContextValue {
   deleteTrack: (trackId: TrackId) => void;
 
   generateCodes: (input: {
-    courseId: string;
+    scope?: ActivationCodeScope;
+    subjectId?: TrackId;
+    courseId?: string;
     lessonId?: string;
     count: number;
     priceIqd: number;
@@ -479,9 +488,6 @@ const PlatformContext = createContext<PlatformContextValue | null>(null);
 
 export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [db, setDb] = useState<PlatformDatabase>(() => loadDatabase());
-  const [liveSession, setLiveSession] = useState<LiveSession>(() => buildInitialLiveSession());
-  const [liveChatMessages, setLiveChatMessages] = useState<LiveChatMessage[]>([]);
-  const [liveParticipants, setLiveParticipants] = useState<LiveParticipant[]>([]);
   const [liveQuizRoom, setLiveQuizRoom] = useState<LiveQuizRoomSession>(() =>
     createIdleLiveQuizRoom()
   );
@@ -539,6 +545,18 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ...prev,
           users: snapshot.users && snapshot.users.length > 0 ? snapshot.users : prev.users,
           courses: snapshot.courses && snapshot.courses.length > 0 ? snapshot.courses : prev.courses,
+          recordedLectures:
+            snapshot.recordedLectures !== undefined
+              ? snapshot.recordedLectures
+              : prev.recordedLectures,
+          ministerialQuestions:
+            snapshot.ministerialQuestions && snapshot.ministerialQuestions.length > 0
+              ? snapshot.ministerialQuestions
+              : prev.ministerialQuestions,
+          quizAttempts:
+            snapshot.quizAttempts && snapshot.quizAttempts.length > 0
+              ? snapshot.quizAttempts
+              : prev.quizAttempts,
           storeOrders: snapshot.storeOrders ?? prev.storeOrders,
           attendanceRecords: snapshot.attendanceRecords ?? prev.attendanceRecords,
           tracks: snapshot.tracks && snapshot.tracks.length > 0 ? snapshot.tracks : prev.tracks,
@@ -547,6 +565,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               ? snapshot.storeItems
               : prev.storeItems,
           supportWhatsappNumber: snapshot.supportWhatsappNumber || prev.supportWhatsappNumber,
+          externalBroadcast: snapshot.externalBroadcast ?? prev.externalBroadcast,
+          examTargetDate: snapshot.examTargetDate ?? prev.examTargetDate,
+          examCountdownTitle: snapshot.examCountdownTitle ?? prev.examCountdownTitle,
+          dailyTipText: snapshot.dailyTipText ?? prev.dailyTipText,
+          dailyTipUpdatedAt: snapshot.dailyTipUpdatedAt ?? prev.dailyTipUpdatedAt,
           weeklySchedule:
             snapshot.weeklySchedule && snapshot.weeklySchedule.length > 0
               ? snapshot.weeklySchedule
@@ -580,8 +603,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [db.users, currentUserId]
   );
 
-  // Real-time Cloud Firestore listeners (onSnapshot) for live catalog, orders, attendance, users, & live quiz room
-  // Strictly gated behind active Firebase Authentication (`request.auth != null`)
+  // Real-time Cloud Firestore listeners (onSnapshot) for live catalog, lectures, ministerial bank, orders, attendance, users, & quiz scoreboard
   useEffect(() => {
     if (!isFirebaseLive || !firebaseAuthUid || !currentUserId) return;
     const isAdminRecord = Boolean(
@@ -600,8 +622,28 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         onCourses: (courses) => {
           setDb((prev) => ({ ...prev, courses }));
         },
+        onRecordedLectures: (recordedLectures) => {
+          setDb((prev) => ({ ...prev, recordedLectures }));
+        },
+        onMinisterialQuestions: (ministerialQuestions) => {
+          setDb((prev) => ({ ...prev, ministerialQuestions }));
+        },
+        onQuizAttempts: (quizAttempts) => {
+          setDb((prev) => ({ ...prev, quizAttempts }));
+        },
         onStoreItems: (storeItems) => {
           setDb((prev) => ({ ...prev, storeItems }));
+        },
+        onPlatformSettings: (settings) => {
+          setDb((prev) => ({
+            ...prev,
+            supportWhatsappNumber: settings.supportWhatsappNumber ?? prev.supportWhatsappNumber,
+            externalBroadcast: settings.externalBroadcast ?? prev.externalBroadcast,
+            examTargetDate: settings.examTargetDate ?? prev.examTargetDate,
+            examCountdownTitle: settings.examCountdownTitle ?? prev.examCountdownTitle,
+            dailyTipText: settings.dailyTipText ?? prev.dailyTipText,
+            dailyTipUpdatedAt: settings.dailyTipUpdatedAt ?? prev.dailyTipUpdatedAt,
+          }));
         },
         onSupportWhatsappNumber: (supportWhatsappNumber) => {
           setDb((prev) => ({ ...prev, supportWhatsappNumber }));
@@ -643,15 +685,6 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         },
         onLiveQuizRoom: (room) => {
           setLiveQuizRoom(room);
-        },
-        onLiveSession: (session) => {
-          setLiveSession(session);
-        },
-        onLiveChatMessages: (messages) => {
-          setLiveChatMessages(messages);
-        },
-        onLiveParticipants: (participants) => {
-          setLiveParticipants(participants);
         },
       },
     });
@@ -927,7 +960,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setDeviceLockViolation(violation);
         return {
           success: false,
-          error: 'هذا الحساب مرتبط بجهاز آخر.',
+          error: 'هذا الحساب مرتبط بجهاز آخر، يرجى التواصل مع الأستاذة لفك الارتباط',
           deviceLockViolation: violation,
         };
       }
@@ -1083,82 +1116,108 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const redeemCode = (codeInput: string) => {
+  const redeemCode = async (
+    codeInput: string
+  ): Promise<{ success: boolean; message: string; courseTitle?: string }> => {
     if (!currentUser || currentUser.role !== 'student') {
-      return { success: false, message: 'يرجى تسجيل الدخول بحساب طالب لتفعيل الكود.' };
+      return { success: false, message: 'يرجى تسجيل الدخول بحساب طالبة لتفعيل الكود.' };
     }
     const normalized = codeInput.trim().toUpperCase();
     if (!normalized) {
-      return { success: false, message: 'يرجى إدخال كود التفعيل المطبوع على الكارت.' };
+      return { success: false, message: 'يرجى إدخال كود التفعيل المطبوع على البطاقة.' };
     }
 
-    const codeEntry = db.activationCodes.find((c) => c.code.toUpperCase() === normalized);
-    if (!codeEntry) {
-      return { success: false, message: 'كود التفعيل غير صحيح. تأكد من الأحرف والأرقام وحاول مرة أخرى.' };
-    }
-    if (codeEntry.isUsed) {
-      return { success: false, message: 'هذا الكود مستخدم مسبقاً ولا يمكن إعادة تفعيله.' };
-    }
+    // Primary Cloud Firestore verification & atomic redemption
+    if (isFirebaseLiveConfigured() && firebaseAuth.currentUser) {
+      const fbRes = await redeemActivationCodeInFirestore({
+        rawCode: normalized,
+        student: currentUser,
+        allTracks: db.tracks,
+        allCourses: db.courses,
+      });
 
-    const targetCourse = db.courses.find((c) => c.id === codeEntry.courseId);
-    if (!targetCourse) {
-      return { success: false, message: 'الدورة المرتبطة بهذا الكود غير متوفرة حالياً.' };
-    }
-    if (targetCourse.track !== currentUser.track) {
-      return {
-        success: false,
-        message: 'هذا الكود مخصص لمرحلة دراسية مختلفة عن مسارك المسجّل في المنصة.',
-      };
-    }
-
-    const isLessonCode = codeEntry.targetType === 'lesson' && Boolean(codeEntry.lessonId);
-    const today = new Date().toISOString().slice(0, 10);
-
-    if (isLessonCode && codeEntry.lessonId) {
-      const targetLesson = targetCourse.lessons.find((l) => l.id === codeEntry.lessonId);
-      const alreadyUnlocked =
-        currentUser.enrolledCourseIds.includes(targetCourse.id) ||
-        (currentUser.unlockedLessonIds ?? []).includes(codeEntry.lessonId);
-      if (alreadyUnlocked) {
-        return { success: false, message: 'هذه المحاضرة مفتوحة مسبقاً في حسابك.' };
+      if (!fbRes.success || !fbRes.codeRecord) {
+        return {
+          success: false,
+          message: fbRes.error || 'كود التفعيل غير صحيح أو مستخدم مسبقاً.',
+        };
       }
 
+      const redeemed = fbRes.codeRecord;
       setDb((prev) => ({
         ...prev,
-        activationCodes: prev.activationCodes.map((c) =>
-          c.id === codeEntry.id
-            ? {
-                ...c,
-                isUsed: true,
-                usedByStudentId: currentUser.id,
-                usedByStudentName: currentUser.fullName,
-                usedByPhone: currentUser.phone,
-                usedAt: today,
-              }
-            : c
-        ),
+        activationCodes: prev.activationCodes.some((c) => c.code.toUpperCase() === normalized)
+          ? prev.activationCodes.map((c) =>
+              c.code.toUpperCase() === normalized ? redeemed : c
+            )
+          : [redeemed, ...prev.activationCodes],
         users: prev.users.map((u) =>
           u.id === currentUser.id
             ? {
                 ...u,
-                unlockedLessonIds: Array.from(
-                  new Set([...(u.unlockedLessonIds ?? []), codeEntry.lessonId as string])
-                ),
+                unlockedSubjectIds: fbRes.unlockedSubjectIds ?? u.unlockedSubjectIds,
+                enrolledCourseIds: fbRes.enrolledCourseIds ?? u.enrolledCourseIds,
+                unlockedLessonIds: fbRes.unlockedLessonIds ?? u.unlockedLessonIds,
+                lastRedeemedCode: normalized,
               }
             : u
         ),
       }));
 
-      const lessonLabel = targetLesson?.title || codeEntry.lessonTitle || 'المحاضرة المختارة';
+      const scopeLabel =
+        redeemed.scope === 'all_subjects'
+          ? 'جميع مواد الفنون التطبيقية الأربع'
+          : redeemed.scope === 'subject'
+            ? redeemed.subjectLabel || getTrackLabel(redeemed.subjectId || redeemed.track, db.tracks)
+            : redeemed.lessonTitle ||
+              db.courses.find((c) => c.id === redeemed.courseId)?.title ||
+              'الاشتراك المختار';
+
       return {
         success: true,
-        message: `تم فتح المحاضرة «${lessonLabel}» من دورة «${targetCourse.title}» بنجاح!`,
-        courseTitle: lessonLabel,
+        message: `تم تفعيل الكود وفتح «${scopeLabel}» بنجاح! يمكنكِ البدء بالمشاهدة الآن.`,
+        courseTitle: scopeLabel,
       };
     }
 
-    if (currentUser.enrolledCourseIds.includes(targetCourse.id)) {
-      return { success: false, message: 'هذه الدورة مفعّلة مسبقاً في حسابك.' };
+    // Local fallback when Firebase is disabled
+    const codeEntry = db.activationCodes.find((c) => c.code.toUpperCase() === normalized);
+    if (!codeEntry) {
+      return { success: false, message: 'كود التفعيل غير صحيح. تأكدي من الأحرف والأرقام وحاولي مرة أخرى.' };
+    }
+    if (codeEntry.isUsed || codeEntry.used) {
+      return { success: false, message: 'هذا الكود مستخدم مسبقاً ولا يمكن إعادة تفعيله.' };
+    }
+
+    const today = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const scope =
+      codeEntry.scope ??
+      (codeEntry.targetType === 'lesson' && codeEntry.lessonId ? 'lesson' : 'course');
+
+    const nextUnlockedSubjects = new Set<string>(currentUser.unlockedSubjectIds ?? []);
+    const nextEnrolledCourses = new Set<string>(currentUser.enrolledCourseIds ?? []);
+    const nextUnlockedLessons = new Set<string>(currentUser.unlockedLessonIds ?? []);
+    let unlockedLabel = 'الاشتراك المفعّل';
+
+    if (scope === 'all_subjects') {
+      db.tracks.forEach((t) => nextUnlockedSubjects.add(t.id));
+      db.courses.forEach((c) => nextEnrolledCourses.add(c.id));
+      unlockedLabel = 'جميع مواد الفنون التطبيقية الأربع';
+    } else if (scope === 'subject') {
+      const targetSubject = codeEntry.subjectId || codeEntry.track;
+      nextUnlockedSubjects.add(targetSubject);
+      db.courses
+        .filter((c) => c.track === targetSubject)
+        .forEach((c) => nextEnrolledCourses.add(c.id));
+      unlockedLabel = codeEntry.subjectLabel || getTrackLabel(targetSubject, db.tracks);
+    } else if (scope === 'lesson' && codeEntry.lessonId) {
+      nextUnlockedLessons.add(codeEntry.lessonId);
+      unlockedLabel = codeEntry.lessonTitle || 'المحاضرة المختارة';
+    } else if (codeEntry.courseId) {
+      const targetCourse = db.courses.find((c) => c.id === codeEntry.courseId);
+      nextEnrolledCourses.add(codeEntry.courseId);
+      if (targetCourse?.track) nextUnlockedSubjects.add(targetCourse.track);
+      unlockedLabel = targetCourse?.title || 'الدورة المختارة';
     }
 
     setDb((prev) => ({
@@ -1168,6 +1227,7 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           ? {
               ...c,
               isUsed: true,
+              used: true,
               usedByStudentId: currentUser.id,
               usedByStudentName: currentUser.fullName,
               usedByPhone: currentUser.phone,
@@ -1177,15 +1237,21 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ),
       users: prev.users.map((u) =>
         u.id === currentUser.id
-          ? { ...u, enrolledCourseIds: [...u.enrolledCourseIds, targetCourse.id] }
+          ? {
+              ...u,
+              unlockedSubjectIds: Array.from(nextUnlockedSubjects),
+              enrolledCourseIds: Array.from(nextEnrolledCourses),
+              unlockedLessonIds: Array.from(nextUnlockedLessons),
+              lastRedeemedCode: normalized,
+            }
           : u
       ),
     }));
 
     return {
       success: true,
-      message: `تم تفعيل دورة «${targetCourse.title}» بنجاح! يمكنك البدء بالمشاهدة الآن.`,
-      courseTitle: targetCourse.title,
+      message: `تم تفعيل الكود وفتح «${unlockedLabel}» بنجاح! يمكنكِ البدء بالمشاهدة الآن.`,
+      courseTitle: unlockedLabel,
     };
   };
 
@@ -1202,6 +1268,33 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         },
       };
     });
+  };
+
+  const toggleRecordedLectureWatched = (lectureId: string) => {
+    if (!currentUser) return;
+    const currentWatched = new Set<string>([
+      ...(currentUser.watchedLectureIds ?? []),
+      ...(db.watchedLessons[currentUser.id] ?? []),
+    ]);
+    if (currentWatched.has(lectureId)) {
+      currentWatched.delete(lectureId);
+    } else {
+      currentWatched.add(lectureId);
+    }
+    const nextList = Array.from(currentWatched);
+    setDb((prev) => ({
+      ...prev,
+      watchedLessons: {
+        ...prev.watchedLessons,
+        [currentUser.id]: nextList,
+      },
+      users: prev.users.map((u) =>
+        u.id === currentUser.id ? { ...u, watchedLectureIds: nextList } : u
+      ),
+    }));
+    if (isFirebaseLiveConfigured() && firebaseAuth.currentUser) {
+      void syncStudentWatchedLecturesToFirestore(currentUser.id, nextList);
+    }
   };
 
   const recordStudentAttendance = useCallback(
@@ -1254,8 +1347,12 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const dateISO = getRelativeDateISO(0);
     const timestamp = formatCurrentTimeHHMM();
 
+    if (isFirebaseLiveConfigured() && firebaseAuth.currentUser) {
+      void syncQuizAttemptToFirestore(attempt);
+    }
+
     setDb((prev) => {
-      // Keep the latest attempt per student per quiz so leaderboard stays clean and up-to-date
+      // Keep the latest attempt per student per quiz so Honor Roll & leaderboard stay clean and up-to-date
       const filtered = prev.quizAttempts.filter(
         (a) => !(a.quizId === attempt.quizId && a.studentId === attempt.studentId)
       );
@@ -1265,20 +1362,23 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           r.source === 'course_quiz' &&
           r.sessionKey === attempt.quizId
       );
-      const nextAttendance = hasAttendance
-        ? prev.attendanceRecords
-        : [
-            {
-              id: `att-q-${Date.now()}`,
-              studentId: attempt.studentId,
-              source: 'course_quiz' as AttendanceSource,
-              sessionKey: attempt.quizId,
-              title: quiz ? `كوز: ${quiz.title}` : 'كوز إلكتروني',
-              dateISO,
-              timestamp,
-            },
-            ...prev.attendanceRecords,
-          ];
+      const newAttRecord: AttendanceRecord | null = hasAttendance
+        ? null
+        : {
+            id: `att-q-${Date.now()}`,
+            studentId: attempt.studentId,
+            source: 'course_quiz' as AttendanceSource,
+            sessionKey: attempt.quizId,
+            title: quiz ? `كوز: ${quiz.title}` : 'كوز إلكتروني',
+            dateISO,
+            timestamp,
+          };
+      if (newAttRecord && isFirebaseLiveConfigured() && firebaseAuth.currentUser) {
+        void syncAttendanceToFirestore(newAttRecord);
+      }
+      const nextAttendance = newAttRecord
+        ? [newAttRecord, ...prev.attendanceRecords]
+        : prev.attendanceRecords;
       return {
         ...prev,
         quizAttempts: [attempt, ...filtered],
@@ -1287,287 +1387,117 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     });
   };
 
-  // Live Classroom handlers (100% Real-Time Cloud Firestore Sync)
-  const persistLiveSessionIfAdmin = useCallback(
-    (next: LiveSession) => {
-      if (isFirebaseLiveConfigured() && (currentUser?.role === 'admin' || currentUser?.isSuperAdmin)) {
-        void syncLiveSessionToFirestore(next);
-      }
-    },
-    [currentUser?.role, currentUser?.isSuperAdmin]
-  );
-
-  const joinLiveBroadcast = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    if (!currentUser || currentUser.role !== 'student' || !liveSession.isLive) {
-      return { ok: true };
-    }
-    const authUid = firebaseAuth.currentUser?.uid || firebaseAuthUid;
-    const uid = authUid || currentUser.id;
-    if (isFirebaseLiveConfigured() && !authUid) {
-      return {
-        ok: false,
-        error: 'جلسة المصادقة غير نشطة حالياً. يرجى إعادة تسجيل الدخول للانضمام إلى قائمة المتصلين.',
-      };
-    }
-
-    const existing = liveParticipants.find(
-      (p) => p.id === uid && p.sessionId === liveSession.id
-    );
-    const participantDoc: LiveParticipant = {
-      id: uid,
-      sessionId: liveSession.id,
-      name: currentUser.fullName.trim() || 'طالبة',
-      phone: currentUser.phone || '',
-      handRaised: existing ? Boolean(existing.handRaised) : false,
-      micAllowed: existing ? Boolean(existing.micAllowed) : false,
-      joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
-      updatedAtMs: Date.now(),
+  // Recorded Lectures, External Broadcast, Ministerial Bank & Exam Countdown / Daily Tip Handlers
+  const addRecordedLecture: PlatformContextValue['addRecordedLecture'] = (input) => {
+    const subjectLabel = getTrackLabel(input.subjectId, db.tracks);
+    const newLecture: RecordedLecture = {
+      id: `rec-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      subjectId: input.subjectId,
+      subjectLabel,
+      chapter: input.chapter.trim() || 'الفصل الأول',
+      title: input.title.trim(),
+      description: input.description.trim(),
+      videoUrl: input.videoUrl.trim(),
+      durationLabel: input.durationLabel?.trim() || undefined,
+      isFreePreview: Boolean(input.isFreePreview),
+      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
     };
-    setLiveParticipants((prev) => {
-      const others = prev.filter((p) => p.id !== uid);
-      return [participantDoc, ...others];
-    });
+    setDb((prev) => ({
+      ...prev,
+      recordedLectures: [newLecture, ...prev.recordedLectures],
+    }));
     if (isFirebaseLiveConfigured()) {
-      return upsertLiveParticipantInFirestore(participantDoc);
+      void syncRecordedLectureToFirestore(newLecture);
     }
-    return { ok: true };
-  }, [currentUser, firebaseAuthUid, liveSession.isLive, liveSession.id, liveParticipants]);
+    return newLecture;
+  };
 
-  const leaveLiveBroadcast = useCallback(() => {
-    if (!currentUser || currentUser.role !== 'student') return;
-    const uid = firebaseAuth.currentUser?.uid || firebaseAuthUid || currentUser.id;
-    setLiveParticipants((prev) => prev.filter((p) => p.id !== uid));
+  const deleteRecordedLecture = (lectureId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      recordedLectures: prev.recordedLectures.filter((l) => l.id !== lectureId),
+    }));
     if (isFirebaseLiveConfigured()) {
-      void removeLiveParticipantFromFirestore(uid);
+      void deleteRecordedLectureFromFirestore(lectureId);
     }
-  }, [currentUser, firebaseAuthUid]);
+  };
 
-  const toggleMyRaiseHand = useCallback(async (): Promise<{ ok: boolean; error?: string }> => {
-    if (!currentUser || !liveSession.isLive) {
-      return { ok: false, error: 'لا يوجد بث مباشر نشط حالياً.' };
-    }
-    const authUid = firebaseAuth.currentUser?.uid || firebaseAuthUid;
-    const uid = authUid || currentUser.id;
-    if (isFirebaseLiveConfigured() && !authUid) {
-      return {
-        ok: false,
-        error: 'تعذر التحقق من حسابك في Firebase. يرجى تسجيل الخروج وإعادة الدخول ثم الضغط على رفع اليد.',
-      };
-    }
-
-    const existing = liveParticipants.find(
-      (p) => p.id === uid && p.sessionId === liveSession.id
-    );
-    const previousHandRaised = existing ? Boolean(existing.handRaised) : false;
-    const nextHandRaised = !previousHandRaised;
-    const preservedMicAllowed = existing ? Boolean(existing.micAllowed) : false;
-    const nowMs = Date.now();
-
-    const participantDoc: LiveParticipant = {
-      id: uid,
-      sessionId: liveSession.id,
-      name: currentUser.fullName.trim() || 'طالبة',
-      phone: currentUser.phone || '',
-      handRaised: nextHandRaised,
-      micAllowed: preservedMicAllowed,
-      joinedAt: existing ? existing.joinedAt : formatCurrentTimeHHMM(),
-      updatedAtMs: nowMs,
+  const updateExternalBroadcast: PlatformContextValue['updateExternalBroadcast'] = async (
+    updates
+  ) => {
+    const updatedAt = `${new Date().toISOString().slice(0, 10)} ${formatCurrentTimeHHMM()}`;
+    const nextExternal: ExternalBroadcastSettings = {
+      ...db.externalBroadcast,
+      ...updates,
+      title:
+        updates.title !== undefined ? updates.title.trim() : db.externalBroadcast.title,
+      url: updates.url !== undefined ? updates.url.trim() : db.externalBroadcast.url,
+      platformName:
+        updates.platformName !== undefined
+          ? updates.platformName.trim()
+          : db.externalBroadcast.platformName,
+      updatedAt,
     };
-
-    // Optimistic UI update
-    setLiveParticipants((prev) => {
-      const others = prev.filter((p) => p.id !== uid);
-      return [participantDoc, ...others];
-    });
-
+    setDb((prev) => ({
+      ...prev,
+      externalBroadcast: nextExternal,
+    }));
     if (isFirebaseLiveConfigured()) {
-      const res = existing
-        ? await updateLiveParticipantInFirestore(uid, {
-            handRaised: nextHandRaised,
-            updatedAtMs: nowMs,
-          }).then(async (updateRes) => {
-            // If doc didn't exist in Firestore yet, fall back to full schema-compliant create
-            if (!updateRes.ok) {
-              return upsertLiveParticipantInFirestore(participantDoc);
-            }
-            return updateRes;
-          })
-        : await upsertLiveParticipantInFirestore(participantDoc);
-
-      if (!res.ok) {
-        // Rollback optimistic update on failure
-        setLiveParticipants((prev) =>
-          prev.map((p) => (p.id === uid ? { ...p, handRaised: previousHandRaised } : p))
-        );
-      }
-      return res;
+      return syncPlatformSettingsToFirestore({ externalBroadcast: nextExternal });
     }
+    return true;
+  };
 
-    return { ok: true };
-  }, [currentUser, firebaseAuthUid, liveSession.isLive, liveSession.id, liveParticipants]);
-
-  const sendLiveChatMessage = useCallback(
-    (text: string) => {
-      const cleanText = text.trim();
-      if (!currentUser || !cleanText || !liveSession.isLive) return;
-      const uid = firebaseAuth.currentUser?.uid || currentUser.id;
-      const nowMs = Date.now();
-      const newMessage: LiveChatMessage = {
-        id: `msg-${nowMs}-${Math.random().toString(36).slice(2, 7)}`,
-        sessionId: liveSession.id,
-        senderId: uid,
-        senderName: currentUser.fullName,
-        senderRole: currentUser.role === 'admin' || currentUser.isSuperAdmin ? 'admin' : 'student',
-        text: cleanText,
-        timestamp: formatCurrentTimeHHMM(),
-        createdAtMs: nowMs,
-      };
-      setLiveChatMessages((prev) =>
-        prev.some((m) => m.id === newMessage.id) ? prev : [...prev, newMessage]
-      );
-      if (isFirebaseLiveConfigured()) {
-        void sendLiveChatMessageToFirestore(newMessage);
-      }
-    },
-    [currentUser, liveSession.isLive, liveSession.id]
-  );
-
-  const startLiveBroadcast = (payload: {
-    title: string;
-    track: TrackId;
-    subStage: string;
-    branch?: string;
-    subject?: string;
-    courseId: string;
-  }) => {
-    const nowMs = Date.now();
-    const nowTime = formatCurrentTimeHHMM();
-    const newSessionId = `live-${nowMs}`;
-    const resolvedTitle = payload.title.trim() || 'محاضرة بث مباشر تفاعلية';
-
-    const next: LiveSession = {
-      id: newSessionId,
-      isLive: true,
-      title: resolvedTitle,
-      track: payload.track,
-      subStage: payload.subStage,
-      branch: payload.branch || undefined,
-      subject: payload.subject || undefined,
-      courseId: payload.courseId,
-      startedAt: nowTime,
-      connectedCount: 0,
-      maxCapacity: liveSession.maxCapacity || 200,
-      shareMode: 'slides',
-      activeSlideIndex: 0,
-      allMuted: true,
-      participants: [],
-      chatMessages: [],
-      lastAnnouncement: {
-        id: `ann-${nowMs}`,
-        message: `إشعار فوري: بدأت الأستاذة أنسام الشريفي بثاً مباشراً بعنوان «${resolvedTitle}»`,
-        timestamp: nowTime,
-      },
+  const updateExamAndDailyTip: PlatformContextValue['updateExamAndDailyTip'] = async (
+    updates
+  ) => {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const patch = {
+      examTargetDate: updates.examTargetDate ?? db.examTargetDate,
+      examCountdownTitle: updates.examCountdownTitle?.trim() || db.examCountdownTitle,
+      dailyTipText: updates.dailyTipText?.trim() ?? db.dailyTipText,
+      dailyTipUpdatedAt: todayStr,
     };
-
-    const staleParticipantIds = liveParticipants.map((p) => p.id);
-    setLiveParticipants([]);
-    setLiveSession(next);
-    persistLiveSessionIfAdmin(next);
-
+    setDb((prev) => ({
+      ...prev,
+      ...patch,
+    }));
     if (isFirebaseLiveConfigured()) {
-      if (staleParticipantIds.length > 0) {
-        void clearLiveParticipantsInFirestore(staleParticipantIds);
-      }
-      const welcomeMsg: LiveChatMessage = {
-        id: `msg-sys-${nowMs}`,
-        sessionId: newSessionId,
-        senderId: firebaseAuth.currentUser?.uid || currentUser?.id || 'admin-ansam',
-        senderName: 'الأستاذة أنسام الشريفي',
-        senderRole: 'admin',
-        text: `تم بدء البث المباشر الآن (${resolvedTitle}). أهلاً بالجميع!`,
-        timestamp: nowTime,
-        createdAtMs: nowMs,
-      };
-      void sendLiveChatMessageToFirestore(welcomeMsg);
+      return syncPlatformSettingsToFirestore(patch);
     }
+    return true;
   };
 
-  const endLiveBroadcast = () => {
-    const activeParticipantIds = liveParticipants.map((p) => p.id);
-    setLiveSession((prev) => {
-      const next: LiveSession = {
-        ...prev,
-        isLive: false,
-        connectedCount: 0,
-        participants: [],
-        allMuted: false,
-      };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
-    setLiveParticipants([]);
-    if (isFirebaseLiveConfigured() && activeParticipantIds.length > 0) {
-      void clearLiveParticipantsInFirestore(activeParticipantIds);
-    }
-  };
-
-  const setLiveShareMode = (mode: LiveShareMode) => {
-    setLiveSession((prev) => {
-      const next: LiveSession = { ...prev, shareMode: mode };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
-  };
-
-  const setLiveSlideIndex = (index: number) => {
-    setLiveSession((prev) => {
-      const next: LiveSession = { ...prev, activeSlideIndex: index };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
-  };
-
-  const toggleParticipantMic = (participantId: string) => {
-    const target = liveParticipants.find((p) => p.id === participantId);
-    const nextMicAllowed = target ? !target.micAllowed : true;
-
-    setLiveParticipants((prev) =>
-      prev.map((p) => (p.id === participantId ? { ...p, micAllowed: nextMicAllowed } : p))
-    );
-    // Keep `liveSession.allMuted` untouched so opening one student's mic ONLY opens that student!
+  const addMinisterialQuestion: PlatformContextValue['addMinisterialQuestion'] = (input) => {
+    const subjectLabel = getTrackLabel(input.subjectId, db.tracks);
+    const newQuestion: MinisterialQuestion = {
+      id: `mq-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      subjectId: input.subjectId,
+      subjectLabel,
+      yearTerm: input.yearTerm.trim() || 'وزاري مكرر',
+      questionText: input.questionText.trim(),
+      modelAnswer: input.modelAnswer.trim(),
+      isCandidate: Boolean(input.isCandidate),
+      createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    };
+    setDb((prev) => ({
+      ...prev,
+      ministerialQuestions: [newQuestion, ...prev.ministerialQuestions],
+    }));
     if (isFirebaseLiveConfigured()) {
-      void updateLiveParticipantInFirestore(participantId, { micAllowed: nextMicAllowed });
+      void syncMinisterialQuestionToFirestore(newQuestion);
     }
+    return newQuestion;
   };
 
-  const muteAllParticipants = () => {
-    const sessionParticipantIds = liveParticipants
-      .filter((p) => p.sessionId === liveSession.id)
-      .map((p) => p.id);
-
-    setLiveParticipants((prev) =>
-      prev.map((p) =>
-        p.sessionId === liveSession.id ? { ...p, micAllowed: false } : p
-      )
-    );
-    setLiveSession((prev) => {
-      const next: LiveSession = { ...prev, allMuted: true };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
-    if (isFirebaseLiveConfigured() && sessionParticipantIds.length > 0) {
-      sessionParticipantIds.forEach((pid) => {
-        void updateLiveParticipantInFirestore(pid, { micAllowed: false });
-      });
+  const deleteMinisterialQuestion = (questionId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      ministerialQuestions: prev.ministerialQuestions.filter((q) => q.id !== questionId),
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void deleteMinisterialQuestionFromFirestore(questionId);
     }
-  };
-
-  const unmuteAllParticipants = () => {
-    setLiveSession((prev) => {
-      const next: LiveSession = { ...prev, allMuted: false };
-      persistLiveSessionIfAdmin(next);
-      return next;
-    });
   };
 
   // Admin management handlers
@@ -1861,32 +1791,60 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const generateCodes = (input: {
-    courseId: string;
+    scope?: ActivationCodeScope;
+    subjectId?: TrackId;
+    courseId?: string;
     lessonId?: string;
     count: number;
     priceIqd: number;
   }): ActivationCode[] => {
-    const course = db.courses.find((c) => c.id === input.courseId);
-    if (!course) return [];
-    const lesson = input.lessonId
-      ? course.lessons.find((l) => l.id === input.lessonId)
+    const scope: ActivationCodeScope =
+      input.scope ?? (input.lessonId ? 'lesson' : input.subjectId ? 'subject' : 'course');
+    const course = input.courseId
+      ? db.courses.find((c) => c.id === input.courseId)
       : undefined;
-    const isLessonTarget = Boolean(lesson);
+    const lesson =
+      course && input.lessonId
+        ? course.lessons.find((l) => l.id === input.lessonId)
+        : undefined;
+    const resolvedTrack: TrackId =
+      scope === 'all_subjects'
+        ? 'all'
+        : input.subjectId || course?.track || db.tracks[0]?.id || 'nutrition';
+    const subjectLabel =
+      scope === 'all_subjects'
+        ? 'جميع المواد الأربع'
+        : getTrackLabel(resolvedTrack, db.tracks);
+
     const safeCount = Math.max(1, Math.min(100, input.count));
     const safePrice = Math.max(0, Number(input.priceIqd || 0));
     const today = new Date().toISOString().slice(0, 10);
-    const created: ActivationCode[] = Array.from({ length: safeCount }, (_, i) => ({
-      id: `code-${Date.now()}-${i}`,
-      code: createRandomActivationCode(course.track, isLessonTarget),
-      courseId: course.id,
-      targetType: isLessonTarget ? 'lesson' : 'course',
-      lessonId: lesson?.id,
-      lessonTitle: lesson?.title,
-      priceIqd: safePrice,
-      track: course.track,
-      createdAt: today,
-      isUsed: false,
-    }));
+
+    const existingSet = new Set(db.activationCodes.map((c) => c.code.toUpperCase()));
+    const created: ActivationCode[] = [];
+    for (let i = 0; i < safeCount; i++) {
+      let nextCode = createRandomActivationCode();
+      while (existingSet.has(nextCode)) {
+        nextCode = createRandomActivationCode();
+      }
+      existingSet.add(nextCode);
+      created.push({
+        id: nextCode,
+        code: nextCode,
+        scope,
+        subjectId: scope === 'all_subjects' ? 'all' : resolvedTrack,
+        subjectLabel,
+        courseId: course?.id || '',
+        targetType: scope === 'lesson' ? 'lesson' : 'course',
+        lessonId: lesson?.id,
+        lessonTitle: lesson?.title,
+        priceIqd: safePrice,
+        track: resolvedTrack,
+        createdAt: today,
+        isUsed: false,
+        used: false,
+      });
+    }
 
     setDb((prev) => ({
       ...prev,
@@ -3312,43 +3270,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDeviceLockViolation(null);
   };
 
-  const effectiveLiveSession = useMemo<LiveSession>(() => {
-    const capacity = liveSession.maxCapacity || 200;
-    if (!liveSession.isLive) {
-      return {
-        ...liveSession,
-        maxCapacity: capacity,
-        participants: [],
-        chatMessages: [],
-        connectedCount: 0,
-      };
-    }
-
-    const activeParticipants = liveParticipants
-      .filter((p) => p.sessionId === liveSession.id)
-      .map((p) => ({
-        ...p,
-        isCurrentUser: p.id === (firebaseAuthUid || currentUser?.id),
-      }));
-
-    const activeMessages = liveChatMessages
-      .filter((m) => m.sessionId === liveSession.id)
-      .sort((a, b) => (a.createdAtMs ?? 0) - (b.createdAtMs ?? 0));
-
-    return {
-      ...liveSession,
-      maxCapacity: capacity,
-      participants: activeParticipants,
-      chatMessages: activeMessages,
-      connectedCount: Math.min(capacity, activeParticipants.length),
-    };
-  }, [liveSession, liveParticipants, liveChatMessages, firebaseAuthUid, currentUser?.id]);
-
   return (
     <PlatformContext.Provider
       value={{
         db,
-        liveSession: effectiveLiveSession,
         currentUser,
         activeAppMode,
         isPreviewMode: IS_PREVIEW_MODE,
@@ -3366,19 +3291,15 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateStudentParentPhone,
         redeemCode,
         markLessonWatched,
+        toggleRecordedLectureWatched,
         saveQuizAttempt,
         recordStudentAttendance,
-        joinLiveBroadcast,
-        leaveLiveBroadcast,
-        toggleMyRaiseHand,
-        sendLiveChatMessage,
-        startLiveBroadcast,
-        endLiveBroadcast,
-        setLiveShareMode,
-        setLiveSlideIndex,
-        toggleParticipantMic,
-        muteAllParticipants,
-        unmuteAllParticipants,
+        addRecordedLecture,
+        deleteRecordedLecture,
+        updateExternalBroadcast,
+        updateExamAndDailyTip,
+        addMinisterialQuestion,
+        deleteMinisterialQuestion,
         isSuperAdmin,
         canDelete,
         hasPermission,

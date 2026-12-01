@@ -44,7 +44,10 @@ export interface UserProfile {
   deviceId: string | null;
   isActive: boolean;
   enrolledCourseIds: string[];
+  unlockedSubjectIds?: string[];
   unlockedLessonIds?: string[];
+  watchedLectureIds?: string[];
+  lastRedeemedCode?: string;
   subscriptionDueDate?: string; // YYYY-MM-DD set manually by teacher
   createdAt: string;
   lastLoginAt: string;
@@ -124,10 +127,15 @@ export interface Course {
   quizzes: Quiz[];
 }
 
+export type ActivationCodeScope = 'all_subjects' | 'subject' | 'course' | 'lesson';
+
 export interface ActivationCode {
   id: string;
   code: string;
   courseId: string;
+  scope?: ActivationCodeScope;
+  subjectId?: TrackId;
+  subjectLabel?: string;
   targetType?: 'course' | 'lesson';
   lessonId?: string;
   lessonTitle?: string;
@@ -135,10 +143,43 @@ export interface ActivationCode {
   track: TrackId;
   createdAt: string;
   isUsed: boolean;
+  used?: boolean;
   usedByStudentId?: string;
   usedByStudentName?: string;
   usedByPhone?: string;
   usedAt?: string;
+}
+
+export interface RecordedLecture {
+  id: string;
+  subjectId: TrackId;
+  subjectLabel: string;
+  chapter: string;
+  title: string;
+  description: string;
+  videoUrl: string;
+  durationLabel?: string;
+  isFreePreview?: boolean;
+  createdAt: string;
+}
+
+export interface ExternalBroadcastSettings {
+  isActive: boolean;
+  title: string;
+  url: string;
+  platformName?: string;
+  updatedAt: string;
+}
+
+export interface MinisterialQuestion {
+  id: string;
+  subjectId: TrackId;
+  subjectLabel: string;
+  yearTerm: string; // e.g. '2024 الدور الأول'
+  questionText: string;
+  modelAnswer: string;
+  isCandidate?: boolean; // مرشح مهم
+  createdAt: string;
 }
 
 export interface LiveParticipant {
