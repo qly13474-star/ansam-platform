@@ -14,6 +14,7 @@ import { Lesson } from '../../types';
 import { parseVideoEmbedUrl } from '../../utils/videoEmbed';
 import { DynamicWatermark } from '../security/DynamicWatermark';
 import { PrivacyGuard } from '../security/PrivacyGuard';
+import { ProtectedVideoFrame } from '../security/ProtectedVideoFrame';
 import { BackButton } from '../common/BackButton';
 
 interface RecordedVideoPlayerProps {
@@ -117,28 +118,15 @@ export const RecordedVideoPlayer: React.FC<RecordedVideoPlayerProps> = ({
         className="rounded-2xl overflow-hidden bg-[#132a2e] border border-[#d4a373]/25 shadow-sm"
       >
         <PrivacyGuard active={true} className="relative aspect-video w-full bg-black">
-          {parsedEmbed.kind === 'direct' ? (
-            <video
-              key={lesson.id}
-              src={parsedEmbed.embedUrl}
-              controls
-              playsInline
-              controlsList="nodownload"
-              onEnded={() => onMarkWatched(lesson.id)}
-              className="w-full h-full object-contain bg-black"
-            />
-          ) : (
-            <iframe
-              key={lesson.id}
-              src={parsedEmbed.embedUrl}
-              title={lesson.title}
-              className="w-full h-full border-0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-              allowFullScreen
-              referrerPolicy="strict-origin-when-cross-origin"
-            />
-          )}
-          <DynamicWatermark studentName={studentName} studentPhone={studentPhone} variant="dark" />
+          <ProtectedVideoFrame
+            videoId={lesson.id}
+            videoUrl={lesson.videoUrl}
+            title={lesson.title}
+            studentName={studentName}
+            studentPhone={studentPhone}
+            showWatermark={true}
+            onEnded={() => onMarkWatched(lesson.id)}
+          />
         </PrivacyGuard>
 
         <div className="bg-[#132a2e] px-4 py-3 text-white flex flex-wrap items-center justify-between gap-2.5 border-t border-[#d4a373]/20">

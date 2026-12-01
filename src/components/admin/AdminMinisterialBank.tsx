@@ -1,59 +1,53 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
 import { FileText, Plus, Trash2, Sparkles, Search, CheckCircle2 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
-import { TrackId } from '../../types';
+import { MinisterialQuestion, TrackId, TrackOption } from '../../types';
 
-export const AdminMinisterialBank: React.FC = () => {
-  const { db, canDelete, addMinisterialQuestion, deleteMinisterialQuestion, getTrackName } =
-    usePlatform();
+/* -------------------------------------------------------------------------- */
+/* Isolated Add Ministerial Question Form (Zero list re-renders on typing)    */
+/* -------------------------------------------------------------------------- */
+interface AddMinisterialQuestionFormProps {
+  tracks: TrackOption[];
+  onAdd: (input: {
+    subjectId: TrackId;
+    yearTerm: string;
+    questionText: string;
+    modelAnswer: string;
+    isCandidate?: boolean;
+  }) => void;
+}
 
-  const [subjectId, setSubjectId] = useState<TrackId>(db.tracks[0]?.id ?? 'nutrition');
-  const [yearTerm, setYearTerm] = useState('2024 الدور الأول');
-  const [questionText, setQuestionText] = useState('');
-  const [modelAnswer, setModelAnswer] = useState('');
-  const [isCandidate, setIsCandidate] = useState(true);
-  const [feedback, setFeedback] = useState<string | null>(null);
+const AddMinisterialQuestionForm: React.FC<AddMinisterialQuestionFormProps> = memo(
+  ({ tracks, onAdd }) => {
+    const [subjectId, setSubjectId] = useState<TrackId>(tracks[0]?.id ?? 'nutrition');
+    const [yearTerm, setYearTerm] = useState('2024 الدور الأول');
+    const [questionText, setQuestionText] = useState('');
+    const [modelAnswer, setModelAnswer] = useState('');
+    const [isCandidate, setIsCandidate] = useState(true);
+    const [feedback, setFeedback] = useState<string | null>(null);
 
-  const [filterSubject, setFilterSubject] = useState<'all' | TrackId>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+    const handleSubmit = (e: React.FormEvent) => {
+      e.preventDefault();
+      setFeedback(null);
+      if (!questionText.trim() || !modelAnswer.trim()) {
+        setFeedback('يرجى كتابة نص السؤال الوزاري والجواب النموذجي.');
+        return;
+      }
 
-  const filteredQuestions = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return db.ministerialQuestions.filter((item) => {
-      if (filterSubject !== 'all' && item.subjectId !== filterSubject) return false;
-      if (!q) return true;
-      return (
-        item.questionText.toLowerCase().includes(q) ||
-        item.modelAnswer.toLowerCase().includes(q) ||
-        item.yearTerm.toLowerCase().includes(q)
-      );
-    });
-  }, [db.ministerialQuestions, filterSubject, searchQuery]);
+      onAdd({
+        subjectId,
+        yearTerm: yearTerm.trim() || 'وزاري مكرر',
+        questionText: questionText.trim(),
+        modelAnswer: modelAnswer.trim(),
+        isCandidate,
+      });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
-    if (!questionText.trim() || !modelAnswer.trim()) {
-      setFeedback('يرجى كتابة نص السؤال الوزاري والجواب النموذجي.');
-      return;
-    }
+      setQuestionText('');
+      setModelAnswer('');
+      setFeedback('تمت إضافة السؤال الوزاري وحفظه في Cloud Firestore بنجاح!');
+    };
 
-    addMinisterialQuestion({
-      subjectId,
-      yearTerm: yearTerm.trim() || 'وزاري مكرر',
-      questionText: questionText.trim(),
-      modelAnswer: modelAnswer.trim(),
-      isCandidate,
-    });
-
-    setQuestionText('');
-    setModelAnswer('');
-    setFeedback('تمت إضافة السؤال الوزاري وحفظه في Cloud Firestore بنجاح!');
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Add Question Form */}
+    return (
       <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/30 p-5 sm:p-6 space-y-5">
         <div className="space-y-1 border-b border-[#d4a373]/20 pb-4">
           <div className="flex items-center gap-2 text-xs font-extrabold text-[#d4a373]">
@@ -76,7 +70,7 @@ export const AdminMinisterialBank: React.FC = () => {
               onChange={(e) => setSubjectId(e.target.value)}
               className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/30 bg-[#0d1f22] px-3.5 text-sm font-bold text-white focus:border-[#d4a373] focus:outline-none"
             >
-              {db.tracks.map((track) => (
+              {tracks.map((track) => (
                 <option key={track.id} value={track.id}>
                   {track.label}
                 </option>
@@ -147,8 +141,101 @@ export const AdminMinisterialBank: React.FC = () => {
           </div>
         )}
       </section>
+    );
+  }
+);
+AddMinisterialQuestionForm.displayName = 'AddMinisterialQuestionForm';
 
-      {/* Questions List */}
+/* -------------------------------------------------------------------------- */
+/* Memoized Question Card                                                     */
+/* -------------------------------------------------------------------------- */
+interface AdminMinisterialQuestionCardProps {
+  question: MinisterialQuestion;
+  subjectLabel: string;
+  canDelete: boolean;
+  onDelete: (id: string) => void;
+}
+
+const AdminMinisterialQuestionCard: React.FC<AdminMinisterialQuestionCardProps> = memo(
+  ({ question, subjectLabel, canDelete, onDelete }) => (
+    <article className="rounded-xl bg-[#0d1f22] border border-[#d4a373]/20 p-4 space-y-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+          <span className="text-[#d4a373]">{subjectLabel}</span>
+          <span className="text-slate-600">·</span>
+          <span className="text-slate-300">{question.yearTerm}</span>
+          {question.isCandidate && (
+            <>
+              <span className="text-slate-600">·</span>
+              <span className="inline-flex items-center gap-1 text-emerald-300">
+                <Sparkles className="h-3 w-3" /> مرشح وزاري
+              </span>
+            </>
+          )}
+        </div>
+
+        {canDelete && (
+          <button
+            type="button"
+            onClick={() => onDelete(question.id)}
+            className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
+            title="حذف السؤال"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
+      <h3 className="text-sm sm:text-base font-black text-white leading-relaxed">
+        {question.questionText}
+      </h3>
+
+      <div className="rounded-lg bg-[#132a2e] border border-[#1f5c59]/60 p-3 text-xs sm:text-sm text-slate-200 whitespace-pre-line leading-relaxed">
+        <span className="block text-[11px] font-extrabold text-[#d4a373] mb-1">
+          الجواب النموذجي:
+        </span>
+        {question.modelAnswer}
+      </div>
+    </article>
+  )
+);
+AdminMinisterialQuestionCard.displayName = 'AdminMinisterialQuestionCard';
+
+/* -------------------------------------------------------------------------- */
+/* Main AdminMinisterialBank Container                                        */
+/* -------------------------------------------------------------------------- */
+export const AdminMinisterialBank: React.FC = memo(() => {
+  const { db, canDelete, addMinisterialQuestion, deleteMinisterialQuestion, getTrackName } =
+    usePlatform();
+
+  const [filterSubject, setFilterSubject] = useState<'all' | TrackId>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const deferredSearch = useDeferredValue(searchQuery);
+
+  const filteredQuestions = useMemo(() => {
+    const q = deferredSearch.trim().toLowerCase();
+    return db.ministerialQuestions.filter((item) => {
+      if (filterSubject !== 'all' && item.subjectId !== filterSubject) return false;
+      if (!q) return true;
+      return (
+        item.questionText.toLowerCase().includes(q) ||
+        item.modelAnswer.toLowerCase().includes(q) ||
+        item.yearTerm.toLowerCase().includes(q)
+      );
+    });
+  }, [db.ministerialQuestions, filterSubject, deferredSearch]);
+
+  const handleDelete = useCallback(
+    (id: string) => {
+      deleteMinisterialQuestion(id);
+    },
+    [deleteMinisterialQuestion]
+  );
+
+  return (
+    <div className="space-y-6">
+      <AddMinisterialQuestionForm tracks={db.tracks} onAdd={addMinisterialQuestion} />
+
       <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 p-5 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -193,53 +280,17 @@ export const AdminMinisterialBank: React.FC = () => {
 
         <div className="space-y-3">
           {filteredQuestions.map((q) => (
-            <article
+            <AdminMinisterialQuestionCard
               key={q.id}
-              className="rounded-xl bg-[#0d1f22] border border-[#d4a373]/20 p-4 space-y-2.5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-                  <span className="text-[#d4a373]">
-                    {q.subjectLabel || getTrackName(q.subjectId)}
-                  </span>
-                  <span className="text-slate-600">·</span>
-                  <span className="text-slate-300">{q.yearTerm}</span>
-                  {q.isCandidate && (
-                    <>
-                      <span className="text-slate-600">·</span>
-                      <span className="inline-flex items-center gap-1 text-emerald-300">
-                        <Sparkles className="h-3 w-3" /> مرشح وزاري
-                      </span>
-                    </>
-                  )}
-                </div>
-
-                {canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => deleteMinisterialQuestion(q.id)}
-                    className="rounded-lg border border-rose-500/35 bg-rose-500/10 p-1.5 text-rose-300 hover:bg-rose-500/20 cursor-pointer shrink-0"
-                    title="حذف السؤال"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-
-              <h3 className="text-sm sm:text-base font-black text-white leading-relaxed">
-                {q.questionText}
-              </h3>
-
-              <div className="rounded-lg bg-[#132a2e] border border-[#1f5c59]/60 p-3 text-xs sm:text-sm text-slate-200 whitespace-pre-line leading-relaxed">
-                <span className="block text-[11px] font-extrabold text-[#d4a373] mb-1">
-                  الجواب النموذجي:
-                </span>
-                {q.modelAnswer}
-              </div>
-            </article>
+              question={q}
+              subjectLabel={q.subjectLabel || getTrackName(q.subjectId)}
+              canDelete={canDelete}
+              onDelete={handleDelete}
+            />
           ))}
         </div>
       </section>
     </div>
   );
-};
+});
+AdminMinisterialBank.displayName = 'AdminMinisterialBank';

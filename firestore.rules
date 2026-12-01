@@ -65,6 +65,22 @@ service cloud.firestore {
       );
     }
 
+    // Verified subscribed student check (active account with at least one activated subscription entitlement/code)
+    function isSubscribedStudent() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isActive', false) == true &&
+        (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('unlockedSubjectIds', []).size() > 0 ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('enrolledCourseIds', []).size() > 0 ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('unlockedLessonIds', []).size() > 0 ||
+          (
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastRedeemedCode', '') is string &&
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('lastRedeemedCode', '').size() > 0
+          )
+        );
+    }
+
     // =========================================================================
     // 2. Validation Blueprints (Anti-Update-Gap & Payload Hardening)
     // =========================================================================
@@ -247,6 +263,16 @@ service cloud.firestore {
         incoming().videoUrl is string && incoming().videoUrl.size() > 0 && incoming().videoUrl.size() <= 1000;
     }
 
+    function isValidDrawingVideoPayload() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().subjectId is string && incoming().subjectId.size() > 0 && incoming().subjectId.size() <= 80 &&
+        incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 240 &&
+        incoming().videoUrl is string && incoming().videoUrl.size() > 0 && incoming().videoUrl.size() <= 1000 &&
+        isOptionalStringOrNull('notes', 2000) &&
+        isOptionalStringOrNull('subjectLabel', 120) &&
+        isOptionalStringOrNull('durationLabel', 40);
+    }
+
     function isValidMinisterialQuestionPayload() {
       return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
         incoming().subjectId is string && incoming().subjectId.size() > 0 && incoming().subjectId.size() <= 80 &&
@@ -269,6 +295,31 @@ service cloud.firestore {
       return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
         incoming().studentId == request.auth.uid &&
         incoming().details is string && incoming().details.size() > 0 && incoming().details.size() <= 2000 &&
+        incoming().status == 'pending';
+    }
+
+    function isValidVoiceNotePayload() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().subjectId is string && incoming().subjectId.size() > 0 && incoming().subjectId.size() <= 80 &&
+        incoming().audioDataUrl is string && incoming().audioDataUrl.size() > 20 && incoming().audioDataUrl.size() <= 800000 &&
+        incoming().durationSeconds is number && incoming().durationSeconds >= 0 && incoming().durationSeconds <= 130 &&
+        incoming().isPublicForAll is bool &&
+        isOptionalStringOrNull('title', 200) &&
+        isOptionalStringOrNull('subjectLabel', 120) &&
+        isOptionalStringOrNull('mimeType', 80);
+    }
+
+    function isValidObjectionCreate() {
+      return incoming().id is string && incoming().id.size() > 0 && incoming().id.size() <= 128 &&
+        incoming().studentId == request.auth.uid &&
+        (
+          incoming().category == 'quiz_grade' ||
+          incoming().category == 'subscription_code' ||
+          incoming().category == 'admin_decision' ||
+          incoming().category == 'other'
+        ) &&
+        incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 200 &&
+        incoming().details is string && incoming().details.size() > 0 && incoming().details.size() <= 2500 &&
         incoming().status == 'pending';
     }
 
@@ -407,6 +458,26 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(lectureId) && isSuperAdmin();
     }
 
+    // Drawing Videos Room (Super Admin full management; Subscribed students with activated code read-only)
+    match /drawing_videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && (isSuperAdmin() || isSubscribedStudent());
+      allow list: if isSignedIn() && (isSuperAdmin() || isSubscribedStudent());
+      allow create, update: if isSignedIn() && isValidId(videoId) && isValidDrawingVideoPayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(videoId) && isSuperAdmin();
+    }
+
+    // Teacher Voice Notes Room (Super Admin full management; Subscribed students read all; Unsubscribed students read only isPublicForAll == true)
+    match /voice_notes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && (
+        isSuperAdmin() || isSubscribedStudent() || resource.data.isPublicForAll == true
+      );
+      allow list: if isSignedIn() && (
+        isSuperAdmin() || isSubscribedStudent() || resource.data.isPublicForAll == true
+      );
+      allow create, update: if isSignedIn() && isValidId(noteId) && isValidVoiceNotePayload() && isSuperAdmin();
+      allow delete: if isSignedIn() && isValidId(noteId) && isSuperAdmin();
+    }
+
     // Ministerial Questions Bank (Signed-in read; Super Admin create/update/delete)
     match /ministerial_questions/{questionId} {
       allow get: if isSignedIn() && isValidId(questionId);
@@ -494,6 +565,22 @@ service cloud.firestore {
         isValidInquiryCreate() || isSuperAdmin()
       );
       allow update, delete: if isSignedIn() && isValidId(inquiryId) && isSuperAdmin();
+    }
+
+    // Student Objections Room (Strict Privacy: student reads/creates own objections ONLY; Super Admin reviews, replies & updates status)
+    match /objections/{objectionId} {
+      allow get: if isSignedIn() && isValidId(objectionId) && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow list: if isSignedIn() && (
+        resource.data.studentId == request.auth.uid || isSuperAdmin()
+      );
+      allow create: if isSignedIn() && isValidId(objectionId) && (
+        isValidObjectionCreate() || isSuperAdmin()
+      );
+      allow update: if isSignedIn() && isValidId(objectionId) && isSuperAdmin() &&
+        (incoming().status == 'pending' || incoming().status == 'accepted' || incoming().status == 'rejected');
+      allow delete: if isSignedIn() && isValidId(objectionId) && isSuperAdmin();
     }
   }
 }

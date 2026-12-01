@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { memo, useDeferredValue, useMemo, useState } from 'react';
 import {
   Search,
   Smartphone,
@@ -29,7 +29,7 @@ import {
 } from '../../utils/parentReport';
 import { SecurityPinModal } from './SecurityPinModal';
 
-export const AdminStudents: React.FC = () => {
+export const AdminStudents: React.FC = memo(() => {
   const {
     db,
     getTrackName,
@@ -42,6 +42,7 @@ export const AdminStudents: React.FC = () => {
     updateStudentParentPhone,
   } = usePlatform();
   const [searchPhone, setSearchPhone] = useState('');
+  const deferredSearchPhone = useDeferredValue(searchPhone);
   const [trackFilter, setTrackFilter] = useState<'all' | TrackId>('all');
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [renewingStudentId, setRenewingStudentId] = useState<string | null>(null);
@@ -60,23 +61,65 @@ export const AdminStudents: React.FC = () => {
   const [editStudentError, setEditStudentError] = useState<string | null>(null);
   const [studentToDelete, setStudentToDelete] = useState<{ id: string; name: string; phone: string } | null>(null);
 
+  const allStudents = useMemo(
+    () => db.users.filter((u) => u.role === 'student'),
+    [db.users]
+  );
+
+  // Precompute performance & subscription status per student once per data change
+  // so typing in search or inline edit inputs never recalculates every student row
+  const studentComputedMap = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        sub: ReturnType<typeof evaluateStudentSubscription>;
+        perf: ReturnType<typeof computeStudentPerformance>;
+        parentReportUrl: string | null;
+      }
+    >();
+    for (const student of allStudents) {
+      const sub = evaluateStudentSubscription(
+        student.subscriptionDueDate,
+        db.paymentSettings.gracePeriodDays
+      );
+      const perf = computeStudentPerformance(
+        student,
+        db.attendanceRecords,
+        db.quizAttempts,
+        db.liveQuizResults
+      );
+      const parentReportUrl = student.parentPhone
+        ? buildParentWhatsAppReportUrl(
+            student.parentPhone,
+            student,
+            getTrackName(student.track),
+            perf
+          )
+        : null;
+      map.set(student.id, { sub, perf, parentReportUrl });
+    }
+    return map;
+  }, [
+    allStudents,
+    db.paymentSettings.gracePeriodDays,
+    db.attendanceRecords,
+    db.quizAttempts,
+    db.liveQuizResults,
+    getTrackName,
+  ]);
+
   const students = useMemo(() => {
-    const q = searchPhone.trim().toLowerCase();
-    return db.users
-      .filter((u) => u.role === 'student')
-      .filter((u) => {
-        if (trackFilter === 'all') return true;
-        return u.track === trackFilter;
-      })
-      .filter((u) => {
-        if (!q) return true;
-        return (
-          u.phone.includes(q) ||
-          u.fullName.toLowerCase().includes(q) ||
-          (u.branch ?? '').toLowerCase().includes(q)
-        );
-      });
-  }, [db.users, searchPhone, trackFilter]);
+    const q = deferredSearchPhone.trim().toLowerCase();
+    return allStudents.filter((u) => {
+      if (trackFilter !== 'all' && u.track !== trackFilter) return false;
+      if (!q) return true;
+      return (
+        u.phone.includes(q) ||
+        u.fullName.toLowerCase().includes(q) ||
+        (u.branch ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [allStudents, deferredSearchPhone, trackFilter]);
 
   const showToast = (msg: string) => {
     setActionFeedback(msg);
@@ -228,25 +271,9 @@ export const AdminStudents: React.FC = () => {
                 </tr>
               ) : (
                 students.map((student) => {
-                  const sub = evaluateStudentSubscription(
-                    student.subscriptionDueDate,
-                    db.paymentSettings.gracePeriodDays
-                  );
+                  const computed = studentComputedMap.get(student.id)!;
+                  const { sub, perf, parentReportUrl } = computed;
                   const isRenewingThis = renewingStudentId === student.id;
-                  const perf = computeStudentPerformance(
-                    student,
-                    db.attendanceRecords,
-                    db.quizAttempts,
-                    db.liveQuizResults
-                  );
-                  const parentReportUrl = student.parentPhone
-                    ? buildParentWhatsAppReportUrl(
-                        student.parentPhone,
-                        student,
-                        getTrackName(student.track),
-                        perf
-                      )
-                    : null;
                   const isEditingParent = editingParentId === student.id;
 
                   return (
@@ -701,4 +728,6 @@ export const AdminStudents: React.FC = () => {
       />
     </div>
   );
-};
+});
+
+AdminStudents.displayName = 'AdminStudents';

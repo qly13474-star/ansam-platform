@@ -40,6 +40,11 @@ export const PrivacyGuard: React.FC<PrivacyGuardProps> = React.memo(({
   useEffect(() => {
     if (!active) return;
 
+    // When the global StudentSecurityShield is mounted on StudentShell, it owns
+    // native PrivacyScreen (FLAG_SECURE), full-screen blackout, and keyboard blocking.
+    const isGlobalShieldActive = () => document.body.classList.contains('student-protected-mode');
+    if (isGlobalShieldActive()) return;
+
     const capWin = window as CapacitorPrivacyWindow;
     const enableNativePrivacy = async () => {
       try {
@@ -53,7 +58,11 @@ export const PrivacyGuard: React.FC<PrivacyGuardProps> = React.memo(({
 
     const disableNativePrivacy = async () => {
       try {
-        if (capWin.Capacitor?.isNativePlatform?.() && capWin.Capacitor?.Plugins?.PrivacyScreen) {
+        if (
+          !isGlobalShieldActive() &&
+          capWin.Capacitor?.isNativePlatform?.() &&
+          capWin.Capacitor?.Plugins?.PrivacyScreen
+        ) {
           await capWin.Capacitor.Plugins.PrivacyScreen.disable();
         }
       } catch {

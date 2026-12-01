@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { memo, useMemo } from 'react';
 import { Crown, Trophy, Medal, Award } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 
@@ -14,7 +14,7 @@ interface HonorRollEntry {
   avgPercentage: number;
 }
 
-export const HonorRollCard: React.FC = () => {
+export const HonorRollCard: React.FC = memo(() => {
   const { db, currentUser, getTrackName } = usePlatform();
 
   const topFive = useMemo<HonorRollEntry[]>(() => {
@@ -175,4 +175,6 @@ export const HonorRollCard: React.FC = () => {
       )}
     </section>
   );
-};
+});
+
+HonorRollCard.displayName = 'HonorRollCard';

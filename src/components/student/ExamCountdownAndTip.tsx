@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import { CalendarClock, Sparkles } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 
@@ -25,7 +25,7 @@ function computeRemaining(targetIso: string): RemainingTime {
   return { days, hours, minutes, isPast: false };
 }
 
-export const ExamCountdownAndTip: React.FC = () => {
+export const ExamCountdownAndTip: React.FC = memo(() => {
   const { db } = usePlatform();
   const [remaining, setRemaining] = useState<RemainingTime>(() =>
     computeRemaining(db.examTargetDate)
@@ -106,4 +106,6 @@ export const ExamCountdownAndTip: React.FC = () => {
       </div>
     </section>
   );
-};
+});
+
+ExamCountdownAndTip.displayName = 'ExamCountdownAndTip';

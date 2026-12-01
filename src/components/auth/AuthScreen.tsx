@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import {
   ShieldCheck,
   Smartphone,
@@ -16,12 +16,123 @@ import {
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { normalizeArabicPhoneDigits } from '../../services/deviceLock';
-import { TrackId } from '../../types';
+import { TrackId, TrackOption } from '../../types';
 import { buildWhatsappSupportUrl } from '../../utils/whatsapp';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
 
-export const AuthScreen: React.FC = () => {
+const FEATURE_CARDS = [
+  {
+    title: 'دورات مراجعة مركّزة عالية الدقة',
+    subtitle: 'شرح مبسّط ومنظّم لجميع مواد الفنون التطبيقية وحل أهم المرشحات الوزارية',
+    icon: PlayCircle,
+    accent: 'from-[#1f5c59]/45 to-[#132a2e] border-[#d4a373]/40 text-[#e8c396]',
+  },
+  {
+    title: 'كوزات مؤقتة وبنك أسئلة وزارية',
+    subtitle: 'اختبارات فورية بوقت محدد وبنك شامل للأسئلة الوزارية والمرشحات مع الأجوبة النموذجية',
+    icon: Radio,
+    accent: 'from-[#d4a373]/25 to-[#1f5c59]/40 border-[#d4a373]/45 text-[#e8c396]',
+  },
+  {
+    title: 'ملازم ومرشحات محمية ومنظمة',
+    subtitle: 'ملفات وملازم حصرية محمية داخل التطبيق مع متابعة دورية للمستوى',
+    icon: BookOpen,
+    accent: 'from-[#1f5c59]/45 to-[#0d1f22] border-[#d4a373]/40 text-[#d4a373]',
+  },
+] as const;
+
+const AuthHeroShowcase: React.FC<{ availableTracks: TrackOption[]; currentDeviceId: string }> =
+  memo(({ availableTracks, currentDeviceId }) => (
+    <section className="lg:col-span-6 space-y-5">
+      <p className="text-xs font-extrabold text-[#d4a373] flex items-center gap-1.5">
+        <Sparkles className="h-3.5 w-3.5 text-[#d4a373] shrink-0" />
+        <span>تخصص الفنون التطبيقية · التغذية · الخياطة · الأناقة · تربية الطفل</span>
+      </p>
+
+      <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-[1.4] text-white [text-wrap:balance]">
+        طريقكِ نحو النجاح والتفوق يبدأ بخطوة واثقة —{' '}
+        <span className="bg-gradient-to-l from-[#f3d8b8] via-[#d4a373] to-[#e8c396] bg-clip-text text-transparent">
+          منصة الأستاذة أنسام الشريفي
+        </span>
+      </h2>
+
+      <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
+        طريقكِ نحو النجاح والتفوق يبدأ بخطوة واثقة — منصة الأستاذة أنسام الشريفي لدورات المراجعة المركزة وحل أهم المرشحات.
+      </p>
+
+      {availableTracks.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          {availableTracks.slice(0, 6).map((item, idx) => {
+            const specs = item.branches ?? item.departments ?? [];
+            return (
+              <div
+                key={item.id}
+                className="rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 transition-colors p-3.5"
+              >
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <span className="text-xs sm:text-sm font-black text-white truncate">
+                    {item.shortLabel || item.label}
+                  </span>
+                  <span className="font-mono text-[11px] font-bold text-[#d4a373] tabular-nums">
+                    0{idx + 1}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-300 leading-relaxed line-clamp-2">
+                  {specs.length > 0
+                    ? `${item.subStages.slice(0, 2).join(' · ')} — ${specs.slice(0, 3).join('، ')}`
+                    : item.subStages.slice(0, 3).join(' · ')}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#132a2e]/85 border border-[#1f5c59]/60 px-4 py-2.5 text-[11px] text-slate-200">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4 text-[#d4a373] shrink-0" />
+          <span>حماية قفل الجهاز ومنع التصوير مفعّلة تلقائياً</span>
+        </div>
+        <span className="font-mono text-[10px] text-[#e8c396]/90 tabular-nums" dir="ltr">
+          {currentDeviceId}
+        </span>
+      </div>
+    </section>
+  ));
+AuthHeroShowcase.displayName = 'AuthHeroShowcase';
+
+const AuthFeatureStrip: React.FC = memo(() => (
+  <section
+    aria-label="مميزات منصة الأستاذة أنسام الشريفي"
+    className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4"
+  >
+    {FEATURE_CARDS.map((card) => {
+      const Icon = card.icon;
+      return (
+        <div
+          key={card.title}
+          className="group relative rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 p-4 flex items-center gap-3.5 transition-colors"
+        >
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br border ${card.accent}`}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-xs sm:text-sm font-black text-white leading-snug">
+              {card.title}
+            </h3>
+            <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">{card.subtitle}</p>
+          </div>
+        </div>
+      );
+    })}
+  </section>
+));
+AuthFeatureStrip.displayName = 'AuthFeatureStrip';
+
+export const AuthScreen: React.FC = memo(() => {
   const {
     db,
     activeAppMode,
@@ -134,31 +245,14 @@ export const AuthScreen: React.FC = () => {
     db.paymentSettings?.whatsappNumber ||
     db.teacherCV?.whatsapp ||
     '07819881629';
-  const whatsappSupportUrl = buildWhatsappSupportUrl(
-    rawWhatsapp,
-    'مرحباً، أحتاج إلى مساعدة بخصوص منصة الأستاذة أنسام الشريفي التعليمية.'
+  const whatsappSupportUrl = useMemo(
+    () =>
+      buildWhatsappSupportUrl(
+        rawWhatsapp,
+        'مرحباً، أحتاج إلى مساعدة بخصوص منصة الأستاذة أنسام الشريفي التعليمية.'
+      ),
+    [rawWhatsapp]
   );
-
-  const featureCards = [
-    {
-      title: 'دورات مراجعة مركّزة عالية الدقة',
-      subtitle: 'شرح مبسّط ومنظّم لجميع مواد الفنون التطبيقية وحل أهم المرشحات الوزارية',
-      icon: PlayCircle,
-      accent: 'from-[#1f5c59]/45 to-[#132a2e] border-[#d4a373]/40 text-[#e8c396]',
-    },
-    {
-      title: 'كوزات مؤقتة وبنك أسئلة وزارية',
-      subtitle: 'اختبارات فورية بوقت محدد وبنك شامل للأسئلة الوزارية والمرشحات مع الأجوبة النموذجية',
-      icon: Radio,
-      accent: 'from-[#d4a373]/25 to-[#1f5c59]/40 border-[#d4a373]/45 text-[#e8c396]',
-    },
-    {
-      title: 'ملازم ومرشحات محمية ومنظمة',
-      subtitle: 'ملفات وملازم حصرية محمية داخل التطبيق مع متابعة دورية للمستوى',
-      icon: BookOpen,
-      accent: 'from-[#1f5c59]/45 to-[#0d1f22] border-[#d4a373]/40 text-[#d4a373]',
-    },
-  ];
 
   // Dedicated Teacher & Moderators Admin Portal (/admin or VITE_APP_MODE=admin)
   if (isAdminPortal) {
@@ -330,67 +424,8 @@ export const AuthScreen: React.FC = () => {
       {/* Main Content Area */}
       <div className="relative z-10 flex-1 flex flex-col justify-center w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10 gap-6 lg:gap-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          {/* Right Hero Column (RTL First) */}
-          <section className="lg:col-span-6 space-y-5">
-            <p className="text-xs font-extrabold text-[#d4a373] flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-[#d4a373] shrink-0" />
-              <span>تخصص الفنون التطبيقية · التغذية · الخياطة · الأناقة · تربية الطفل</span>
-            </p>
-
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black leading-[1.4] text-white [text-wrap:balance]">
-              طريقكِ نحو النجاح والتفوق يبدأ بخطوة واثقة —{' '}
-              <span className="bg-gradient-to-l from-[#f3d8b8] via-[#d4a373] to-[#e8c396] bg-clip-text text-transparent">
-                منصة الأستاذة أنسام الشريفي
-              </span>
-            </h2>
-
-            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl">
-              طريقكِ نحو النجاح والتفوق يبدأ بخطوة واثقة — منصة الأستاذة أنسام الشريفي لدورات المراجعة المركزة وحل أهم المرشحات.
-            </p>
-
-            {/* 4 Applied Arts Subject Cards Grid */}
-            {availableTracks.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                {availableTracks.slice(0, 6).map((item, idx) => {
-                  const specs = item.branches ?? item.departments ?? [];
-                  return (
-                    <div
-                      key={item.id}
-                      className="rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 transition-all p-3.5"
-                    >
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs sm:text-sm font-black text-white truncate">
-                          {item.shortLabel || item.label}
-                        </span>
-                        <span className="font-mono text-[11px] font-bold text-[#d4a373] tabular-nums">
-                          0{idx + 1}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-300 leading-relaxed line-clamp-2">
-                        {specs.length > 0
-                          ? `${item.subStages.slice(0, 2).join(' · ')} — ${specs.slice(0, 3).join('، ')}`
-                          : item.subStages.slice(0, 3).join(' · ')}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Security & Device Binding Compact Strip */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#132a2e]/85 border border-[#1f5c59]/60 px-4 py-2.5 text-[11px] text-slate-200">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#d4a373] shrink-0" />
-                <span>حماية قفل الجهاز ومنع التصوير مفعّلة تلقائياً</span>
-              </div>
-              <span
-                className="font-mono text-[10px] text-[#e8c396]/90 tabular-nums"
-                dir="ltr"
-              >
-                {currentDeviceId}
-              </span>
-            </div>
-          </section>
+          {/* Right Hero Column (RTL First) — Memoized to avoid re-renders while typing */}
+          <AuthHeroShowcase availableTracks={availableTracks} currentDeviceId={currentDeviceId} />
 
           {/* Left Glassmorphism Auth Form Column */}
           <main className="lg:col-span-6 w-full max-w-lg mx-auto lg:mr-auto lg:ml-0">
@@ -681,35 +716,8 @@ export const AuthScreen: React.FC = () => {
           </main>
         </div>
 
-        {/* 3 Compact Horizontal Feature Cards */}
-        <section
-          aria-label="مميزات منصة الأستاذة أنسام الشريفي"
-          className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4"
-        >
-          {featureCards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <div
-                key={card.title}
-                className="group relative rounded-2xl bg-[#132a2e]/75 border border-[#d4a373]/25 hover:border-[#d4a373]/55 p-4 flex items-center gap-3.5 transition-all"
-              >
-                <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br border ${card.accent} shadow-inner`}
-                >
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-xs sm:text-sm font-black text-white leading-snug">
-                    {card.title}
-                  </h3>
-                  <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-                    {card.subtitle}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </section>
+        {/* 3 Compact Horizontal Feature Cards — Memoized */}
+        <AuthFeatureStrip />
       </div>
 
       {/* Clean Bottom Bar — WhatsApp Support + Install App Button */}
@@ -726,7 +734,7 @@ export const AuthScreen: React.FC = () => {
               href={whatsappSupportUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-[#1f5c59] hover:bg-[#266e6a] border border-[#d4a373]/40 hover:border-[#d4a373]/70 transition-all whitespace-nowrap"
+              className="inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-extrabold text-white bg-[#1f5c59] hover:bg-[#266e6a] border border-[#d4a373]/40 hover:border-[#d4a373]/70 transition-colors whitespace-nowrap"
             >
               <MessageCircle className="h-4 w-4 text-[#d4a373] shrink-0" />
               <span>تواصل مع الدعم (واتساب)</span>
@@ -738,4 +746,6 @@ export const AuthScreen: React.FC = () => {
       </footer>
     </div>
   );
-};
+});
+
+AuthScreen.displayName = 'AuthScreen';

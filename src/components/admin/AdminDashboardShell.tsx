@@ -20,32 +20,38 @@ import {
   MessageSquareWarning,
   MessageCircleQuestion,
   CalendarClock,
-  Calendar,
-  Lightbulb,
-  Megaphone,
-  Eye,
-  EyeOff,
-  Save,
-  CheckCircle2,
+  Palette,
+  Mic,
+  Scale,
   ShieldCheck,
   UserCog,
-  MessageCircle,
-  Phone,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import { BackButton } from '../common/BackButton';
 import { useHardwareBackButton } from '../../hooks/useHardwareBackButton';
-import { TrackId } from '../../types';
 import {
   AdminSectionKey,
   canAccessAdminSection,
   getPermissionMeta,
 } from '../../utils/adminPermissions';
-import { formatWhatsappCleanNumber } from '../../utils/whatsapp';
+import {
+  BreakingBannerFormCard,
+  ExamCountdownTipFormCard,
+  SupportWhatsappFormCard,
+} from './AdminOverviewForms';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
 
 const AdminRecordedLectures = lazy(() =>
   import('./AdminRecordedLectures').then((m) => ({ default: m.AdminRecordedLectures }))
+);
+const AdminDrawingVideos = lazy(() =>
+  import('./AdminDrawingVideos').then((m) => ({ default: m.AdminDrawingVideos }))
+);
+const AdminVoiceNotes = lazy(() =>
+  import('./AdminVoiceNotes').then((m) => ({ default: m.AdminVoiceNotes }))
+);
+const AdminObjections = lazy(() =>
+  import('./AdminObjections').then((m) => ({ default: m.AdminObjections }))
 );
 const AdminMinisterialBank = lazy(() =>
   import('./AdminMinisterialBank').then((m) => ({ default: m.AdminMinisterialBank }))
@@ -113,54 +119,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
   } = usePlatform();
   const [section, setSection] = useState<AdminSectionKey>('overview');
   const [sectionHistory, setSectionHistory] = useState<AdminSectionKey[]>([]);
-
-  // Breaking Announcement Quick Control State
-  const [bannerDraft, setBannerDraft] = useState<string>(db.breakingAnnouncement.message);
-  const [bannerTarget, setBannerTarget] = useState<'all' | TrackId>(
-    db.breakingAnnouncement.targetTrack
-  );
-  const [bannerSavedMsg, setBannerSavedMsg] = useState<string | null>(null);
-
-  // Exam Countdown & Teacher Daily Tip State (Firestore settings/platform)
-  const formatDateForInput = (raw: string) => {
-    if (!raw) return '2026-06-15T08:00';
-    return raw.length >= 16 ? raw.slice(0, 16) : `${raw}T08:00`;
-  };
-  const [examTitleDraft, setExamTitleDraft] = useState<string>(
-    db.examCountdownTitle || 'العد التنازلي للامتحانات الوزارية'
-  );
-  const [examDateDraft, setExamDateDraft] = useState<string>(
-    formatDateForInput(db.examTargetDate)
-  );
-  const [dailyTipDraft, setDailyTipDraft] = useState<string>(db.dailyTipText || '');
-  const [examTipSaving, setExamTipSaving] = useState(false);
-  const [examTipSavedMsg, setExamTipSavedMsg] = useState<string | null>(null);
-
-  // Dynamic WhatsApp Support Settings State (Super Admin -> Firestore settings/platform)
-  const [supportWaDraft, setSupportWaDraft] = useState<string>(
-    db.supportWhatsappNumber || db.paymentSettings.whatsappNumber || '07819881629'
-  );
-  const [supportWaSaving, setSupportWaSaving] = useState(false);
-  const [supportWaSavedMsg, setSupportWaSavedMsg] = useState<string | null>(null);
-  const [supportWaError, setSupportWaError] = useState<string | null>(null);
   const [showResetPinModal, setShowResetPinModal] = useState(false);
-
-  useEffect(() => {
-    setBannerDraft(db.breakingAnnouncement.message);
-    setBannerTarget(db.breakingAnnouncement.targetTrack);
-  }, [db.breakingAnnouncement.message, db.breakingAnnouncement.targetTrack]);
-
-  useEffect(() => {
-    setExamTitleDraft(db.examCountdownTitle || 'العد التنازلي للامتحانات الوزارية');
-    setExamDateDraft(formatDateForInput(db.examTargetDate));
-    setDailyTipDraft(db.dailyTipText || '');
-  }, [db.examCountdownTitle, db.examTargetDate, db.dailyTipText]);
-
-  useEffect(() => {
-    if (db.supportWhatsappNumber) {
-      setSupportWaDraft(db.supportWhatsappNumber);
-    }
-  }, [db.supportWhatsappNumber]);
 
   useEffect(() => {
     if (currentUser && !canAccessAdminSection(currentUser, section)) {
@@ -207,6 +166,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
     preparingStoreOrdersCount,
     pendingComplaintsCount,
     pendingInquiriesCount,
+    pendingObjectionsCount,
   } = useMemo(() => {
     const mods = db.users.filter((u) => u.role === 'admin' && !u.isSuperAdmin);
     return {
@@ -218,6 +178,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
       preparingStoreOrdersCount: db.storeOrders.filter((o) => o.status === 'preparing').length,
       pendingComplaintsCount: db.complaints.filter((c) => c.status === 'pending').length,
       pendingInquiriesCount: db.inquiries.filter((i) => i.status === 'pending').length,
+      pendingObjectionsCount: db.objections.filter((o) => o.status === 'pending').length,
     };
   }, [
     db.users,
@@ -226,6 +187,7 @@ export const AdminDashboardShell: React.FC = memo(() => {
     db.storeOrders,
     db.complaints,
     db.inquiries,
+    db.objections,
   ]);
 
   if (!currentUser) return null;
@@ -242,6 +204,8 @@ export const AdminDashboardShell: React.FC = memo(() => {
     { id: 'overview', label: 'نظرة عامة', icon: LayoutDashboard },
     { id: 'moderators', label: 'إدارة المشرفين والأدمنية', icon: ShieldCheck },
     { id: 'recorded_lectures', label: 'المحاضرات المسجلة والبث', icon: PlayCircle },
+    { id: 'drawing_videos', label: 'فيديوهات الرسومات', icon: Palette },
+    { id: 'voice_notes', label: 'غرفة الفويزات', icon: Mic },
     { id: 'ministerial_bank', label: 'بنك الأسئلة الوزارية', icon: BookMarked },
     { id: 'schedule', label: 'جدول المواعيد الأسبوعي', icon: CalendarClock },
     { id: 'assignments', label: 'التحاضير والواجبات', icon: ClipboardList },
@@ -253,71 +217,12 @@ export const AdminDashboardShell: React.FC = memo(() => {
     { id: 'courses', label: 'الدورات والملازم', icon: BookOpen },
     { id: 'stages', label: 'إدارة المراحل والأقسام والمواد', icon: Layers },
     { id: 'cv', label: 'إدارة السيرة الذاتية (CV)', icon: FileBadge },
+    { id: 'objections', label: 'الاعتراضات الواردة', icon: Scale },
     { id: 'complaints', label: 'الشكاوى الواردة', icon: MessageSquareWarning },
     { id: 'inquiries', label: 'الاستفسارات', icon: MessageCircleQuestion },
   ];
 
   const navItems = allNavItems.filter((item) => canAccessAdminSection(currentUser, item.id));
-
-  const handleSaveBreakingBanner = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hasPermission('live_announcements')) return;
-    if (!bannerDraft.trim()) return;
-    updateBreakingAnnouncement({
-      message: bannerDraft.trim(),
-      targetTrack: bannerTarget,
-      isActive: true,
-    });
-    setBannerSavedMsg('تم نشر شريط الإعلان العاجل وسيظهر فوراً أعلى شاشة الطلاب المستهدفين.');
-    window.setTimeout(() => setBannerSavedMsg(null), 4000);
-  };
-
-  const handleSaveSupportWhatsapp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!isSuperAdmin || supportWaSaving) return;
-    setSupportWaError(null);
-    setSupportWaSavedMsg(null);
-    setSupportWaSaving(true);
-    try {
-      const res = await updateSupportWhatsappNumber(supportWaDraft);
-      if (!res.success) {
-        setSupportWaError(res.error ?? 'يرجى إدخال رقم واتساب صحيح.');
-      } else {
-        setSupportWaSavedMsg(
-          res.error
-            ? `تم حفظ الرقم (${supportWaDraft.trim()}). ${res.error}`
-            : `تم حفظ رقم الدعم الفني (${supportWaDraft.trim()}) في قاعدة البيانات وتحديث أزرار الواتساب فوراً.`
-        );
-        window.setTimeout(() => setSupportWaSavedMsg(null), 5000);
-      }
-    } finally {
-      setSupportWaSaving(false);
-    }
-  };
-
-  const handleSaveExamAndDailyTip = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hasPermission('live_announcements') && !isSuperAdmin) return;
-    if (examTipSaving) return;
-    setExamTipSaving(true);
-    setExamTipSavedMsg(null);
-    try {
-      const normalizedTarget = examDateDraft.trim()
-        ? examDateDraft.trim().length === 16
-          ? `${examDateDraft.trim()}:00`
-          : examDateDraft.trim()
-        : db.examTargetDate;
-      await updateExamAndDailyTip({
-        examCountdownTitle: examTitleDraft.trim() || 'العد التنازلي للامتحانات الوزارية',
-        examTargetDate: normalizedTarget,
-        dailyTipText: dailyTipDraft.trim(),
-      });
-      setExamTipSavedMsg('تم حفظ موعد الامتحانات الوزارية ونصيحة اليوم في السحابة وتحديث شاشة الطالبات فوراً.');
-      window.setTimeout(() => setExamTipSavedMsg(null), 4500);
-    } finally {
-      setExamTipSaving(false);
-    }
-  };
 
   const isExternalBroadcastLive =
     db.externalBroadcast.isActive && db.externalBroadcast.url.trim().length > 0;
@@ -386,6 +291,11 @@ export const AdminDashboardShell: React.FC = memo(() => {
                 {item.id === 'complaints' && pendingComplaintsCount > 0 && (
                   <span className="min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-[10px] font-extrabold text-white flex items-center justify-center font-mono tabular-nums">
                     {pendingComplaintsCount}
+                  </span>
+                )}
+                {item.id === 'objections' && pendingObjectionsCount > 0 && (
+                  <span className="min-w-[20px] h-5 px-1 rounded-full bg-red-600 text-[10px] font-extrabold text-white flex items-center justify-center font-mono tabular-nums">
+                    {pendingObjectionsCount}
                   </span>
                 )}
                 {item.id === 'moderators' && moderatorsCount > 0 && (
@@ -646,280 +556,34 @@ export const AdminDashboardShell: React.FC = memo(() => {
                 </div>
               </div>
 
-              {/* Super Admin Dynamic WhatsApp Support Number Control (Firestore settings/platform) */}
+              {/* Isolated Super Admin WhatsApp Support Control */}
               {isSuperAdmin && (
-                <section
-                  aria-label="إعدادات الدعم الفني (واتساب)"
-                  className="rounded-2xl bg-[#132a2e] border border-emerald-500/25 overflow-hidden"
-                >
-                  <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3 border-b border-[#d4a373]/20">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-400">
-                        <MessageCircle className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-extrabold text-white">
-                          إعدادات الدعم الفني (واتساب)
-                        </h2>
-                        <p className="text-[11px] text-slate-400">
-                          يتحدّث تلقائياً في شاشة تسجيل الدخول ولوحة تحكم الطلاب عبر Cloud Firestore
-                        </p>
-                      </div>
-                    </div>
-                    <span
-                      dir="ltr"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 px-3 py-1 font-mono text-xs font-bold text-emerald-300"
-                    >
-                      wa.me/{formatWhatsappCleanNumber(supportWaDraft)}
-                    </span>
-                  </div>
-
-                  <form onSubmit={handleSaveSupportWhatsapp} className="p-5 space-y-3">
-                    {supportWaSavedMsg && (
-                      <div
-                        role="status"
-                        className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
-                      >
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                        <span>{supportWaSavedMsg}</span>
-                      </div>
-                    )}
-                    {supportWaError && (
-                      <div
-                        role="alert"
-                        className="rounded-xl bg-rose-500/15 border border-rose-400/35 px-3.5 py-2.5 text-xs font-bold text-rose-200"
-                      >
-                        {supportWaError}
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
-                      <div className="lg:col-span-9">
-                        <label
-                          htmlFor="admin-support-whatsapp-input"
-                          className="block text-xs font-bold text-slate-200 mb-1.5"
-                        >
-                          رقم هاتف الدعم الفني على واتساب (مثال: 07819881629 أو 9647819881629)
-                        </label>
-                        <div className="relative">
-                          <input
-                            id="admin-support-whatsapp-input"
-                            type="tel"
-                            dir="ltr"
-                            value={supportWaDraft}
-                            onChange={(e) => setSupportWaDraft(e.target.value)}
-                            placeholder="07819881629"
-                            className="w-full min-h-[46px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e]/85 pl-11 pr-4 text-left font-mono text-sm font-bold text-white tabular-nums placeholder:text-slate-500 focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/25"
-                          />
-                          <Phone className="h-4 w-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                        </div>
-                      </div>
-
-                      <div className="lg:col-span-3">
-                        <button
-                          type="submit"
-                          disabled={supportWaSaving}
-                          className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap cursor-pointer"
-                        >
-                          <Save className="h-4 w-4" />
-                          <span>{supportWaSaving ? 'جاري الحفظ...' : 'حفظ الرقم'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-                </section>
+                <SupportWhatsappFormCard
+                  initialNumber={
+                    db.supportWhatsappNumber || db.paymentSettings.whatsappNumber || '07819881629'
+                  }
+                  onSave={updateSupportWhatsappNumber}
+                />
               )}
 
-              {/* Breaking Announcement Banner Control Card */}
+              {/* Isolated Breaking Announcement Banner Control Card */}
               {hasPermission('live_announcements') && (
-                <section className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 overflow-hidden">
-                  <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <Megaphone className="h-4 w-4 text-[#d4a373]" />
-                      <h2 className="text-sm font-extrabold">
-                        شريط الإعلانات العاجلة (يظهر أعلى الصفحة الرئيسية للطلاب)
-                      </h2>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={toggleBreakingAnnouncement}
-                      className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold transition-colors whitespace-nowrap ${
- db.breakingAnnouncement.isActive
- ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30'
- : 'bg-white/[0.06] text-slate-300 border border-[#d4a373]/20 hover:bg-[#1f5c59]/35'
- }`}
-                    >
-                      {db.breakingAnnouncement.isActive ? (
-                        <>
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>ظاهر للطلاب حالياً — اضغطي للإخفاء</span>
-                        </>
-                      ) : (
-                        <>
-                          <EyeOff className="h-3.5 w-3.5" />
-                          <span>مخفي حالياً — اضغطي للإظهار</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleSaveBreakingBanner} className="p-5 space-y-3">
-                    {bannerSavedMsg && (
-                      <div
-                        role="status"
-                        className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
-                      >
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                        <span>{bannerSavedMsg}</span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
-                      <div className="lg:col-span-7">
-                        <label className="block text-xs font-bold text-slate-200 mb-1">
-                          نص الإعلان العاجل
-                        </label>
-                        <input
-                          type="text"
-                          value={bannerDraft}
-                          onChange={(e) => setBannerDraft(e.target.value)}
-                          placeholder="مثال: تنبيه عاجل — محاضرة بث مباشر مجانية الساعة 8:00 مساءً اليوم!"
-                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e]/85 px-3.5 text-sm font-semibold text-white focus:border-[#d4a373] focus:outline-none"
-                        />
-                      </div>
-
-                      <div className="lg:col-span-3">
-                        <label className="block text-xs font-bold text-slate-200 mb-1">
-                          الفئة المستهدفة
-                        </label>
-                        <select
-                          value={bannerTarget}
-                          onChange={(e) => setBannerTarget(e.target.value)}
-                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#132a2e] px-3 text-xs sm:text-sm font-bold text-white"
-                        >
-                          <option value="all">جميع الطلاب والمراحل</option>
-                          {db.tracks.map((trk) => (
-                            <option key={trk.id} value={trk.id}>
-                              {trk.label} فقط
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div className="lg:col-span-2 flex items-end">
-                        <button
-                          type="submit"
-                          className="w-full min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-4 text-xs font-extrabold text-white hover:brightness-105 whitespace-nowrap"
-                        >
-                          <Save className="h-3.5 w-3.5" />
-                          <span>حفظ ونشر</span>
-                        </button>
-                      </div>
-                    </div>
-                  </form>
-                </section>
+                <BreakingBannerFormCard
+                  announcement={db.breakingAnnouncement}
+                  tracks={db.tracks}
+                  onSave={updateBreakingAnnouncement}
+                  onToggle={toggleBreakingAnnouncement}
+                />
               )}
 
-              {/* Ministerial Exam Countdown & Daily Tip Editor (Firestore settings/platform) */}
+              {/* Isolated Ministerial Exam Countdown & Daily Tip Editor */}
               {(hasPermission('live_announcements') || isSuperAdmin) && (
-                <section
-                  aria-label="إعدادات العداد التنازلي للامتحانات الوزارية ونصيحة اليوم"
-                  className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/25 overflow-hidden"
-                >
-                  <div className="px-5 py-3.5 bg-[#132a2e] text-white flex flex-wrap items-center justify-between gap-3 border-b border-[#d4a373]/20">
-                    <div className="flex items-center gap-2.5">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d4a373]/15 border border-[#d4a373]/35 text-[#d4a373]">
-                        <Calendar className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-extrabold text-white">
-                          العداد التنازلي للامتحانات الوزارية ونصيحة اليوم
-                        </h2>
-                        <p className="text-[11px] text-slate-400">
-                          يظهران بشكل مباشر في أعلى الصفحة الرئيسية للطالبات ويتم حفظهما في Cloud Firestore
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <form onSubmit={handleSaveExamAndDailyTip} className="p-5 space-y-4">
-                    {examTipSavedMsg && (
-                      <div
-                        role="status"
-                        className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-bold text-emerald-200"
-                      >
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                        <span>{examTipSavedMsg}</span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label
-                          htmlFor="admin-exam-countdown-title"
-                          className="block text-xs font-bold text-slate-200 mb-1.5"
-                        >
-                          عنوان العداد التنازلي
-                        </label>
-                        <input
-                          id="admin-exam-countdown-title"
-                          type="text"
-                          value={examTitleDraft}
-                          onChange={(e) => setExamTitleDraft(e.target.value)}
-                          placeholder="العد التنازلي للامتحانات الوزارية — الدور الأول"
-                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3.5 text-sm font-semibold text-white focus:border-[#d4a373] focus:outline-none"
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="admin-exam-target-date"
-                          className="block text-xs font-bold text-slate-200 mb-1.5"
-                        >
-                          تاريخ ووقت بدء الامتحانات الوزارية
-                        </label>
-                        <input
-                          id="admin-exam-target-date"
-                          type="datetime-local"
-                          dir="ltr"
-                          value={examDateDraft}
-                          onChange={(e) => setExamDateDraft(e.target.value)}
-                          className="w-full min-h-[44px] rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] px-3.5 font-mono text-sm font-bold text-white focus:border-[#d4a373] focus:outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="admin-daily-tip"
-                        className="flex items-center gap-1.5 text-xs font-bold text-slate-200 mb-1.5"
-                      >
-                        <Lightbulb className="h-3.5 w-3.5 text-[#d4a373]" />
-                        <span>نصيحة الأستاذة اليوم (توجيه يومي أو رسالة تحفيزية للطالبات)</span>
-                      </label>
-                      <textarea
-                        id="admin-daily-tip"
-                        rows={2}
-                        value={dailyTipDraft}
-                        onChange={(e) => setDailyTipDraft(e.target.value)}
-                        placeholder="مثال: ركّزي اليوم على مراجعة الأسئلة الوزارية المكررة لفصل التغذية مع كتابة النقاط بيدك..."
-                        className="w-full rounded-xl border border-[#d4a373]/25 bg-[#0d1f22] p-3.5 text-sm font-semibold text-white placeholder:text-slate-500 focus:border-[#d4a373] focus:outline-none"
-                      />
-                    </div>
-
-                    <div className="flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={examTipSaving}
-                        className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] px-5 text-xs sm:text-sm font-extrabold text-white hover:brightness-110 disabled:opacity-60 transition-all whitespace-nowrap cursor-pointer"
-                      >
-                        <Save className="h-4 w-4" />
-                        <span>{examTipSaving ? 'جاري الحفظ...' : 'حفظ العداد ونصيحة اليوم'}</span>
-                      </button>
-                    </div>
-                  </form>
-                </section>
+                <ExamCountdownTipFormCard
+                  examCountdownTitle={db.examCountdownTitle}
+                  examTargetDate={db.examTargetDate}
+                  dailyTipText={db.dailyTipText}
+                  onSave={updateExamAndDailyTip}
+                />
               )}
 
               {/* Quick Management Shortcuts */}
@@ -963,6 +627,50 @@ export const AdminDashboardShell: React.FC = memo(() => {
                     </div>
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
                       <span>إدارة المحاضرات والبث</span>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
+
+                {canAccessAdminSection(currentUser, 'drawing_videos') && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSection('drawing_videos')}
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <Palette className="h-5 w-5 text-[#d4a373] mb-3" />
+                      <h2 className="text-base font-extrabold text-white">
+                        غرفة فيديوهات الرسومات
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                        أضيفي وعدّلي فيديوهات الرسومات العملية ({db.drawingVideos.length} فيديو) مع قفل التحميل وحصر المشاهدة للمشتركات.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
+                      <span>إدارة فيديوهات الرسومات</span>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
+
+                {canAccessAdminSection(currentUser, 'voice_notes') && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSection('voice_notes')}
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <Mic className="h-5 w-5 text-[#d4a373] mb-3" />
+                      <h2 className="text-base font-extrabold text-white">
+                        غرفة الفويزات الصوتية
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                        سجّلي وأرسلي رسائل صوتية مضغوطة ومحمية ضد التحميل ({db.voiceNotes.length} فويز صوتي).
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
+                      <span>تسجيل وإدارة الفويزات</span>
                       <ArrowLeft className="h-3.5 w-3.5" />
                     </span>
                   </button>
@@ -1210,6 +918,28 @@ export const AdminDashboardShell: React.FC = memo(() => {
                   </button>
                 )}
 
+                {canAccessAdminSection(currentUser, 'objections') && (
+                  <button
+                    type="button"
+                    onClick={() => navigateToSection('objections')}
+                    className="rounded-2xl bg-[#132a2e] border border-[#d4a373]/20 p-5 text-right hover:border-[#d4a373]/60 transition-colors flex flex-col justify-between gap-4"
+                  >
+                    <div>
+                      <Scale className="h-5 w-5 text-[#d4a373] mb-3" />
+                      <h2 className="text-base font-extrabold text-white">
+                        الاعتراضات الواردة
+                      </h2>
+                      <p className="mt-1 text-xs text-slate-300 leading-relaxed">
+                        راجعي اعتراضات الطالبات على الدرجات والقرارات ({pendingObjectionsCount} قيد المراجعة) مع رد رسمي فوري.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-white">
+                      <span>مراجعة الاعتراضات</span>
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                )}
+
                 {canAccessAdminSection(currentUser, 'complaints') && (
                   <button
                     type="button"
@@ -1316,6 +1046,14 @@ export const AdminDashboardShell: React.FC = memo(() => {
               canAccessAdminSection(currentUser, 'recorded_lectures') && (
                 <AdminRecordedLectures />
               )}
+            {section === 'drawing_videos' &&
+              canAccessAdminSection(currentUser, 'drawing_videos') && (
+                <AdminDrawingVideos />
+              )}
+            {section === 'voice_notes' &&
+              canAccessAdminSection(currentUser, 'voice_notes') && (
+                <AdminVoiceNotes />
+              )}
             {section === 'ministerial_bank' &&
               canAccessAdminSection(currentUser, 'ministerial_bank') && (
                 <AdminMinisterialBank />
@@ -1342,6 +1080,9 @@ export const AdminDashboardShell: React.FC = memo(() => {
             )}
             {section === 'stages' && canAccessAdminSection(currentUser, 'stages') && <AdminStages />}
             {section === 'cv' && isSuperAdmin && <AdminTeacherCV />}
+            {section === 'objections' && canAccessAdminSection(currentUser, 'objections') && (
+              <AdminObjections />
+            )}
             {section === 'complaints' && canAccessAdminSection(currentUser, 'complaints') && (
               <AdminComplaints />
             )}

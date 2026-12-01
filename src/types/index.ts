@@ -163,6 +163,54 @@ export interface RecordedLecture {
   createdAt: string;
 }
 
+export interface DrawingVideo {
+  id: string;
+  title: string;
+  subjectId: 'general' | TrackId;
+  subjectLabel: string;
+  notes: string;
+  videoUrl: string;
+  durationLabel?: string;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface VoiceNote {
+  id: string;
+  title: string;
+  subjectId: 'general' | TrackId;
+  subjectLabel: string;
+  isPublicForAll: boolean;
+  audioDataUrl: string; // Base64 Data URL (< 750KB)
+  mimeType: string;
+  durationSeconds: number;
+  sizeBytes: number;
+  createdAt: string;
+  createdAtMs: number;
+}
+
+export type ObjectionCategory = 'quiz_grade' | 'subscription_code' | 'admin_decision' | 'other';
+
+export type ObjectionStatus = 'pending' | 'accepted' | 'rejected';
+
+export interface StudentObjection {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentPhone: string;
+  trackLabel: string;
+  subStage: string;
+  category: ObjectionCategory;
+  title: string;
+  details: string;
+  status: ObjectionStatus;
+  adminReply?: string;
+  repliedAt?: string;
+  isReplyReadByStudent?: boolean;
+  createdAt: string;
+  createdAtMs?: number;
+}
+
 export interface ExternalBroadcastSettings {
   isActive: boolean;
   title: string;

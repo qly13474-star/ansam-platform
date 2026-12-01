@@ -38,6 +38,9 @@ import {
   Phone,
   Pencil,
   Check,
+  Palette,
+  Mic,
+  Scale,
 } from 'lucide-react';
 import { usePlatform } from '../../context/PlatformContext';
 import {
@@ -57,6 +60,7 @@ import { SafeImage } from '../common/SafeImage';
 import { BackButton } from '../common/BackButton';
 import { PWAInstallButton } from '../common/PWAInstallButton';
 import { PlatformSubPageBar } from '../common/PlatformThemeUI';
+import { StudentSecurityShield } from '../security/StudentSecurityShield';
 import { useHardwareBackButton } from '../../hooks/useHardwareBackButton';
 import logoImg from '../../assets/images/ansam_platform_logo_1796072991537.jpg';
 
@@ -69,6 +73,21 @@ const CourseDetailView = lazy(() =>
 const StudentRecordedLecturesView = lazy(() =>
   import('./StudentRecordedLecturesView').then((m) => ({
     default: m.StudentRecordedLecturesView,
+  }))
+);
+const StudentDrawingVideosView = lazy(() =>
+  import('./StudentDrawingVideosView').then((m) => ({
+    default: m.StudentDrawingVideosView,
+  }))
+);
+const StudentVoiceNotesView = lazy(() =>
+  import('./StudentVoiceNotesView').then((m) => ({
+    default: m.StudentVoiceNotesView,
+  }))
+);
+const StudentObjectionsView = lazy(() =>
+  import('./StudentObjectionsView').then((m) => ({
+    default: m.StudentObjectionsView,
   }))
 );
 const StudentMinisterialBankView = lazy(() =>
@@ -119,6 +138,8 @@ const StudentSectionFallback: React.FC = () => (
 type StudentTab =
   | 'home'
   | 'lectures'
+  | 'drawings'
+  | 'voice_notes'
   | 'ministerial'
   | 'courses'
   | 'store'
@@ -127,6 +148,7 @@ type StudentTab =
   | 'schedule'
   | 'profile'
   | 'cv'
+  | 'objections'
   | 'complaints'
   | 'inquiries';
 
@@ -143,6 +165,7 @@ export const StudentShell: React.FC = memo(() => {
     markLiveQuizResultsRead,
     markInquiryRepliesRead,
     markComplaintRepliesRead,
+    markObjectionRepliesRead,
     updateMyParentPhone,
   } = usePlatform();
 
@@ -316,7 +339,15 @@ export const StudentShell: React.FC = memo(() => {
     );
   }, [db.complaints, currentUser]);
 
-  const supportUnreadCount = unreadInquiryReplies.length + unreadComplaintReplies.length;
+  const unreadObjectionReplies = useMemo(() => {
+    if (!currentUser) return [];
+    return db.objections.filter(
+      (obj) => obj.studentId === currentUser.id && obj.isReplyReadByStudent === false
+    );
+  }, [db.objections, currentUser]);
+
+  const supportUnreadCount =
+    unreadInquiryReplies.length + unreadComplaintReplies.length + unreadObjectionReplies.length;
 
   // Automatic monthly subscription status (3-day reminder, 5-day grace period, 35-day auto-lock)
   const subscription = useMemo(
@@ -340,6 +371,7 @@ export const StudentShell: React.FC = memo(() => {
     unreadLiveQuizResults.length +
     unreadInquiryReplies.length +
     unreadComplaintReplies.length +
+    unreadObjectionReplies.length +
     (isSubscriptionNotifUnread ? 1 : 0);
 
   // Stage-isolated Weekly Live Schedule slots for this student
@@ -481,6 +513,25 @@ export const StudentShell: React.FC = memo(() => {
     }
   };
 
+  const handleOpenVoiceNotes = () => {
+    setIsNotificationsOpen(false);
+    setIsTopMenuOpen(false);
+    setIsLiveQuizChatOpen(false);
+    setSelectedCourseId(null);
+    navigateToTab('voice_notes');
+  };
+
+  const handleOpenObjections = () => {
+    setIsNotificationsOpen(false);
+    setIsTopMenuOpen(false);
+    setIsLiveQuizChatOpen(false);
+    setSelectedCourseId(null);
+    navigateToTab('objections');
+    if (unreadObjectionReplies.length > 0) {
+      markObjectionRepliesRead(unreadObjectionReplies.map((obj) => obj.id));
+    }
+  };
+
   const handleOpenLiveQuizRoom = () => {
     setSelectedCourseId(null);
     setIsLiveQuizChatOpen(true);
@@ -507,6 +558,7 @@ export const StudentShell: React.FC = memo(() => {
   }[] = [
     { id: 'home', label: 'الرئيسية', mobileLabel: 'الرئيسية', icon: Home },
     { id: 'lectures', label: 'المحاضرات', mobileLabel: 'المحاضرات', icon: PlayCircle },
+    { id: 'drawings', label: 'الرسومات', mobileLabel: 'الرسومات', icon: Palette },
     { id: 'ministerial', label: 'الوزاريات', mobileLabel: 'الوزاريات', icon: BookMarked },
     { id: 'courses', label: 'دوراتي', mobileLabel: 'دوراتي', icon: BookOpen },
     { id: 'store', label: 'الملازم', mobileLabel: 'الملازم', icon: ShoppingBag },
@@ -515,9 +567,9 @@ export const StudentShell: React.FC = memo(() => {
     { id: 'profile', label: 'حسابي', mobileLabel: 'حسابي', icon: User },
   ];
 
-  // Mobile bottom navigation includes 6 crisp single-word tabs (التحاضير + الدفع الشهري remain 1-tap in top header & drawer)
+  // Mobile bottom navigation includes 6 crisp single-word tabs (غرفة الرسومات + التحاضير + الدفع الشهري remain 1-tap on Home, top header & drawer)
   const mobileNavItems = desktopNavItems.filter(
-    (item) => item.id !== 'payment' && item.id !== 'assignments'
+    (item) => item.id !== 'payment' && item.id !== 'assignments' && item.id !== 'drawings'
   );
 
   const renderSubscriptionLockScreen = (blockedAreaLabel: string) => (
@@ -597,6 +649,13 @@ export const StudentShell: React.FC = memo(() => {
 
   return (
     <div className="min-h-[100dvh] bg-[#0d1f22] text-white flex flex-col overflow-x-hidden">
+      {/* Global Anti-Capture Blackout, Moving Watermark & Copy/Print Shield (Students ONLY; Admin Exempt) */}
+      <StudentSecurityShield
+        enabled={currentUser.role === 'student' && !currentUser.isSuperAdmin}
+        studentName={currentUser.fullName}
+        studentPhone={currentUser.phone}
+      />
+
       {/* Compact Sticky Top Bar — Zero Horizontal Overflow on Any Screen */}
       <header className="sticky top-0 z-30 bg-[#132a2e] text-white border-b border-[#d4a373]/20 pt-safe px-safe w-full">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 min-h-14 py-1.5 flex items-center justify-between gap-2 sm:gap-4 w-full">
@@ -716,6 +775,8 @@ export const StudentShell: React.FC = memo(() => {
               className={`relative min-h-[38px] min-w-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl px-2 sm:px-3 py-1.5 text-xs font-extrabold transition-colors whitespace-nowrap shrink-0 ${
  activeTab === 'schedule' ||
  activeTab === 'cv' ||
+ activeTab === 'voice_notes' ||
+ activeTab === 'objections' ||
  activeTab === 'complaints' ||
  activeTab === 'inquiries' ||
  isTopMenuOpen
@@ -790,6 +851,114 @@ export const StudentShell: React.FC = memo(() => {
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3 space-y-2 pb-safe">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsTopMenuOpen(false);
+                        setIsLiveQuizChatOpen(false);
+                        setSelectedCourseId(null);
+                        navigateToTab('drawings');
+                      }}
+                      className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
+                        activeTab === 'drawings'
+                          ? 'bg-[#1f5c59]/40 text-white border border-[#d4a373]/50'
+                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
+                          activeTab === 'drawings'
+                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+                            : 'bg-amber-500/15 text-[#d4a373]'
+                        }`}
+                      >
+                        <Palette className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-sm font-extrabold whitespace-normal break-words">
+                            غرفة فيديوهات الرسومات
+                          </span>
+                          <span className="min-w-[20px] h-5 px-2 rounded-full bg-[#1f5c59]/35 text-[10px] font-extrabold text-[#d4a373] inline-flex items-center justify-center font-mono tabular-nums shrink-0">
+                            للمشتركات
+                          </span>
+                        </span>
+                        <span className="block text-xs mt-1 leading-relaxed whitespace-normal break-words text-slate-300">
+                          فيديوهات شرح الرسومات والباترونات العملية متاحة في أي وقت للمشتركات
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOpenVoiceNotes}
+                      className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
+                        activeTab === 'voice_notes'
+                          ? 'bg-[#1f5c59]/40 text-white border border-[#d4a373]/50'
+                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
+                          activeTab === 'voice_notes'
+                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+                            : 'bg-amber-500/15 text-[#d4a373]'
+                        }`}
+                      >
+                        <Mic className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-sm font-extrabold whitespace-normal break-words">
+                            غرفة الفويزات الصوتية
+                          </span>
+                          {db.voiceNotes.length > 0 && (
+                            <span className="min-w-[20px] h-5 px-2 rounded-full bg-[#1f5c59]/35 text-[10px] font-extrabold text-[#d4a373] inline-flex items-center justify-center font-mono tabular-nums shrink-0">
+                              {db.voiceNotes.length}
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs mt-1 leading-relaxed whitespace-normal break-words text-slate-300">
+                          الرسائل الصوتية والتوجيهات المباشرة من الأستاذة أنسام الشريفي
+                        </span>
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleOpenObjections}
+                      className={`w-full rounded-xl px-3.5 py-3 text-right flex items-start gap-3 transition-colors ${
+                        activeTab === 'objections'
+                          ? 'bg-[#1f5c59]/40 text-white border border-[#d4a373]/50'
+                          : 'bg-white/[0.035] hover:bg-white/10 text-white border border-[#d4a373]/15'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl shrink-0 mt-0.5 ${
+                          activeTab === 'objections'
+                            ? 'bg-gradient-to-l from-[#1f5c59] via-[#266e6a] to-[#b57f4b] text-white'
+                            : 'bg-amber-500/15 text-[#d4a373]'
+                        }`}
+                      >
+                        <Scale className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1 whitespace-normal break-words">
+                        <span className="flex flex-wrap items-center justify-between gap-1.5">
+                          <span className="text-sm font-extrabold whitespace-normal break-words">
+                            غرفة الاعتراضات
+                          </span>
+                          {unreadObjectionReplies.length > 0 && (
+                            <span className="min-w-[20px] h-5 px-2 rounded-full bg-emerald-600 text-[10px] font-extrabold text-white inline-flex items-center justify-center font-mono shrink-0">
+                              {unreadObjectionReplies.length} رد
+                            </span>
+                          )}
+                        </span>
+                        <span className="block text-xs mt-1 leading-relaxed whitespace-normal break-words text-slate-300">
+                          تقديم اعتراض خاص على درجة كويز أو قرار ومتابعة الرد الرسمي
+                        </span>
+                      </span>
+                    </button>
+
                     <button
                       type="button"
                       onClick={handleOpenAssignments}
@@ -1063,6 +1232,9 @@ export const StudentShell: React.FC = memo(() => {
                             if (unreadComplaintReplies.length > 0) {
                               markComplaintRepliesRead(unreadComplaintReplies.map((c) => c.id));
                             }
+                            if (unreadObjectionReplies.length > 0) {
+                              markObjectionRepliesRead(unreadObjectionReplies.map((o) => o.id));
+                            }
                             if (subNotifKey) setDismissedSubNotifKey(subNotifKey);
                           }}
                           className="text-[11px] font-bold text-[#d4a373] hover:underline whitespace-nowrap"
@@ -1130,6 +1302,41 @@ export const StudentShell: React.FC = memo(() => {
                         <p className="mt-1 text-xs text-slate-200 line-clamp-2 font-reading">
                           {cmp.adminReply}
                         </p>
+                      </button>
+                    ))}
+
+                    {/* Teacher Decisions & Replies to Student Objections */}
+                    {unreadObjectionReplies.map((obj) => (
+                      <button
+                        key={obj.id}
+                        type="button"
+                        onClick={handleOpenObjections}
+                        className="w-full p-3.5 text-right bg-emerald-500/12 hover:bg-emerald-500/25 transition-colors block"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-extrabold text-[#d4a373]">
+                            تحديث على اعتراضكِ (
+                            {obj.status === 'accepted'
+                              ? 'تم القبول'
+                              : obj.status === 'rejected'
+                                ? 'تم الرفض'
+                                : 'قيد المراجعة'}
+                            )
+                          </span>
+                          {obj.repliedAt && (
+                            <span className="font-mono text-[10px] text-emerald-300" dir="ltr">
+                              {obj.repliedAt}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs font-extrabold text-white line-clamp-1">
+                          {obj.title}
+                        </p>
+                        {obj.adminReply && (
+                          <p className="mt-0.5 text-[11px] text-slate-200 line-clamp-2 font-reading">
+                            {obj.adminReply}
+                          </p>
+                        )}
                       </button>
                     ))}
 
@@ -1401,6 +1608,32 @@ export const StudentShell: React.FC = memo(() => {
               />
             </Suspense>
           )
+        ) : activeTab === 'drawings' ? (
+          subscription.isLocked ? (
+            renderSubscriptionLockScreen('غرفة فيديوهات الرسومات')
+          ) : (
+            <Suspense fallback={<StudentSectionFallback />}>
+              <StudentDrawingVideosView
+                onBack={handleGoBack}
+                onOpenActivationModal={() => setIsActivationOpen(true)}
+              />
+            </Suspense>
+          )
+        ) : activeTab === 'voice_notes' ? (
+          subscription.isLocked ? (
+            renderSubscriptionLockScreen('غرفة الفويزات الصوتية')
+          ) : (
+            <Suspense fallback={<StudentSectionFallback />}>
+              <StudentVoiceNotesView
+                onBack={handleGoBack}
+                onOpenActivationModal={() => setIsActivationOpen(true)}
+              />
+            </Suspense>
+          )
+        ) : activeTab === 'objections' ? (
+          <Suspense fallback={<StudentSectionFallback />}>
+            <StudentObjectionsView onBack={handleGoBack} />
+          </Suspense>
         ) : activeTab === 'ministerial' ? (
           <Suspense fallback={<StudentSectionFallback />}>
             <StudentMinisterialBankView onBack={handleGoBack} />
@@ -1974,6 +2207,30 @@ export const StudentShell: React.FC = memo(() => {
                 >
                   <PlayCircle className="h-4 w-4 text-[#d4a373]" />
                   <span>المحاضرات المسجلة ({db.recordedLectures.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateToTab('drawings')}
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/45 bg-[#1f5c59]/35 px-4 py-2.5 text-sm font-extrabold text-white hover:border-[#d4a373] transition-colors whitespace-nowrap"
+                >
+                  <Palette className="h-4 w-4 text-[#d4a373]" />
+                  <span>غرفة فيديوهات الرسومات</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenVoiceNotes}
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/45 bg-[#1f5c59]/35 px-4 py-2.5 text-sm font-extrabold text-white hover:border-[#d4a373] transition-colors whitespace-nowrap"
+                >
+                  <Mic className="h-4 w-4 text-[#d4a373]" />
+                  <span>غرفة الفويزات</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenObjections}
+                  className="min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl border border-[#d4a373]/40 bg-[#132a2e] px-4 py-2.5 text-sm font-extrabold text-white hover:border-[#d4a373] transition-colors whitespace-nowrap"
+                >
+                  <Scale className="h-4 w-4 text-[#d4a373]" />
+                  <span>غرفة الاعتراضات</span>
                 </button>
                 <button
                   type="button"

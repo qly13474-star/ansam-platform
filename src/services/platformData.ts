@@ -13,6 +13,7 @@ import {
   BreakingAnnouncement,
   Course,
   DailyAssignment,
+  DrawingVideo,
   ExternalBroadcastSettings,
   Lesson,
   MinisterialQuestion,
@@ -27,10 +28,12 @@ import {
   StudentComplaint,
   StudentInquiry,
   StudentLiveQuizResult,
+  StudentObjection,
   TeacherCV,
   TrackId,
   TrackOption,
   UserProfile,
+  VoiceNote,
   WeeklyLiveSlot,
 } from '../types';
 import { getCurrentDeviceId } from './deviceLock';
@@ -327,6 +330,8 @@ export interface PlatformDatabase {
   users: UserProfile[];
   courses: Course[];
   recordedLectures: RecordedLecture[];
+  drawingVideos: DrawingVideo[];
+  voiceNotes: VoiceNote[];
   ministerialQuestions: MinisterialQuestion[];
   activationCodes: ActivationCode[];
   quizAttempts: QuizAttempt[];
@@ -343,6 +348,7 @@ export interface PlatformDatabase {
   teacherCV: TeacherCV;
   complaints: StudentComplaint[];
   inquiries: StudentInquiry[];
+  objections: StudentObjection[];
   weeklySchedule: WeeklyLiveSlot[];
   attendanceRecords: AttendanceRecord[];
   breakingAnnouncement: BreakingAnnouncement;
@@ -1320,6 +1326,8 @@ function buildInitialDatabase(): PlatformDatabase {
     users,
     courses,
     recordedLectures: [],
+    drawingVideos: [],
+    voiceNotes: [],
     ministerialQuestions: DEFAULT_MINISTERIAL_QUESTIONS.map((q) => ({ ...q })),
     activationCodes,
     quizAttempts,
@@ -1345,6 +1353,7 @@ function buildInitialDatabase(): PlatformDatabase {
     },
     complaints,
     inquiries,
+    objections: [],
     weeklySchedule,
     attendanceRecords,
     breakingAnnouncement: {
@@ -1408,10 +1417,13 @@ export function loadDatabase(): PlatformDatabase {
       },
       complaints: parsed.complaints ?? [],
       inquiries: parsed.inquiries ?? [],
+      objections: parsed.objections ?? [],
       weeklySchedule: parsed.weeklySchedule ?? defaults.weeklySchedule,
       attendanceRecords: parsed.attendanceRecords ?? defaults.attendanceRecords,
       breakingAnnouncement: parsed.breakingAnnouncement ?? defaults.breakingAnnouncement,
       recordedLectures: parsed.recordedLectures ?? [],
+      drawingVideos: parsed.drawingVideos ?? [],
+      voiceNotes: parsed.voiceNotes ?? [],
       ministerialQuestions:
         parsed.ministerialQuestions && parsed.ministerialQuestions.length > 0
           ? parsed.ministerialQuestions
@@ -1434,7 +1446,10 @@ export function loadDatabase(): PlatformDatabase {
 export function saveDatabase(db: PlatformDatabase): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+    // Keep localStorage fast & within 5MB quota by omitting heavy Base64 voice blobs (persisted in Cloud Firestore)
+    const lightweightDb: PlatformDatabase =
+      db.voiceNotes.length > 0 ? { ...db, voiceNotes: [] } : db;
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(lightweightDb));
   } catch {
     // Storage full or unavailable
   }

@@ -3,6 +3,8 @@ import { AdminPermissionKey, UserProfile } from '../types';
 export type AdminSectionKey =
   | 'overview'
   | 'recorded_lectures'
+  | 'drawing_videos'
+  | 'voice_notes'
   | 'ministerial_bank'
   | 'schedule'
   | 'assignments'
@@ -14,6 +16,7 @@ export type AdminSectionKey =
   | 'courses'
   | 'stages'
   | 'cv'
+  | 'objections'
   | 'complaints'
   | 'inquiries'
   | 'moderators';
@@ -132,9 +135,12 @@ export function canAccessAdminSection(
     case 'schedule':
       return hasAdminPermission(user, 'assignments_schedule');
     case 'recorded_lectures':
+    case 'drawing_videos':
+    case 'voice_notes':
       return hasAdminPermission(user, 'live_announcements') || hasAdminPermission(user, 'stages_courses');
     case 'store':
       return hasAdminPermission(user, 'store_delivery');
+    case 'objections':
     case 'complaints':
     case 'inquiries':
       return hasAdminPermission(user, 'complaints_inquiries');

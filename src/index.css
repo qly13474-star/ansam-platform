@@ -105,10 +105,24 @@
 }
 
 /* Anti-piracy protection for protected video & PDF containers */
-.protected-media {
+.protected-media,
+body.student-protected-mode {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+body.student-protected-mode input,
+body.student-protected-mode textarea,
+body.student-protected-mode [contenteditable='true'] {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+body.student-protected-mode img,
+body.student-protected-mode video {
+  -webkit-user-drag: none;
+  user-drag: none;
 }
 
 /* Safe-area inset utilities for iOS Safari / Android PWA gesture & status bars */
@@ -126,6 +140,9 @@
 }
 
 @media print {
+  body {
+    display: none !important;
+  }
   .no-print {
     display: none !important;
   }

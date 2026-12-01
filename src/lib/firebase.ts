@@ -42,6 +42,7 @@ import {
   AttendanceRecord,
   Course,
   DailyAssignment,
+  DrawingVideo,
   ExternalBroadcastSettings,
   LiveQuizRoomSession,
   MinisterialQuestion,
@@ -53,8 +54,10 @@ import {
   StoreOrderStatus,
   StudentComplaint,
   StudentInquiry,
+  StudentObjection,
   TrackOption,
   UserProfile,
+  VoiceNote,
   WeeklyLiveSlot,
 } from '../types';
 import { formatCurrentTimeHHMM } from '../utils/time';
@@ -1036,6 +1039,8 @@ export interface FirestoreHydrationSnapshot {
   users?: UserProfile[];
   courses?: Course[];
   recordedLectures?: RecordedLecture[];
+  drawingVideos?: DrawingVideo[];
+  voiceNotes?: VoiceNote[];
   ministerialQuestions?: MinisterialQuestion[];
   quizAttempts?: QuizAttempt[];
   storeOrders?: StoreOrder[];
@@ -1047,6 +1052,7 @@ export interface FirestoreHydrationSnapshot {
   renewalRequests?: RenewalRequest[];
   complaints?: StudentComplaint[];
   inquiries?: StudentInquiry[];
+  objections?: StudentObjection[];
   assignments?: DailyAssignment[];
   weeklySchedule?: WeeklyLiveSlot[];
   supportWhatsappNumber?: string;
@@ -1108,6 +1114,64 @@ export async function fetchRecordedLecturesFromFirestore(): Promise<RecordedLect
     logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
     return null;
   }
+}
+
+export async function fetchDrawingVideosFromFirestore(): Promise<DrawingVideo[] | null> {
+  const colPath = 'drawing_videos';
+  try {
+    const snap = await getDocs(collection(firestoreDb, colPath));
+    return snap.docs
+      .map((d) => ({ ...(d.data() as DrawingVideo), id: d.id }))
+      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
+    return null;
+  }
+}
+
+export function subscribeToDrawingVideosRealtime(
+  onDrawingVideos: (videos: DrawingVideo[]) => void
+): () => void {
+  if (!firebaseAuth.currentUser) return () => {};
+  return onSnapshot(
+    collection(firestoreDb, 'drawing_videos'),
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ ...(d.data() as DrawingVideo), id: d.id }))
+        .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+      onDrawingVideos(list);
+    },
+    (error) => {
+      logFirestoreErrorNonFatal(error, OperationType.LIST, 'drawing_videos');
+    }
+  );
+}
+
+export function subscribeToVoiceNotesRealtime(
+  canReadAll: boolean,
+  onVoiceNotes: (notes: VoiceNote[]) => void
+): () => void {
+  if (!firebaseAuth.currentUser) return () => {};
+  const q = canReadAll
+    ? collection(firestoreDb, 'voice_notes')
+    : query(collection(firestoreDb, 'voice_notes'), where('isPublicForAll', '==', true));
+
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs
+        .map((d) => ({ ...(d.data() as VoiceNote), id: d.id }))
+        .sort((a, b) => {
+          const msDiff = (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0);
+          if (msDiff !== 0) return msDiff;
+          return (b.createdAt || '').localeCompare(a.createdAt || '');
+        });
+      onVoiceNotes(list);
+    },
+    (error) => {
+      logFirestoreErrorNonFatal(error, OperationType.LIST, 'voice_notes');
+    }
+  );
 }
 
 export async function fetchMinisterialQuestionsFromFirestore(): Promise<
@@ -1275,6 +1339,24 @@ export async function fetchInquiriesFromFirestore(
   }
 }
 
+export async function fetchObjectionsFromFirestore(
+  studentId?: string
+): Promise<StudentObjection[] | null> {
+  const colPath = 'objections';
+  try {
+    const q = studentId
+      ? query(collection(firestoreDb, colPath), where('studentId', '==', studentId))
+      : collection(firestoreDb, colPath);
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ ...(d.data() as StudentObjection), id: d.id }))
+      .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.LIST, colPath);
+    return null;
+  }
+}
+
 export async function fetchPlatformSnapshotFromFirestore(options?: {
   role?: 'admin' | 'student';
   userId?: string;
@@ -1303,6 +1385,7 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
     codesRes,
     complaintsRes,
     inquiriesRes,
+    objectionsRes,
   ] = await Promise.allSettled([
     fetchTracksFromFirestore(),
     fetchCoursesFromFirestore(),
@@ -1319,6 +1402,7 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
     isAdmin ? fetchActivationCodesFromFirestore() : Promise.resolve(null),
     isAuthenticated ? fetchComplaintsFromFirestore(studentId) : Promise.resolve(null),
     isAuthenticated ? fetchInquiriesFromFirestore(studentId) : Promise.resolve(null),
+    isAuthenticated ? fetchObjectionsFromFirestore(studentId) : Promise.resolve(null),
   ]);
 
   const snapshot: FirestoreHydrationSnapshot = {};
@@ -1417,6 +1501,9 @@ export async function fetchPlatformSnapshotFromFirestore(options?: {
   ) {
     snapshot.inquiries = inquiriesRes.value;
   }
+  if (objectionsRes.status === 'fulfilled' && objectionsRes.value) {
+    snapshot.objections = objectionsRes.value;
+  }
 
   return snapshot;
 }
@@ -1435,6 +1522,7 @@ export interface PlatformRealtimeCallbacks {
   onActivationCodes?: (codes: ActivationCode[]) => void;
   onComplaints?: (complaints: StudentComplaint[]) => void;
   onInquiries?: (inquiries: StudentInquiry[]) => void;
+  onObjections?: (objections: StudentObjection[]) => void;
   onUsers?: (users: UserProfile[]) => void;
   onCurrentUserProfile?: (user: UserProfile) => void;
   onStoreOrders?: (orders: StoreOrder[]) => void;
@@ -1709,6 +1797,21 @@ export function subscribeToPlatformRealtime(params: {
           }
         )
       );
+
+      unsubs.push(
+        onSnapshot(
+          collection(firestoreDb, 'objections'),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ ...(d.data() as StudentObjection), id: d.id }))
+              .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+            params.callbacks.onObjections?.(list);
+          },
+          (error) => {
+            logFirestoreErrorNonFatal(error, OperationType.LIST, 'objections');
+          }
+        )
+      );
     } else if (params.role === 'student') {
       const uid = params.authUid;
       unsubs.push(
@@ -1776,6 +1879,21 @@ export function subscribeToPlatformRealtime(params: {
           },
           (error) => {
             logFirestoreErrorNonFatal(error, OperationType.LIST, 'inquiries');
+          }
+        )
+      );
+
+      unsubs.push(
+        onSnapshot(
+          query(collection(firestoreDb, 'objections'), where('studentId', '==', uid)),
+          (snap) => {
+            const list = snap.docs
+              .map((d) => ({ ...(d.data() as StudentObjection), id: d.id }))
+              .sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0) || (b.createdAt || '').localeCompare(a.createdAt || ''));
+            params.callbacks.onObjections?.(list);
+          },
+          (error) => {
+            logFirestoreErrorNonFatal(error, OperationType.LIST, 'objections');
           }
         )
       );
@@ -1995,6 +2113,28 @@ export async function deleteRecordedLectureFromFirestore(lectureId: string): Pro
   const path = `recorded_lectures/${lectureId}`;
   try {
     await deleteDoc(doc(firestoreDb, 'recorded_lectures', lectureId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function syncDrawingVideoToFirestore(video: DrawingVideo): Promise<boolean> {
+  const path = `drawing_videos/${video.id}`;
+  try {
+    await setDoc(doc(firestoreDb, 'drawing_videos', video.id), stripUndefinedDeep(video), {
+      merge: true,
+    });
+    return true;
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    return false;
+  }
+}
+
+export async function deleteDrawingVideoFromFirestore(videoId: string): Promise<void> {
+  const path = `drawing_videos/${videoId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'drawing_videos', videoId));
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
   }
@@ -2307,6 +2447,50 @@ export async function deleteInquiryFromFirestore(inquiryId: string): Promise<voi
   const path = `inquiries/${inquiryId}`;
   try {
     await deleteDoc(doc(firestoreDb, 'inquiries', inquiryId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function syncVoiceNoteToFirestore(note: VoiceNote): Promise<boolean> {
+  const path = `voice_notes/${note.id}`;
+  try {
+    await setDoc(doc(firestoreDb, 'voice_notes', note.id), stripUndefinedDeep(note), {
+      merge: true,
+    });
+    return true;
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    return false;
+  }
+}
+
+export async function deleteVoiceNoteFromFirestore(noteId: string): Promise<void> {
+  const path = `voice_notes/${noteId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'voice_notes', noteId));
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
+  }
+}
+
+export async function syncObjectionToFirestore(objection: StudentObjection): Promise<boolean> {
+  const path = `objections/${objection.id}`;
+  try {
+    await setDoc(doc(firestoreDb, 'objections', objection.id), stripUndefinedDeep(objection), {
+      merge: true,
+    });
+    return true;
+  } catch (err) {
+    logFirestoreErrorNonFatal(err, OperationType.WRITE, path);
+    return false;
+  }
+}
+
+export async function deleteObjectionFromFirestore(objectionId: string): Promise<void> {
+  const path = `objections/${objectionId}`;
+  try {
+    await deleteDoc(doc(firestoreDb, 'objections', objectionId));
   } catch (err) {
     logFirestoreErrorNonFatal(err, OperationType.DELETE, path);
   }

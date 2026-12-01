@@ -1,4 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActivationCode,
   ActivationCodeScope,
@@ -13,10 +21,13 @@ import {
   ComplaintStatus,
   Course,
   DailyAssignment,
+  DrawingVideo,
   ExternalBroadcastSettings,
   LiveQuizQuestionCard,
   LiveQuizRoomSession,
   MinisterialQuestion,
+  ObjectionCategory,
+  ObjectionStatus,
   PaymentSettings,
   Quiz,
   QuizAttempt,
@@ -31,10 +42,12 @@ import {
   StudentComplaint,
   StudentInquiry,
   StudentLiveQuizResult,
+  StudentObjection,
   TeacherCV,
   TrackId,
   TrackOption,
   UserProfile,
+  VoiceNote,
   WeeklyLiveSlot,
 } from '../types';
 import {
@@ -79,13 +92,16 @@ import {
   deleteAssignmentFromFirestore,
   deleteComplaintFromFirestore,
   deleteCourseFromFirestore,
+  deleteDrawingVideoFromFirestore,
   deleteInquiryFromFirestore,
   deleteMinisterialQuestionFromFirestore,
+  deleteObjectionFromFirestore,
   deleteRecordedLectureFromFirestore,
   deleteStoreItemFromFirestore,
   deleteStoreOrderFromFirestore,
   deleteTrackFromFirestore,
   deleteUserFromFirestore,
+  deleteVoiceNoteFromFirestore,
   deleteWeeklySlotFromFirestore,
   fetchPlatformSnapshotFromFirestore,
   firebaseAuth,
@@ -95,16 +111,20 @@ import {
   signInSuperAdminViaServer,
   signInWithPhonePassword,
   signOutFromFirebase,
+  subscribeToDrawingVideosRealtime,
   subscribeToFirebaseAuth,
   subscribeToPlatformRealtime,
+  subscribeToVoiceNotesRealtime,
   syncActivationCodeToFirestore,
   syncAssignmentToFirestore,
   syncAttendanceToFirestore,
   syncComplaintToFirestore,
   syncCourseToFirestore,
+  syncDrawingVideoToFirestore,
   syncInquiryToFirestore,
   syncLiveQuizRoomToFirestore,
   syncMinisterialQuestionToFirestore,
+  syncObjectionToFirestore,
   syncPlatformSettingsToFirestore,
   syncQuizAttemptToFirestore,
   syncRecordedLectureToFirestore,
@@ -114,6 +134,7 @@ import {
   syncSupportWhatsappNumberToFirestore,
   syncTrackToFirestore,
   syncUserProfileToFirestore,
+  syncVoiceNoteToFirestore,
   syncWeeklySlotToFirestore,
   updateStoreOrderStatusInFirestore,
   verifySuperAdminPinOnServer,
@@ -187,6 +208,34 @@ interface PlatformContextValue {
     isFreePreview?: boolean;
   }) => RecordedLecture;
   deleteRecordedLecture: (lectureId: string) => void;
+  addDrawingVideo: (input: {
+    title: string;
+    subjectId: 'general' | TrackId;
+    notes: string;
+    videoUrl: string;
+    durationLabel?: string;
+  }) => DrawingVideo;
+  updateDrawingVideo: (
+    videoId: string,
+    updates: {
+      title: string;
+      subjectId: 'general' | TrackId;
+      notes: string;
+      videoUrl: string;
+      durationLabel?: string;
+    }
+  ) => void;
+  deleteDrawingVideo: (videoId: string) => void;
+  addVoiceNote: (input: {
+    title?: string;
+    subjectId: 'general' | TrackId;
+    isPublicForAll: boolean;
+    audioDataUrl: string;
+    mimeType: string;
+    durationSeconds: number;
+    sizeBytes: number;
+  }) => Promise<{ success: boolean; voiceNote?: VoiceNote; error?: string }>;
+  deleteVoiceNote: (noteId: string) => void;
   updateExternalBroadcast: (
     updates: Partial<Omit<ExternalBroadcastSettings, 'updatedAt'>>
   ) => Promise<boolean>;
@@ -479,6 +528,19 @@ interface PlatformContextValue {
   deleteInquiry: (inquiryId: string) => void;
   markInquiryRepliesRead: (inquiryIds: string[]) => void;
 
+  // Student Objections Room Actions
+  submitObjection: (input: {
+    category: ObjectionCategory;
+    title: string;
+    details: string;
+  }) => StudentObjection | null;
+  reviewObjection: (
+    objectionId: string,
+    updates: { status: ObjectionStatus; adminReply?: string }
+  ) => void;
+  deleteObjection: (objectionId: string) => void;
+  markObjectionRepliesRead: (objectionIds: string[]) => void;
+
   resetDemoPlatform: () => void;
 }
 
@@ -590,6 +652,8 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             snapshot.inquiries && snapshot.inquiries.length > 0
               ? snapshot.inquiries
               : prev.inquiries,
+          objections:
+            snapshot.objections !== undefined ? snapshot.objections : prev.objections,
         }));
       } catch {
         // Keep cached/local state if Firestore network call fails
@@ -598,44 +662,100 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [activeAppMode, currentUserId, db.users, firebaseAuthUid]
   );
 
-  const activeUserRecord = useMemo(
-    () => db.users.find((u) => u.id === currentUserId) ?? null,
-    [db.users, currentUserId]
-  );
+  const activeUserRoleKey = useMemo<'admin' | 'student' | null>(() => {
+    if (!currentUserId) return null;
+    if (activeAppMode === 'admin') return 'admin';
+    const found = db.users.find((u) => u.id === currentUserId);
+    if (!found) return 'student';
+    return found.role === 'admin' || Boolean(found.isSuperAdmin) ? 'admin' : 'student';
+  }, [db.users, currentUserId, activeAppMode]);
 
-  // Real-time Cloud Firestore listeners (onSnapshot) for live catalog, lectures, ministerial bank, orders, attendance, users, & quiz scoreboard
+  // Primitive boolean gating realtime `drawing_videos` access to admins & subscribed students
+  const canReadDrawingVideos = useMemo<boolean>(() => {
+    if (!currentUserId) return false;
+    if (activeUserRoleKey === 'admin') return true;
+    const found = db.users.find((u) => u.id === currentUserId);
+    if (!found || !found.isActive) return false;
+    return Boolean(
+      (found.unlockedSubjectIds?.length ?? 0) > 0 ||
+        found.enrolledCourseIds.length > 0 ||
+        (found.unlockedLessonIds?.length ?? 0) > 0 ||
+        (found.lastRedeemedCode && found.lastRedeemedCode.trim().length > 0)
+    );
+  }, [db.users, currentUserId, activeUserRoleKey]);
+
+  useEffect(() => {
+    if (!isFirebaseLive || !firebaseAuthUid || !canReadDrawingVideos) return;
+    const unsub = subscribeToDrawingVideosRealtime((drawingVideos) => {
+      setDb((prev) => ({ ...prev, drawingVideos }));
+    });
+    return () => {
+      unsub();
+    };
+  }, [isFirebaseLive, firebaseAuthUid, canReadDrawingVideos]);
+
+  // Realtime `voice_notes` listener: admins & subscribed students read all; unsubscribed students read public general notes only
   useEffect(() => {
     if (!isFirebaseLive || !firebaseAuthUid || !currentUserId) return;
-    const isAdminRecord = Boolean(
-      activeUserRecord && (activeUserRecord.role === 'admin' || activeUserRecord.isSuperAdmin)
-    );
-    const activeRole: 'admin' | 'student' =
-      activeAppMode === 'admin' || isAdminRecord ? 'admin' : 'student';
+    const unsub = subscribeToVoiceNotesRealtime(canReadDrawingVideos, (voiceNotes) => {
+      setDb((prev) => ({ ...prev, voiceNotes }));
+    });
+    return () => {
+      unsub();
+    };
+  }, [isFirebaseLive, firebaseAuthUid, currentUserId, canReadDrawingVideos]);
+
+  // Real-time Cloud Firestore listeners (onSnapshot) — depends ONLY on primitive keys
+  // (prevents tearing down & re-subscribing all listeners on every user/state mutation)
+  useEffect(() => {
+    if (!isFirebaseLive || !firebaseAuthUid || !currentUserId || !activeUserRoleKey) return;
+
+    // Coalesce rapid initial onSnapshot bursts into a single React state update (40ms batch window)
+    let pendingPatches: Array<(prev: PlatformDatabase) => PlatformDatabase> = [];
+    let flushTimer: number | null = null;
+
+    const enqueueDbPatch = (patcher: (prev: PlatformDatabase) => PlatformDatabase) => {
+      pendingPatches.push(patcher);
+      if (flushTimer !== null) return;
+      flushTimer = window.setTimeout(() => {
+        flushTimer = null;
+        const batch = pendingPatches;
+        pendingPatches = [];
+        if (batch.length === 0) return;
+        setDb((prev) => {
+          let next = prev;
+          for (let i = 0; i < batch.length; i += 1) {
+            next = batch[i](next);
+          }
+          return next;
+        });
+      }, 40);
+    };
 
     const unsubscribe = subscribeToPlatformRealtime({
       authUid: firebaseAuthUid,
-      role: activeRole,
+      role: activeUserRoleKey,
       callbacks: {
         onTracks: (tracks) => {
-          setDb((prev) => ({ ...prev, tracks }));
+          enqueueDbPatch((prev) => ({ ...prev, tracks }));
         },
         onCourses: (courses) => {
-          setDb((prev) => ({ ...prev, courses }));
+          enqueueDbPatch((prev) => ({ ...prev, courses }));
         },
         onRecordedLectures: (recordedLectures) => {
-          setDb((prev) => ({ ...prev, recordedLectures }));
+          enqueueDbPatch((prev) => ({ ...prev, recordedLectures }));
         },
         onMinisterialQuestions: (ministerialQuestions) => {
-          setDb((prev) => ({ ...prev, ministerialQuestions }));
+          enqueueDbPatch((prev) => ({ ...prev, ministerialQuestions }));
         },
         onQuizAttempts: (quizAttempts) => {
-          setDb((prev) => ({ ...prev, quizAttempts }));
+          enqueueDbPatch((prev) => ({ ...prev, quizAttempts }));
         },
         onStoreItems: (storeItems) => {
-          setDb((prev) => ({ ...prev, storeItems }));
+          enqueueDbPatch((prev) => ({ ...prev, storeItems }));
         },
         onPlatformSettings: (settings) => {
-          setDb((prev) => ({
+          enqueueDbPatch((prev) => ({
             ...prev,
             supportWhatsappNumber: settings.supportWhatsappNumber ?? prev.supportWhatsappNumber,
             externalBroadcast: settings.externalBroadcast ?? prev.externalBroadcast,
@@ -646,28 +766,31 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           }));
         },
         onSupportWhatsappNumber: (supportWhatsappNumber) => {
-          setDb((prev) => ({ ...prev, supportWhatsappNumber }));
+          enqueueDbPatch((prev) => ({ ...prev, supportWhatsappNumber }));
         },
         onWeeklySchedule: (weeklySchedule) => {
-          setDb((prev) => ({ ...prev, weeklySchedule }));
+          enqueueDbPatch((prev) => ({ ...prev, weeklySchedule }));
         },
         onAssignments: (assignments) => {
-          setDb((prev) => ({ ...prev, assignments }));
+          enqueueDbPatch((prev) => ({ ...prev, assignments }));
         },
         onActivationCodes: (activationCodes) => {
-          setDb((prev) => ({ ...prev, activationCodes }));
+          enqueueDbPatch((prev) => ({ ...prev, activationCodes }));
         },
         onComplaints: (complaints) => {
-          setDb((prev) => ({ ...prev, complaints }));
+          enqueueDbPatch((prev) => ({ ...prev, complaints }));
         },
         onInquiries: (inquiries) => {
-          setDb((prev) => ({ ...prev, inquiries }));
+          enqueueDbPatch((prev) => ({ ...prev, inquiries }));
+        },
+        onObjections: (objections) => {
+          enqueueDbPatch((prev) => ({ ...prev, objections }));
         },
         onUsers: (users) => {
-          setDb((prev) => ({ ...prev, users }));
+          enqueueDbPatch((prev) => ({ ...prev, users }));
         },
         onCurrentUserProfile: (profile) => {
-          setDb((prev) => {
+          enqueueDbPatch((prev) => {
             const exists = prev.users.some((u) => u.id === profile.id);
             return {
               ...prev,
@@ -678,10 +801,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           });
         },
         onStoreOrders: (storeOrders) => {
-          setDb((prev) => ({ ...prev, storeOrders }));
+          enqueueDbPatch((prev) => ({ ...prev, storeOrders }));
         },
         onAttendanceRecords: (attendanceRecords) => {
-          setDb((prev) => ({ ...prev, attendanceRecords }));
+          enqueueDbPatch((prev) => ({ ...prev, attendanceRecords }));
         },
         onLiveQuizRoom: (room) => {
           setLiveQuizRoom(room);
@@ -689,12 +812,42 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       },
     });
 
-    return () => unsubscribe();
-  }, [isFirebaseLive, firebaseAuthUid, currentUserId, activeAppMode, activeUserRecord]);
+    return () => {
+      if (flushTimer !== null) {
+        window.clearTimeout(flushTimer);
+        flushTimer = null;
+      }
+      pendingPatches = [];
+      unsubscribe();
+    };
+  }, [isFirebaseLive, firebaseAuthUid, currentUserId, activeUserRoleKey]);
+
+  // Debounced localStorage persistence (prevents blocking the main thread on rapid updates)
+  const latestDbRef = useRef(db);
+  latestDbRef.current = db;
 
   useEffect(() => {
-    saveDatabase(db);
+    const timer = window.setTimeout(() => {
+      saveDatabase(latestDbRef.current);
+    }, 600);
+    return () => window.clearTimeout(timer);
   }, [db]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const flushNow = () => {
+      saveDatabase(latestDbRef.current);
+    };
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') flushNow();
+    };
+    window.addEventListener('pagehide', flushNow);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pagehide', flushNow);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1419,6 +1572,125 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
     if (isFirebaseLiveConfigured()) {
       void deleteRecordedLectureFromFirestore(lectureId);
+    }
+  };
+
+  const addDrawingVideo: PlatformContextValue['addDrawingVideo'] = (input) => {
+    const subjectLabel =
+      input.subjectId === 'general' ? 'عام' : getTrackLabel(input.subjectId, db.tracks);
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const newVideo: DrawingVideo = {
+      id: `draw-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      title: input.title.trim(),
+      subjectId: input.subjectId,
+      subjectLabel,
+      notes: input.notes.trim(),
+      videoUrl: input.videoUrl.trim(),
+      durationLabel: input.durationLabel?.trim() || undefined,
+      createdAt: now,
+      updatedAt: now,
+    };
+    setDb((prev) => ({
+      ...prev,
+      drawingVideos: [newVideo, ...prev.drawingVideos],
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void syncDrawingVideoToFirestore(newVideo);
+    }
+    return newVideo;
+  };
+
+  const updateDrawingVideo: PlatformContextValue['updateDrawingVideo'] = (videoId, updates) => {
+    const subjectLabel =
+      updates.subjectId === 'general' ? 'عام' : getTrackLabel(updates.subjectId, db.tracks);
+    const now = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    let updatedDoc: DrawingVideo | null = null;
+    setDb((prev) => ({
+      ...prev,
+      drawingVideos: prev.drawingVideos.map((v) => {
+        if (v.id !== videoId) return v;
+        updatedDoc = {
+          ...v,
+          title: updates.title.trim(),
+          subjectId: updates.subjectId,
+          subjectLabel,
+          notes: updates.notes.trim(),
+          videoUrl: updates.videoUrl.trim(),
+          durationLabel: updates.durationLabel?.trim() || undefined,
+          updatedAt: now,
+        };
+        return updatedDoc;
+      }),
+    }));
+    if (isFirebaseLiveConfigured() && updatedDoc) {
+      void syncDrawingVideoToFirestore(updatedDoc);
+    }
+  };
+
+  const deleteDrawingVideo = (videoId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      drawingVideos: prev.drawingVideos.filter((v) => v.id !== videoId),
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void deleteDrawingVideoFromFirestore(videoId);
+    }
+  };
+
+  const addVoiceNote: PlatformContextValue['addVoiceNote'] = async (input) => {
+    const MAX_VOICE_BYTES = 750 * 1024;
+    if (!input.audioDataUrl || input.audioDataUrl.length > MAX_VOICE_BYTES) {
+      return {
+        success: false,
+        error: 'حجم الفويز الصوتي يتجاوز الحد الأقصى المسموح (750 كيلوبايت). يرجى تسجيل رسالة أقصر.',
+      };
+    }
+
+    const subjectLabel =
+      input.subjectId === 'general'
+        ? 'عام لجميع الطالبات'
+        : getTrackLabel(input.subjectId, db.tracks);
+    const nowMs = Date.now();
+    const nowLabel = `${new Date(nowMs).toISOString().slice(0, 10)} ${formatCurrentTimeHHMM()}`;
+    const newNote: VoiceNote = {
+      id: `vn-${nowMs}-${Math.floor(Math.random() * 1000)}`,
+      title: input.title?.trim() || `رسالة صوتية — ${subjectLabel}`,
+      subjectId: input.subjectId,
+      subjectLabel,
+      isPublicForAll: Boolean(input.isPublicForAll),
+      audioDataUrl: input.audioDataUrl,
+      mimeType: input.mimeType || 'audio/webm',
+      durationSeconds: Math.max(1, Math.min(125, Math.round(input.durationSeconds))),
+      sizeBytes: Math.max(0, Math.round(input.sizeBytes)),
+      createdAt: nowLabel,
+      createdAtMs: nowMs,
+    };
+
+    if (isFirebaseLiveConfigured()) {
+      const ok = await syncVoiceNoteToFirestore(newNote);
+      if (!ok) {
+        return {
+          success: false,
+          error: 'تعذر حفظ الفويز الصوتي في Cloud Firestore. تحققي من اتصال الإنترنت وقواعد firestore.rules.',
+        };
+      }
+    }
+
+    setDb((prev) => ({
+      ...prev,
+      voiceNotes: [newNote, ...prev.voiceNotes.filter((item) => item.id !== newNote.id)],
+    }));
+
+    return { success: true, voiceNote: newNote };
+  };
+
+  const deleteVoiceNote = (noteId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      voiceNotes: prev.voiceNotes.filter((v) => v.id !== noteId),
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void deleteVoiceNoteFromFirestore(noteId);
     }
   };
 
@@ -3169,6 +3441,86 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }));
   };
 
+  // Student Objections Room Actions
+  const submitObjection: PlatformContextValue['submitObjection'] = (input) => {
+    if (!currentUser || currentUser.role !== 'student') return null;
+    if (!input.title.trim() || !input.details.trim()) return null;
+    const nowMs = Date.now();
+    const createdAt = `${new Date(nowMs).toISOString().slice(0, 10)} ${formatCurrentTimeHHMM()}`;
+    const created: StudentObjection = {
+      id: `obj-${nowMs}-${Math.floor(Math.random() * 1000)}`,
+      studentId: currentUser.id,
+      studentName: currentUser.fullName,
+      studentPhone: currentUser.phone,
+      trackLabel: getTrackLabel(currentUser.track, db.tracks),
+      subStage: `${currentUser.subStage}${
+        currentUser.branch
+          ? ` · ${currentUser.branch}`
+          : currentUser.department
+            ? ` · ${currentUser.department}`
+            : ''
+      }`,
+      category: input.category,
+      title: input.title.trim(),
+      details: input.details.trim(),
+      status: 'pending',
+      isReplyReadByStudent: true,
+      createdAt,
+      createdAtMs: nowMs,
+    };
+    setDb((prev) => ({
+      ...prev,
+      objections: [created, ...prev.objections],
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void syncObjectionToFirestore(created);
+    }
+    return created;
+  };
+
+  const reviewObjection: PlatformContextValue['reviewObjection'] = (objectionId, updates) => {
+    const repliedAt = `${new Date().toISOString().slice(0, 10)} ${formatCurrentTimeHHMM()}`;
+    setDb((prev) => ({
+      ...prev,
+      objections: prev.objections.map((obj) => {
+        if (obj.id !== objectionId) return obj;
+        const cleanReply = updates.adminReply !== undefined ? updates.adminReply.trim() : obj.adminReply;
+        const updated: StudentObjection = {
+          ...obj,
+          status: updates.status,
+          adminReply: cleanReply || undefined,
+          repliedAt: cleanReply ? repliedAt : obj.repliedAt,
+          isReplyReadByStudent: false,
+        };
+        if (isFirebaseLiveConfigured()) {
+          void syncObjectionToFirestore(updated);
+        }
+        return updated;
+      }),
+    }));
+  };
+
+  const deleteObjection = (objectionId: string) => {
+    setDb((prev) => ({
+      ...prev,
+      objections: prev.objections.filter((obj) => obj.id !== objectionId),
+    }));
+    if (isFirebaseLiveConfigured()) {
+      void deleteObjectionFromFirestore(objectionId);
+    }
+  };
+
+  const markObjectionRepliesRead = (objectionIds: string[]) => {
+    if (objectionIds.length === 0) return;
+    const idSet = new Set(objectionIds);
+    setDb((prev) => ({
+      ...prev,
+      objections: prev.objections.map((obj) =>
+        idSet.has(obj.id) ? { ...obj, isReplyReadByStudent: true } : obj
+      ),
+    }));
+  };
+
   // Weekly Live Schedule CRUD
   const addWeeklySlot: PlatformContextValue['addWeeklySlot'] = (input) => {
     const slot: WeeklyLiveSlot = {
@@ -3296,6 +3648,11 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         recordStudentAttendance,
         addRecordedLecture,
         deleteRecordedLecture,
+        addDrawingVideo,
+        updateDrawingVideo,
+        deleteDrawingVideo,
+        addVoiceNote,
+        deleteVoiceNote,
         updateExternalBroadcast,
         updateExamAndDailyTip,
         addMinisterialQuestion,
@@ -3371,6 +3728,10 @@ export const PlatformProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         replyToInquiry,
         deleteInquiry,
         markInquiryRepliesRead,
+        submitObjection,
+        reviewObjection,
+        deleteObjection,
+        markObjectionRepliesRead,
         resetDemoPlatform,
       }}
     >
