@@ -9,7 +9,7 @@
 
 import { LiveSession, TrackId } from '../types';
 
-export const JITSI_DOMAIN = 'meet.ffmuc.net';
+export const JITSI_DOMAIN = 'meet.jit.si';
 
 export const LIVEKIT_CONFIG = {
   maxRoomCapacity: 200,
