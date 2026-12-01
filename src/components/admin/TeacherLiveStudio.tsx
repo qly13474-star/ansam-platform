@@ -415,7 +415,7 @@ export const TeacherLiveStudio: React.FC = memo(() => {
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-1 font-bold text-emerald-300">
                   <Wifi className="h-3.5 w-3.5" />
-                  <span>بث مستقر عبر ZEGOCLOUD</span>
+                  <span>بث مستقر عبر ZEGOCLOUD (v2)</span>
                 </span>
               </div>
               <span className="text-[11px] text-slate-300">

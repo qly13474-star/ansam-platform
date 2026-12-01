@@ -1,72 +1,67 @@
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { ZegoUIKitPrebuilt } from '@zegocloud/zego-uikit-prebuilt';
 import { AlertTriangle, RefreshCw, Wifi } from 'lucide-react';
-import {
-  buildZegoRoomId,
-  buildZegoUserId,
-  buildZegoUserName,
-  ZEGO_CONFIG,
-} from '../../services/livekit';
 
 export interface ZegoLiveRoomProps {
-  /** Active Firestore live session ID — mapped strictly to `AnsamRoom_${cleanSessionId}` */
+  /** Active Firestore live session ID — mapped cleanly to `AnsamLive_${alphanumeric}` */
   sessionId: string;
   /** 'admin' = Host (teacher), 'student' = Audience (student) */
   role: 'admin' | 'student';
-  /** Unique user identifier (Firebase Auth uid or persistent fallback) */
+  /** Optional user identifier (kept for prop compatibility; each join generates a fresh unique Zego userID) */
   userId?: string;
   /** Real display name of the teacher or student */
   userName?: string;
 }
 
 export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
-  ({ sessionId, role, userId, userName }) => {
+  ({ sessionId, role, userName }) => {
     const containerRef = useRef<HTMLDivElement | null>(null);
-    const fallbackSessionUserIdRef = useRef<string>(buildZegoUserId(undefined));
+    const hasJoinedRef = useRef<boolean>(false);
+    const zpInstanceRef = useRef<ZegoUIKitPrebuilt | null>(null);
+    const userNameRef = useRef<string>(
+      String(userName || (role === 'admin' ? 'الأستاذة أنسام الشريفي' : 'مشارك')).trim() || 'مشارك'
+    );
     const [reloadNonce, setReloadNonce] = useState(0);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    const cleanRoomID = useMemo(() => buildZegoRoomId(sessionId), [sessionId]);
+    // Keep latest display name in a ref so re-renders never trigger a duplicate joinRoom call
+    userNameRef.current =
+      String(userName || (role === 'admin' ? 'الأستاذة أنسام الشريفي' : 'مشارك')).trim() || 'مشارك';
 
-    const cleanUserID = useMemo(() => {
-      if (userId && userId.trim()) {
-        return buildZegoUserId(userId);
-      }
-      return fallbackSessionUserIdRef.current;
-    }, [userId]);
-
-    const cleanUserName = useMemo(
-      () =>
-        buildZegoUserName(
-          userName || (role === 'admin' ? 'الأستاذة أنسام الشريفي' : 'مشارك')
-        ),
-      [userName, role]
+    const cleanRoomID = useMemo(
+      () => `AnsamLive_${String(sessionId || 'main').replace(/[^a-zA-Z0-9]/g, '').slice(0, 20) || 'main'}`,
+      [sessionId]
     );
 
     useEffect(() => {
       const container = containerRef.current;
-      if (!container) return;
+      if (!container || hasJoinedRef.current) return;
 
-      let zpInstance: ZegoUIKitPrebuilt | null = null;
+      hasJoinedRef.current = true;
       setErrorMessage(null);
       container.innerHTML = '';
 
       try {
-        const serverSecret = ZEGO_CONFIG.serverSecret.trim();
+        const appID = Number(412291514);
+        const serverSecret = '70fc11cca5bc05e2ec8bf3c2568d14de';
+        const cleanUserID = `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const cleanUserName = userNameRef.current;
+
         const kitToken = ZegoUIKitPrebuilt.generateKitTokenForTest(
-          ZEGO_CONFIG.appID,
+          appID,
           serverSecret,
           cleanRoomID,
           cleanUserID,
           cleanUserName
         );
 
-        zpInstance = ZegoUIKitPrebuilt.create(kitToken);
+        const zp = ZegoUIKitPrebuilt.create(kitToken);
+        zpInstanceRef.current = zp;
 
         const isHost = role === 'admin';
         const zegoRole = isHost ? ZegoUIKitPrebuilt.Host : ZegoUIKitPrebuilt.Audience;
 
-        zpInstance.joinRoom({
+        zp.joinRoom({
           container,
           scenario: {
             mode: ZegoUIKitPrebuilt.LiveStreaming,
@@ -111,6 +106,7 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
           liveNotStartedTextForAudience: 'بانتظار بدء بث الأستاذة أنسام الشريفي...',
         });
       } catch (err) {
+        hasJoinedRef.current = false;
         const detail = err instanceof Error ? err.message : '';
         setErrorMessage(
           detail
@@ -120,17 +116,31 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
       }
 
       return () => {
-        if (zpInstance) {
+        hasJoinedRef.current = false;
+        if (zpInstanceRef.current) {
           try {
-            zpInstance.destroy();
+            zpInstanceRef.current.destroy();
           } catch {
             // Safely ignore cleanup error if room was already torn down
           }
-          zpInstance = null;
+          zpInstanceRef.current = null;
         }
         container.innerHTML = '';
       };
-    }, [cleanRoomID, cleanUserID, cleanUserName, role, reloadNonce]);
+    }, [cleanRoomID, role, reloadNonce]);
+
+    const handleManualReconnect = () => {
+      if (zpInstanceRef.current) {
+        try {
+          zpInstanceRef.current.destroy();
+        } catch {
+          // Ignore destroy errors during manual reconnect
+        }
+        zpInstanceRef.current = null;
+      }
+      hasJoinedRef.current = false;
+      setReloadNonce((n) => n + 1);
+    };
 
     return (
       <div className="relative w-full h-full flex flex-col bg-[#0d1f22] text-white">
@@ -140,8 +150,8 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
             <Wifi className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
             <span className="font-bold text-emerald-300 whitespace-nowrap">
               {role === 'admin'
-                ? 'بث ZEGOCLOUD المباشر (المضيف · تحكم كامل بالمايك والكاميرا)'
-                : 'مشاهدة البث المباشر (ZEGOCLOUD · استماع ومشاهدة)'}
+                ? 'بث مستقر عبر ZEGOCLOUD (v2) · تحكم كامل بالمايك والكاميرا'
+                : 'بث مستقر عبر ZEGOCLOUD (v2) · استماع ومشاهدة'}
             </span>
           </div>
 
@@ -154,7 +164,7 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
             </span>
             <button
               type="button"
-              onClick={() => setReloadNonce((n) => n + 1)}
+              onClick={handleManualReconnect}
               className="min-h-[30px] inline-flex items-center gap-1.5 rounded-lg bg-[#0d1f22] border border-[#d4a373]/25 px-2.5 text-[11px] font-bold text-slate-200 hover:bg-white/10 transition-colors cursor-pointer"
             >
               <RefreshCw className="h-3 w-3" />
@@ -175,7 +185,7 @@ export const ZegoLiveRoom: React.FC<ZegoLiveRoomProps> = memo(
               </p>
               <button
                 type="button"
-                onClick={() => setReloadNonce((n) => n + 1)}
+                onClick={handleManualReconnect}
                 className="min-h-[40px] inline-flex items-center gap-2 rounded-xl bg-[#1f5c59] border border-[#d4a373]/40 px-4 text-xs font-bold text-white hover:brightness-110 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" />

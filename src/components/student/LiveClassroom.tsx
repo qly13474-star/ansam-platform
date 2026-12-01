@@ -207,7 +207,7 @@ export const LiveClassroom: React.FC<LiveClassroomProps> = memo(({ onLeave, onOp
 
           <span className="inline-flex items-center gap-1.5 text-emerald-300 font-semibold">
             <Wifi className="h-3.5 w-3.5" />
-            <span>قاعة البث المباشر (ZEGOCLOUD)</span>
+            <span>قاعة البث المباشر (ZEGOCLOUD v2)</span>
           </span>
 
           {currentUser.role === 'student' && (

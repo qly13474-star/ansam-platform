@@ -11,8 +11,8 @@
 import { LiveSession, TrackId } from '../types';
 
 export const ZEGO_CONFIG = {
-  appID: 412291514,
-  serverSecret: '70fc11cca5bc05e2ec8bf3c2568d14de'.trim(),
+  appID: Number(412291514),
+  serverSecret: '70fc11cca5bc05e2ec8bf3c2568d14de',
 } as const;
 
 export const LIVEKIT_CONFIG = {
@@ -21,19 +21,20 @@ export const LIVEKIT_CONFIG = {
 
 /**
  * Unified ZEGOCLOUD roomID derived from the active Firestore live session ID.
- * Strict ZEGOCLOUD format: letters, digits, and underscore only (max 64 chars).
+ * Simple alphanumeric format: `AnsamLive_${alphanumeric.slice(0, 20)}`
  */
 export function buildZegoRoomId(sessionId?: string | null): string {
-  const cleaned = String(sessionId || 'main').replace(/[^a-zA-Z0-9_]/g, '');
-  return `AnsamRoom_${cleaned || 'main'}`.slice(0, 64);
+  const cleaned = String(sessionId || 'main')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 20);
+  return `AnsamLive_${cleaned || 'main'}`;
 }
 
 /**
- * Generates or sanitizes a strict ZEGOCLOUD userID (letters, digits, and underscore only, max 32 chars).
+ * Generates a unique ZEGOCLOUD userID for each join attempt.
  */
-export function buildZegoUserId(rawUserId?: string | null): string {
-  const cleaned = String(rawUserId || Date.now()).replace(/[^a-zA-Z0-9_]/g, '');
-  return `user_${cleaned || Date.now()}`.slice(0, 32);
+export function buildZegoUserId(): string {
+  return `u_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
 }
 
 /**
